@@ -1,0 +1,50 @@
+:root[data-ui-theme="watercolor"] {
+  --paper: #f7f5ed; --panel: #fffdf6; --ink: #273e3b; --muted: #526962;
+  --line: #c8d0c3; --accent: #366958; --action: #385f53; --on-action: #fffdf6;
+}
+[data-ui-theme=watercolor] [data-illustrated] { background: #fffcf2; border: 1px solid #b5bcab; box-shadow: 0 3px 12px #34493713; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=icon] { overflow: hidden; border-radius: 6px; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=icon] img { display: block; width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=name], [data-illustrated] [data-cq=stats] { color: #283f39; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=faction], [data-illustrated] [data-cq=skill], [data-illustrated] [data-cq=factionreq] { color: #43675b; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=hpbar] { background: #e0ded2; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=hpbar] > .bg-green-500 { background: #69917a; }
+[data-ui-theme=watercolor] [data-illustrated] [data-cq=hptext] { color: #102b22; filter: none; text-shadow: 0 0 2px #fffcf2; }
+[data-ui-theme=watercolor] [data-illustrated] > .bg-blue-500 { background: #437368; border-color: #f0f2df; }
+[data-ui-theme=watercolor] [data-illustrated] > .z-20:not(.rounded-full) { background: #e6e5d8; color: #38493d; }
+[data-ui-theme=watercolor] .in-battle [data-battle-container] { background: #e8ede5; color: #2c4640; }
+[data-ui-theme=watercolor] .in-battle [data-field-area] { border-radius: 10px; }
+[data-ui-theme=watercolor] .in-battle [data-field-area]:has(+ [data-vs-divider]) { background: #efe4dc; }
+[data-ui-theme=watercolor] .in-battle [data-field-area] > .border-gray-700 { border-color: #aebbb0; }
+[data-ui-theme=watercolor] .in-battle [data-field-area] > .border-gray-600 { border-color: #909f94; }
+[data-ui-theme=watercolor] .in-battle [data-field-area] .text-gray-700 { color: #5b7067; }
+[data-ui-theme=watercolor] .in-battle :is([data-top-bar],[data-info-row],[data-hand-area]) > .text-gray-400,
+[data-ui-theme=watercolor] .in-battle [data-top-bar] span.text-gray-400,
+[data-ui-theme=watercolor] .in-battle [data-info-row] { color: #4d665d; }
+[data-ui-theme=watercolor] [data-leader-panel] > div:first-child { background: #e1eae3; border-color: #b4c5b8; }
+[data-ui-theme=watercolor] [data-leader-panel]:has(.bg-red-500) > div:first-child { background: #f2e4dc; border-color: #d2b6a9; }
+[data-ui-theme=watercolor] [data-leader-panel][data-attack-target] > div:first-child { border: 2px solid #b64f3a; }
+[data-ui-theme=watercolor] [data-leader-panel] .rounded-full.border-2 { background: #fffcf0; border-color: #bdc4ad; }
+[data-ui-theme=watercolor] [data-leader-panel] .text-white { color: #273f39; }
+[data-ui-theme=watercolor] [data-leader-panel] .text-gray-500 { color: #596b62; }
+[data-ui-theme=watercolor] [data-leader-panel] .overflow-hidden { background: #d9d8cc; }
+[data-ui-theme=watercolor] [data-leader-panel] .bg-red-500 { background: #bf816f; }
+[data-ui-theme=watercolor] [data-leader-panel] .bg-blue-500 { background: #719783; }
+[data-ui-theme=watercolor] [data-pb-bar] { background: #d1d6c9 !important; border-color: #b6c0b1 !important; }
+[data-ui-theme=watercolor] [data-top-bar] button { background: #f3f2e9; color: #394d44; border: 1px solid #b8c5b8; }
+[data-ui-theme=watercolor] :is([data-top-bar],[data-leader-panel]) [class*="text-red-400"] { color: #874e46; }
+[data-ui-theme=watercolor] :is([data-top-bar],[data-leader-panel]) .text-blue-400 { color: #325e66; }
+[data-ui-theme=watercolor] [data-top-bar] .text-green-400 { color: #386d55; }
+[data-ui-theme=watercolor] [data-top-bar] .text-orange-400 { color: #874e3f; }
+[data-ui-theme=watercolor] [data-hand-area] span.text-gray-400 { color: #53695f; }
+[data-ui-theme=watercolor] [data-hand-area] span.text-yellow-300 { color: #785d27; }
+[data-ui-theme=watercolor] [data-hand-area] .bg-orange-600 { background: #8d5841; }
+[data-ui-theme=watercolor] [data-top-bar] .animate-pulse { animation: none; }
+[data-ui-theme=watercolor] [data-battle-log] { background: #424f49; }
+[data-ui-theme=watercolor] [data-battle-log] .text-gray-500 { color: #d3dcd3; }
+[data-ui-theme=watercolor] [data-illustrated] ~ button[aria-label] { background: #4e756b; border-color: #dbe3d5; }
+[data-ui-theme=watercolor] [data-battle-container] [data-hand-area] .snap-x { padding-block: 5px; }
+
+:is([data-field-area], [data-cq-card]) [data-illustrated] .card-short-name { display: inline; }
+:is([data-field-area], [data-cq-card]) [data-illustrated] .card-full-name { display: none; }
+[data-ui-theme=watercolor] body > .fixed { color: #edf1ec; }

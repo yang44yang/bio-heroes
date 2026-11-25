@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { FACTIONS, RARITIES, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
 import { smallBadgesFor } from '../utils/statusDescriptor'
+import { useAppearance } from '../appearance/Appearance'
 import { cardHasGuard } from '../utils/guardSkill'
 
 const rarityColors = {
@@ -33,8 +34,11 @@ const spBorder = 'border-yellow-300'
 
 const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick }, ref) => {
   const { t, cardName, skillName, lang, localName } = useLanguage()
+  const { theme } = useAppearance()
   if (!card) return null
+  const art = theme.art?.[card.id]
 
+  const displayName = cardName(card)
   const isEvent = card.type === 'event'
   const isSp = card.type === 'sp'
   const hpPercent = Math.max(0, (hp / maxHp) * 100)
@@ -59,6 +63,8 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
   return (
     <div
       ref={ref}
+      data-card-id={card.id}
+      data-illustrated={art ? true : undefined}
       className={`
         relative w-full h-full rounded-lg sm:rounded-xl border-2 p-1 sm:p-2 select-none
         ${borderClass} ${glowClass}
@@ -199,10 +205,12 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
 
       {/* 阵营标记 —— data-cq 是给「战场卡容器查询排版」(P1 A) 的惰性钩子，只被
           index.css 里 `[data-field-area]` 作用域的 cqh 规则消费；其它 7 个用 Card 的界面无此祖先，零影响。 */}
-      <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">{faction?.icon}</div>
+      <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">{art ? <img src={art.src} alt="" style={{ objectPosition: art.focus }} /> : faction?.icon}</div>
 
       {/* 名称 */}
-      <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1">{cardName(card)}</div>
+      <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1" title={displayName}>
+        {art ? <><span className="card-full-name">{displayName}</span><span className="card-short-name hidden">{displayName.split(/[·:]/)[0]}</span></> : displayName}
+      </div>
 
       {/* 阵营名 */}
       <div data-cq="faction" className="text-center text-[8px] sm:text-[10px] text-white/50 hidden sm:block">{lang === 'en' ? (faction?.nameEn || faction?.name) : faction?.name}</div>

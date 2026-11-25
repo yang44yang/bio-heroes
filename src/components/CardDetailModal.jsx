@@ -1,6 +1,7 @@
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
 import { describeStatus } from '../utils/statusDescriptor'
@@ -34,7 +35,9 @@ export default function CardDetailModal({
   closeOnBackdrop = true,
 }) {
   const { t, lang, cardName, skillName, localName } = useLanguage()
+  const { theme } = useAppearance()
   if (!card) return null
+  const art = theme.art?.[card.id]
 
   const faction = FACTIONS[card.faction]
   const cost = card.cost ?? card.spCost
@@ -62,13 +65,13 @@ export default function CardDetailModal({
 
           <div className="flex justify-center mb-3">
             <motion.div animate={cardAnimate || undefined}>
-              <BattleCard
+              {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <BattleCard
                 card={card}
                 hp={card.hp || 0}
                 maxHp={card.hp || 1}
                 isPlayer={true}
                 isActive={false}
-              />
+              />}
             </motion.div>
           </div>
 
