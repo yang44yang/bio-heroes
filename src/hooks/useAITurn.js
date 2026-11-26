@@ -224,8 +224,8 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
             showDamageFloat('player', -1, result.atkDmg)
           } else {
             playSound('attack')
-            showDamageFloat('player', defSlot, result.atkDmg)
-            if (result.defDmg > 0) showDamageFloat('enemy', atkSlot, result.defDmg)
+            if (result.defActualDmg > 0) showDamageFloat('player', defSlot, result.defActualDmg)
+            if (result.atkActualDmg > 0) showDamageFloat('enemy', atkSlot, result.atkActualDmg)
             if (result.atkFactionBonus) setTimeout(() => showFloat('player', defSlot, t('battle.float.superEffective'), 'text-green-400'), 200)
             if (result.defFactionBonus) setTimeout(() => showFloat('enemy', atkSlot, t('battle.float.resisted'), 'text-red-400'), 200)
             if (result.defKilled) setTimeout(() => playSound('cardKill'), 200)

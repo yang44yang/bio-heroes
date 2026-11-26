@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { getAppearanceId, setAppearanceId } from '../utils/settings.js'
 
-export const classic = { id: 'classic', label: '经典', labelEn: 'Classic', art: {} }
+export const classic = { id: 'classic', label: '经典', labelEn: 'Classic', browserColor: '#F59E0B', art: {} }
 const Appearance = createContext({ theme: classic })
 
 export function AppearanceProvider({ themes, initialId = classic.id, children }) {
@@ -11,6 +11,7 @@ export function AppearanceProvider({ themes, initialId = classic.id, children })
   useEffect(() => {
     const root = document.documentElement
     root.dataset.uiTheme = theme.id
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.browserColor || classic.browserColor)
     return () => { delete root.dataset.uiTheme }
   }, [theme])
 

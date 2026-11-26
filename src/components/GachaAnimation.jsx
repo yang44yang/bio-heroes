@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import BattleCard from './Card'
 import { playSound } from '../audio/soundManager'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -78,6 +78,7 @@ const effectFor = (card) => {
 
 export default function GachaAnimation({ cards, onDone, paused = false, onMidpointReached, midpointAt = 5 }) {
   const { t } = useLanguage()
+  const reducedMotion = useReducedMotion()
   const [phase, setPhase] = useState('capsule')
   const [revealedCount, setRevealedCount] = useState(0)
   const [activeBlast, setActiveBlast] = useState(null) // 当前正在闪的高稀有卡 effect
@@ -135,7 +136,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
   }, [phase, revealedCount, cards, onDone])
 
   // 震屏（基于当前 blast 的强度）
-  const shakeIntensity = activeBlast?.effect.shake || 0
+  const shakeIntensity = reducedMotion ? 0 : activeBlast?.effect.shake || 0
 
   return (
     <motion.div
@@ -152,7 +153,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
     >
       {/* 全屏闪 — 仅 SP */}
       <AnimatePresence>
-        {activeBlast?.effect.fullScreenFlash && (
+        {!reducedMotion && activeBlast?.effect.fullScreenFlash && (
           <motion.div
             key={`flash-${activeBlast.key}`}
             className="absolute inset-0 bg-white pointer-events-none z-[5]"
@@ -165,7 +166,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
 
       {/* SP 紫红脉冲背景 */}
       <AnimatePresence>
-        {activeBlast?.effect.fullScreenFlash && (
+        {!reducedMotion && activeBlast?.effect.fullScreenFlash && (
           <motion.div
             key={`pulse-${activeBlast.key}`}
             className="absolute inset-0 pointer-events-none z-[3]"
@@ -179,7 +180,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
 
       {/* 粒子爆发 */}
       <AnimatePresence>
-        {activeBlast && activeBlast.effect.particleCount > 0 && (
+        {!reducedMotion && activeBlast && activeBlast.effect.particleCount > 0 && (
           <ParticleBurst
             key={`burst-${activeBlast.key}`}
             count={activeBlast.effect.particleCount}

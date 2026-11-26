@@ -1,3 +1,4 @@
+import { SlotFeedback, useBattleFeedback } from '../appearance/BattleFeedback'
 import React, { useCallback, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -34,6 +35,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const { t, lang, cardName, localName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
+  const feedback = useBattleFeedback(battle, !!layout)
   // ★ 4b：battle / playerHand / enemyHand 现从 prop 收（HostBattleScreen 供）。playerDeckCards /
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
 
@@ -137,9 +139,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   //   单机不传该 prop → 整段惰性。同 gameFrameRef 的稳定 ref 中转模式。
   useEffect(() => {
     if (!floatBridgeRef) return
-    floatBridgeRef.current = { showFloat }
+    floatBridgeRef.current = { showFloat, showFeedback: feedback.show }
     return () => { floatBridgeRef.current = null }
-  }, [floatBridgeRef, showFloat])
+  }, [floatBridgeRef, showFloat, feedback.show])
 
   /**
    * 显示技能事件浮字
@@ -163,13 +165,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           break
         }
         case 'BUFF': {
-          const slot = findSlot(side === 'player' ? pField : eField, evt.targetUid)
-          if (slot >= 0) showFloat(side, slot, `ATK+${evt.amount}`, 'text-yellow-300')
+          const targetSide = evt._side === 'enemy' ? (side === 'player' ? 'enemy' : 'player') : side
+          const slot = findSlot(targetSide === 'player' ? pField : eField, evt.targetUid)
+          if (slot >= 0) showFloat(targetSide, slot, `${evt.stat?.toUpperCase() || 'ATK'} ${evt.amount > 0 ? '+' : ''}${evt.amount}`, 'text-yellow-300')
           break
         }
         case 'AOE_DAMAGE': {
-          const targetSide = side === 'player' ? 'enemy' : 'player'
-          if (evt.targetSlot !== undefined) showFloat(targetSide, evt.targetSlot, `-${evt.damage}`, 'text-orange-400')
+          const targetSide = evt._side === 'attacker' ? side : (side === 'player' ? 'enemy' : 'player')
+          if (evt.targetSlot >= 0 && (targetSide === 'player' ? pField : eField)[evt.targetSlot]) showFloat(targetSide, evt.targetSlot, `-${evt.damage}`, 'text-orange-400')
           break
         }
         case 'OVERFLOW_DAMAGE':
@@ -505,8 +508,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       showDamageFloat('enemy', -1, result.atkDmg)
     } else {
       playSound('attack')
-      showDamageFloat('enemy', defSlot, result.atkDmg)
-      if (result.defDmg > 0) showDamageFloat('player', atkSlot, result.defDmg)
+      if (result.defActualDmg > 0) showDamageFloat('enemy', defSlot, result.defActualDmg)
+      if (result.atkActualDmg > 0) showDamageFloat('player', atkSlot, result.atkActualDmg)
       if (result.atkFactionBonus) setTimeout(() => showFloat('enemy', defSlot, t('battle.float.superEffective'), 'text-green-400'), 200)
       if (result.defFactionBonus) setTimeout(() => showFloat('player', atkSlot, t('battle.float.resisted'), 'text-red-400'), 200)
       if (result.defKilled) setTimeout(() => playSound('cardKill'), 200)
@@ -811,6 +814,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             >TAP</motion.span>
           )}
         </div>}
+        {layout && <SlotFeedback cues={feedback.visible} side={isEnemy ? 'enemy' : 'player'} slot={-1} lang={lang}/>}
         {/* 浮字伤害 */}
         <AnimatePresence>
           {floats?.map(f => (
@@ -1085,6 +1089,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             ) : (
               <span className="text-gray-700 text-[9px] sm:text-xs">{layout ? i + 1 : t('battle.empty')}</span>
             )}
+            {layout && <SlotFeedback cues={feedback.visible} side="enemy" slot={i} lang={lang}/>}
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'enemy' && f.slot === i).map(f => (
                 <motion.div
@@ -1172,6 +1177,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             ) : (
               <span className="text-gray-700 text-[9px] sm:text-xs">{layout && placingUnit ? `＋ ${i + 1}` : i + 1}</span>
             )}
+            {layout && <SlotFeedback cues={feedback.visible} side="player" slot={i} lang={lang}/>}
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'player' && f.slot === i).map(f => (
                 <motion.div
@@ -1379,7 +1385,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           animate={{ opacity: 1 }}
         >
           <motion.div
-            className="bg-gray-900 rounded-2xl p-3 sm:p-6 mx-2 sm:mx-4 max-w-lg w-[95%] sm:w-full border border-yellow-500/50"
+            className="sp-choice-panel bg-gray-900 rounded-2xl p-3 sm:p-6 mx-2 sm:mx-4 max-w-lg w-[95%] sm:w-full border border-yellow-500/50"
             initial={{ scale: 0.8, y: 40 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', damping: 15 }}
@@ -1390,8 +1396,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             </p>
             <div className="flex gap-3 justify-center flex-wrap mb-4">
               {battle.pendingSpSummon.candidates.map((sp) => (
-                <motion.div
-                  key={sp.uid}
+                <motion.button type="button" aria-label={cardName(sp)}
+                  key={sp.uid || sp.id}
                   className="cursor-pointer"
                   whileHover={{ scale: 1.08 }}
                   whileTap={{ scale: 0.95 }}
@@ -1401,7 +1407,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   }}
                 >
                   <BattleCard card={sp} hp={sp.hp} maxHp={sp.hp} isPlayer={true} isActive={false} />
-                </motion.div>
+                </motion.button>
               ))}
             </div>
             <div className="text-center">
@@ -1467,7 +1473,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           animate={{ opacity: 1 }}
         >
           <motion.div
-            className="bg-gray-900 rounded-2xl p-6 mx-4 max-w-lg w-full border border-gray-700"
+            className="opening-modal bg-gray-900 rounded-2xl p-6 mx-4 max-w-lg w-full border border-gray-700"
             initial={{ scale: 0.8, y: 40 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', damping: 15 }}
@@ -1564,7 +1570,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             animate={{ opacity: 1 }}
           >
             <motion.div
-              className="text-center max-w-sm mx-4"
+              className="battle-result text-center max-w-sm mx-4"
               initial={{ scale: 0, rotate: -10 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', damping: 10 }}

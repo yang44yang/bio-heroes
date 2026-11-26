@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
 import { useAppearance } from '../appearance/Appearance'
@@ -36,6 +36,14 @@ export default function CardDetailModal({
 }) {
   const { t, lang, cardName, skillName, localName } = useLanguage()
   const { theme } = useAppearance()
+  const panel = useRef(null)
+  const open = !!card
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement
+    panel.current?.focus({ preventScroll: true })
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }) }
+  }, [open])
   if (!card) return null
   const art = theme.art?.[card.id]
 
@@ -54,17 +62,29 @@ export default function CardDetailModal({
         onClick={closeOnBackdrop ? onClose : undefined}
       >
         <motion.div
-          className="relative bg-gray-900 rounded-2xl p-5 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto"
+          role="dialog" aria-modal="true" aria-label={cardName(card)} ref={panel} tabIndex={-1}
+          onKeyDown={e => {
+            if (e.key === 'Escape' && closeOnBackdrop) { e.stopPropagation(); onClose() }
+            if (e.key !== 'Tab') return
+            const stops = [...e.currentTarget.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
+            const first = stops[0], last = stops.at(-1)
+            if (e.shiftKey && [panel.current, first].includes(document.activeElement)) { e.preventDefault(); last?.focus() }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+          }}
+          className="card-detail-panel relative bg-gray-900 rounded-2xl p-5 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto"
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.85, opacity: 0 }}
           onClick={e => e.stopPropagation()}
         >
+          {closeOnBackdrop && <div className="detail-close-bar">
+            <button type="button" aria-label={lang === 'en' ? 'Close card details' : '关闭卡牌详情'} onClick={onClose}>×</button>
+          </div>}
           {/* 场景专属覆盖层（如进化动画） */}
           {overlay}
 
           <div className="flex justify-center mb-3">
-            <motion.div animate={cardAnimate || undefined}>
+            <motion.div className={art ? undefined : 'detail-emblem'} animate={cardAnimate || undefined}>
               {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <BattleCard
                 card={card}
                 hp={card.hp || 0}

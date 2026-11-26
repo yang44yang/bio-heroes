@@ -88,7 +88,7 @@ export default function CardShowcase({ cards, onDone }) {
             className="flex flex-col items-center"
           >
             {/* 大尺寸卡牌（约 1.4x 普通战斗卡）*/}
-            {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <div className="w-[140px] h-[200px] mb-3 relative">
+            {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <div className="detail-emblem w-[140px] h-[200px] mb-3 relative">
               <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
             </div>}
 

@@ -65,6 +65,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
     <div
       ref={ref}
       data-card-id={card.id}
+      data-faction={card.faction}
       data-illustrated={art ? true : undefined}
       data-battle-face={face || undefined}
       className={`

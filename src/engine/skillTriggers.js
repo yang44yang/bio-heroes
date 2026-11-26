@@ -65,7 +65,7 @@ export function triggerSkills(timing, context) {
         const result = handler.execute({ ...context, card, _timing: timing })
         if (result) {
           const arr = Array.isArray(result) ? result : [result]
-          events.push(...arr)
+          events.push(...arr.map(event => ({ ...event, skillKey: skill.nameEn, sourceUid: card.uid })))
         }
       } catch (err) {
         console.warn(`[skillTrigger] ${skill.nameEn} execute error:`, err)

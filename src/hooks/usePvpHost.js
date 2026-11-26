@@ -35,7 +35,7 @@ import { useEffect, useRef, useMemo, useCallback } from 'react'
 import { PLAYER, ENEMY, opp } from '../engine/sides.js'
 import {
   buildSync, decodeIntent, acceptIntent, mintMatchId, MSG,
-  appendEvents, floatEvent, logEvent,
+  appendEvents, floatEvent, fxEvent, logEvent,
 } from '../engine/wire.js'
 import { clampCursor } from '../engine/matchSnapshot.js'
 import { playSound } from '../audio/soundManager.js'
@@ -76,16 +76,16 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
     if (result.leaderHit) {
       evts.push(floatEvent(foe, -1, `-${result.atkDmg}`, 'damage'))
     } else {
-      evts.push(floatEvent(foe, defSlot, `-${result.atkDmg}`, 'damage'))
-      if (result.defDmg > 0) evts.push(floatEvent(side, atkSlot, `-${result.defDmg}`, 'damage'))
+      if (result.defActualDmg > 0) evts.push(floatEvent(foe, defSlot, `-${result.defActualDmg}`, 'damage'))
+      if (result.atkActualDmg > 0) evts.push(floatEvent(side, atkSlot, `-${result.atkActualDmg}`, 'damage'))
     }
     emitRing(evts)
     if (side === ENEMY && floatBridgeRef?.current) {
       const f = floatBridgeRef.current
       if (result.leaderHit) f.showFloat(PLAYER, -1, `-${result.atkDmg}`, 'text-red-400')
       else {
-        f.showFloat(PLAYER, defSlot, `-${result.atkDmg}`, 'text-red-400')
-        if (result.defDmg > 0) f.showFloat(ENEMY, atkSlot, `-${result.defDmg}`, 'text-red-400')
+        if (result.defActualDmg > 0) f.showFloat(PLAYER, defSlot, `-${result.defActualDmg}`, 'text-red-400')
+        if (result.atkActualDmg > 0) f.showFloat(ENEMY, atkSlot, `-${result.atkActualDmg}`, 'text-red-400')
       }
     }
   }, [emitRing, floatBridgeRef])
@@ -95,6 +95,7 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
     if (!enabled) return battle
     return {
       ...battle,
+      publishFeedback: cues => emitRing(cues.map(c => fxEvent(c.side, c.slot, c.name))),
       playToField: (card, slotIdx, side = PLAYER) => {
         const r = battle.playToField(card, slotIdx, side)
         if (r.ok) emitRing([logEvent(side, `出牌：${card.name}（费用 ${card.cost}）→ 位置 ${slotIdx + 1}`)])

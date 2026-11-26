@@ -2178,7 +2178,12 @@ export function useBattle({ remoteEnemy = false } = {}) {
     //   统一后会第一次被喂进 BattleScreen 的 skillEvents effect（该 effect 只消费
     //   REVEAL_HAND，且已有 _initiatorSide==='enemy' 的 3 秒自动消失分支）。
     const postEvents = handlePostAttackSkills(atkCard, defCard, atkDmg, defKilled, side, defSlot)
-    pushSkillEvents(postEvents)
+    // Only public, resolved outcomes enter the presentation queue.
+    pushSkillEvents([...postEvents,
+      { type: 'CARD_IMPACT', targetUid: defCard.uid, damage: defActualDmg,
+        absorbed: defShieldAbsorbed, dodged: mods.dodged, immune: defImmune },
+      { type: 'CARD_IMPACT', targetUid: atkCard.uid, damage: atkActualDmg, absorbed: atkShieldAbsorbed },
+    ])
 
     // Stats tracking —— 只记玩家（battleStats 是玩家的战报，不是棋盘状态）
     if (isPlayer) {
@@ -2190,7 +2195,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
 
     return {
       atkDmg, defDmg, defKilled, atkKilled, leaderHit: false, gameOver: false, winner: null,
-      atkFactionBonus, defFactionBonus, skillEvents: postEvents,
+      atkFactionBonus, defFactionBonus, defActualDmg, atkActualDmg, skillEvents: postEvents,
     }
     // deps 摘掉 phase/playerField/enemyField：函数体已不读它们（全走 battleStateRef）。
   }, [addLog, pushSkillEvents])

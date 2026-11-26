@@ -1,0 +1,67 @@
+// Read public results after a commit. Never resolve a target or roll a skill here.
+export const cueLabels = {
+  strike: ['命中','Hit'], heal: ['恢复','Heal'], shield: ['护盾','Shield'],
+  shieldLoss: ['格挡','Blocked'], shieldBreak: ['破盾','Shield broken'], dash: ['冲刺','Dash'], corrosion: ['酸蚀','Erosion'], spread: ['传播','Spread'],
+  fission: ['分裂','Fission'], poison: ['中毒','Poison'], sleep: ['沉睡','Sleep'],
+  buff: ['强化','Boost'], weaken: ['弱化','Weaken'], status: ['状态变化','Status'],
+  summon: ['召唤','Summon'], dodge: ['闪避','Dodge'], immune: ['免疫','Immune'],
+}
+
+function unitSnapshot(card) {
+  if (!card || card.currentHp <= 0) return null
+  const statuses = card.statuses || []
+  return {
+    uid: card.uid, hp: card.currentHp, max: card.maxHp, atk: card.atk,
+    shield: statuses.reduce((sum, s) => sum + (s.type === 'shield' ? s.amount || 0 : 0), 0),
+    states: [...new Set(statuses.map(s => s.type))].sort(),
+  }
+}
+
+export function captureBoard(battle) {
+  return {
+    player: battle.playerField.map(unitSnapshot), enemy: battle.enemyField.map(unitSnapshot),
+    playerHp: battle.playerLeaderHp, enemyHp: battle.enemyLeaderHp,
+  }
+}
+
+export function boardCues(before, after, events) {
+  const result = []
+  for (const side of ['player','enemy']) {
+    const add = (slot, name) => result.push({ side, slot, name })
+    const leaderDelta = after[side+'Hp'] - before[side+'Hp']
+    if (leaderDelta) add(-1, leaderDelta < 0 ? 'strike' : 'heal')
+    after[side].forEach((unit, slot) => {
+      const old = before[side][slot]
+      if (old) {
+        const same = unit?.uid === old.uid
+        if (events.some(e => e.sourceUid === old.uid && e.skillKey === 'Hyperspeed Dash' && e.mods?.damageMultiplier > 1)) add(slot, 'dash')
+        const targetEvents = events.filter(e => e.targetUid === old.uid)
+        const acid = targetEvents.some(e => e.skillKey === 'Acid Erosion' && e.type === 'BUFF')
+        const splash = targetEvents.some(e => e.skillKey === 'Super Spread' && e.type === 'AOE_DAMAGE')
+        const hp = same ? unit.hp : 0
+        const hit = targetEvents.find(e => e.type === 'CARD_IMPACT')
+        if (hit?.dodged) add(slot, 'dodge')
+        else if (hit?.immune) add(slot, 'immune')
+        else if (hit?.damage > 0 && !acid && !splash) add(slot, 'strike')
+        if (hit?.absorbed > 0 && (!same || !unit.shield)) add(slot, 'shieldBreak')
+        if (acid && (!same || unit.max < old.max)) add(slot, 'corrosion')
+        if (splash && hp < old.hp) add(slot, 'spread')
+        if (same) {
+          if (unit.shield > old.shield) add(slot, 'shield')
+          else if (unit.shield < old.shield && unit.shield && hit?.absorbed > 0) add(slot, 'shieldLoss')
+          if (unit.atk !== old.atk) add(slot, unit.atk > old.atk ? 'buff' : 'weaken')
+          for (const state of unit.states.filter(s => !old.states.includes(s))) {
+            if (!['shield','atk_boost'].includes(state)) add(slot, ['poison','sleep'].includes(state) ? state : 'status')
+          }
+          if (hp !== old.hp && !hit && !acid && !splash) add(slot, hp < old.hp ? 'strike' : 'heal')
+        }
+      }
+      if (unit && unit.uid !== old?.uid) {
+        const summon = events.find(e => e.type === 'SUMMON_CARD' && e.card?.uid === unit.uid)
+        if (summon) add(slot, summon.skillKey === 'Rapid Fission' ? 'fission' : 'summon')
+        if (unit.shield) add(slot, 'shield')
+      }
+    })
+  }
+  return result
+}

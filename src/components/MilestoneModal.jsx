@@ -23,7 +23,7 @@ export default function MilestoneModal({ milestone, onClose }) {
       onClick={onClose}
     >
       <motion.div
-        className="bg-gradient-to-br from-yellow-500 to-orange-600 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl"
+        className="reward-panel bg-gradient-to-br from-yellow-500 to-orange-600 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl"
         initial={{ scale: 0.5, rotate: -8, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={{ type: 'spring', damping: 12 }}

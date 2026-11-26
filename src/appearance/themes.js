@@ -31,6 +31,6 @@ const art = Object.fromEntries(Object.entries(subjects).map(([id, alt]) =>
 art.cheetah_sprinter.focus = '56% 38%'
 
 export const themes = [classic, {
-  id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', art,
+  id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', browserColor: '#f8f6ed', art,
   campaignArt, collectionArchive: true, battleLayout: fieldGuideLayout,
 }]

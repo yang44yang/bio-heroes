@@ -7,6 +7,7 @@ import { build } from 'vite'
 
 const folder = path.dirname(fileURLToPath(import.meta.url))
 const destination = process.argv[2]
+const fullGame = process.argv.includes('--game')
 if (!destination) throw new Error('Usage: node previews/card-themes/build.mjs OUTPUT.html')
 
 const { output } = await build({
@@ -18,7 +19,7 @@ const { output } = await build({
   build: {
     write: false, target: 'es2020', cssCodeSplit: false, assetsInlineLimit: Infinity,
     rollupOptions: {
-      input: path.join(folder, 'App.jsx'),
+      input: fullGame ? path.resolve(folder, '../../src/main.jsx') : path.join(folder, 'App.jsx'),
       output: { format: 'iife', name: 'BioHeroesPreview', inlineDynamicImports: true },
     },
   },
@@ -29,8 +30,20 @@ const styles = output.filter(item => item.fileName.endsWith('.css')).map(item =>
 // The portable demo can share an origin with a test build without sharing player saves.
 const isolatedStorage = `const previewStorage = (() => {
   const memory = new Map();
-  const prefix = 'bio-heroes-theme-preview/';
+  const prefix = '${fullGame ? 'bio-heroes-full-preview/' : 'bio-heroes-theme-preview/'}';
+  function keys() {
+    const names = new Set(memory.keys());
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const name = window.localStorage.key(i);
+        if (name?.startsWith(prefix)) names.add(name.slice(prefix.length));
+      }
+    } catch {}
+    return [...names];
+  }
   return {
+    get length() { return keys().length; },
+    key(index) { return keys()[index] ?? null; },
     getItem(key) {
       try { return window.localStorage.getItem(prefix + key) ?? memory.get(key) ?? null; }
       catch { return memory.get(key) ?? null; }
@@ -46,5 +59,5 @@ const isolatedStorage = `const previewStorage = (() => {
   };
 })();`
 const startInBattle = process.argv.includes('--battle')
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${startInBattle ? '浅色战场' : '四阵营卡面'} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${startInBattle ? 'battle' : 'gallery'}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${fullGame ? '全游戏试玩' : startInBattle ? '浅色战场' : '四阵营卡面'} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${startInBattle ? 'battle' : 'gallery'}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
 await writeFile(destination, html)

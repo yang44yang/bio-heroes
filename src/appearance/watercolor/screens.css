@@ -90,3 +90,37 @@
 [data-ui-theme=watercolor] .bg-white { background-color: var(--panel); }
 [data-ui-theme=watercolor] [data-battle-face] .card-short-name { display: inline; }
 [data-ui-theme=watercolor] [data-battle-face] .card-full-name { display: none; }
+[data-ui-theme=watercolor] [data-faction=body] { --specimen-paper: #f4e4db; --specimen-ring: #cda997; }
+[data-ui-theme=watercolor] [data-faction=nature] { --specimen-paper: #e6ecdc; --specimen-ring: #a9b791; }
+[data-ui-theme=watercolor] [data-faction=tech] { --specimen-paper: #e0eaeb; --specimen-ring: #99b4b8; }
+[data-ui-theme=watercolor] [data-faction=pathogen] { --specimen-paper: #efe3e6; --specimen-ring: #bfa4b2; }
+[data-ui-theme=watercolor] [data-card-id]:not([data-illustrated]) [data-cq=icon] {
+  color: var(--ink); background-color: var(--specimen-paper,#e9eddf);
+  background-image: radial-gradient(circle at 50% 52%,#fffcf1 0 15%,transparent 16% 24%,var(--specimen-ring,#a5b199) 25%,transparent 26% 39%,#fff9 40%,transparent 41%),
+    repeating-linear-gradient(126deg,transparent 0 14px,#fff4 15px 16px);
+}
+[data-ui-theme=watercolor] .detail-emblem { width: clamp(132px,31vw,175px); height: auto; aspect-ratio: 5 / 7; }
+[data-ui-theme=watercolor] .detail-emblem [data-cq=icon] { margin: 0; height: 59%; font-size: clamp(32px,7vw,50px); }
+[data-ui-theme=watercolor] .detail-emblem [data-cq=name] { font-size: 12px; margin-top: 6px; }
+[data-ui-theme=watercolor] .detail-emblem [data-cq=hpbar] { height: 13px; }
+[data-ui-theme=watercolor] .detail-emblem [data-cq=stats] { font-size: 10px; }
+[data-ui-theme=watercolor] [data-battle-face]:not([data-illustrated]) [data-cq=icon] { font-size: clamp(20px,4vw,36px); }
+[data-ui-theme=watercolor] .battle-result { background: #fbf9ed; padding: 22px; border-radius: 18px; border: 1px solid var(--line); width: min(90vw,380px); max-height: 90dvh; overflow: auto; }
+[data-ui-theme=watercolor] .battle-result .text-5xl { font: 550 clamp(30px,7vw,46px)/1.3 "Songti SC",Georgia,serif; text-shadow: none !important; }
+[data-ui-theme=watercolor] .card-showcase > div:last-child { background: var(--paper); }
+.detail-close-bar { position: sticky; top: 0; z-index: 5; height: 0; display: flex; justify-content: flex-end; }
+.detail-close-bar button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink,#edf2f7); background: var(--panel,#253044); font-size: 22px; cursor: pointer; box-shadow: 0 2px 6px #24372b25; }
+[data-ui-theme=watercolor] .card-detail-panel:focus { outline: none; }
+[data-ui-theme=watercolor] .text-gray-900, [data-ui-theme=watercolor] .text-slate-900 { color: var(--ink); }
+[data-ui-theme=watercolor] [data-game-screen=pvp] input { min-width: 0; border: 1px solid var(--line); }
+[data-ui-theme=watercolor] [data-game-screen=testArena] > .min-h-screen { max-width: 60rem; margin-inline: auto; background: var(--paper); }
+[data-ui-theme=watercolor] [data-game-screen=testArena] [data-field-area] { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); overflow: visible; }
+[data-ui-theme=watercolor] [data-game-screen=testArena] [data-field-area] > button { width: auto; }
+[data-ui-theme=watercolor] [data-game-screen=gacha] :is(.w-\[68px\],.w-\[88px\]) [data-cq=icon] { height: 40%; font-size: 16px; margin: 0; }
+[data-ui-theme=watercolor] .reward-panel { background: linear-gradient(155deg,#f8f0d8,#fffaf0 54%,#eaf0e4); border: 1px solid #cbbd9d; max-height: 90dvh; overflow: auto; }
+[data-ui-theme=watercolor] .reward-panel :is(.bg-black\/35,.bg-black\/30) { background: #e9e6d9; }
+[data-ui-theme=watercolor] .reward-panel button { color: var(--on-action); background: var(--action); }
+[data-ui-theme=watercolor] .opening-modal { max-height: 92dvh; overflow-y: auto; }
+[data-ui-theme=watercolor] .sp-choice-panel { max-height: 90dvh; overflow-y: auto; }
+[data-ui-theme=watercolor] .sp-choice-panel button:has([data-card-id]) { width: min(27%,130px); min-width: 76px; }
+[data-ui-theme=watercolor] .sp-choice-panel [data-cq=icon] { height: 48px; font-size: 25px; }

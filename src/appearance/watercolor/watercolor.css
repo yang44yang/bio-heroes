@@ -14,4 +14,4 @@
 [data-ui-theme=watercolor] [data-illustrated] > .z-20:not(.rounded-full) { background: #e6e5d8; color: #38493d; }
 :is([data-field-area], [data-cq-card]) [data-illustrated] .card-short-name { display: inline; }
 :is([data-field-area], [data-cq-card]) [data-illustrated] .card-full-name { display: none; }
-[data-ui-theme=watercolor] body > .fixed { color: #edf1ec; }
+[data-ui-theme=watercolor] body > .fixed { color: var(--ink); }

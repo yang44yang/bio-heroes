@@ -87,16 +87,20 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
         lastGRef.current = rd.g
         if (rd.render.length > 0) {
           const logs = []
+          const cues = []
           for (const evt of rd.render) {
             if (evt.kind === 'float') {
               floatBridgeRef?.current?.showFloat(evt.side, evt.slot, evt.text, TONE_CLASS[evt.tone] || 'text-red-400')
+            } else if (evt.kind === 'fx') {
+              cues.push(evt)
             } else if (evt.kind === 'log') {
               // 观看者视角前缀：side 已翻 → player=我 🔵、enemy=对方 🔴、null=中立
               const prefix = evt.side === ENEMY ? '🔴 ' : evt.side === PLAYER ? '🔵 ' : ''
               logs.push(prefix + evt.text)
             }
-            // fx / reveal / boss：里程碑暂不渲染
+            // reveal / boss：里程碑暂不渲染
           }
+          if (cues.length) floatBridgeRef?.current?.showFeedback?.(cues)
           if (logs.length > 0) setGuestLog((p) => [...p, ...logs])
         }
       } catch (err) {
@@ -126,6 +130,7 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
       enemyEnergy: s.enemy.energy,
       playerLeaderHp: s.player.leaderHp,
       enemyLeaderHp: s.enemy.leaderHp,
+      remoteFeedback: true,
       playerField: s.player.field,
       enemyField: s.enemy.field,
       battleLog: guestLog,
