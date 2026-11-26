@@ -1,5 +1,8 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { createPortal } from 'react-dom'
 import BattleCard from '../../components/Card'
+import BattleCardInfo from '../../components/BattleCardInfo'
+import CardDetailModal from '../../components/CardDetailModal'
 import { SlotFeedback } from '../BattleFeedback'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { FACTIONS } from '../../data/deckRules'
@@ -18,7 +21,7 @@ function Damage({ events, side, slot }) {
     <span key={f.id} className="lesson-damage">{f.text}</span>)
 }
 
-function LessonField({ side, units, prompt, actionAt, statusAt, selected, onField, floating }) {
+function LessonField({ side, units, prompt, actionAt, statusAt, selected, onField, onInspect, floating }) {
   const { cardName, lang } = useLanguage()
   const cues = floating.filter(f => f.cue).map(f => ({ ...f, name: f.cue }))
   return <div data-field-area="true" data-side={side} className="lesson-row" data-guide={prompt === side + '_field' || undefined}>
@@ -30,6 +33,7 @@ function LessonField({ side, units, prompt, actionAt, statusAt, selected, onFiel
         data-attack-target={side === 'enemy' && actionable || undefined}>
         {card ? <>
           <BattleCard card={card} hp={card.currentHp} maxHp={card.maxHp || card.hp} isPlayer={side === 'player'} battleFace="field" />
+          <BattleCardInfo card={card} onInspect={onInspect} />
           {statusAt?.(card) && <span className="lesson-card-state">{statusAt(card)}</span>}
           {actionable && <button type="button" data-face-action aria-label={cardName(card)} onClick={() => onField(side, i)} />}
         </> : <span className="lesson-position" aria-hidden="true">{i + 1}</span>}
@@ -44,6 +48,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
   hand, energy, enemyHp, playerHp, bank, spCount, discard, markers, floating, selected, summoned, attacked,
   isClickable, leaderTargetable, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
   const { t, lang, cardName, localName } = useLanguage()
+  const [detailCard, setDetailCard] = useState(null)
   const en = lang === 'en'
   const highlight = step?.highlight
   const attackStep = isClickable('player_field')
@@ -68,12 +73,12 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
       <layout.Leader isEnemy hp={enemyHp} maxHp={level.enemyLeaderHp} targetable={leaderTargetable} onAttack={onLeader}/>
       <Damage events={floating} side="enemy" slot={-1}/>
     </div>
-    <LessonField side="enemy" units={enemyField} prompt={enemyPrompt} actionAt={canTarget} onField={onField} floating={floating}/>
+    <LessonField side="enemy" units={enemyField} prompt={enemyPrompt} actionAt={canTarget} onField={onField} onInspect={setDetailCard} floating={floating}/>
 
     <layout.Leader hp={playerHp} maxHp={level.playerLeaderHp || 30000}/>
     <LessonField side="player" units={playerField} prompt={playerPrompt} selected={selected} actionAt={canSelect}
       statusAt={card => summoned.has(card.uid) ? (en ? 'Fatigued' : '疲劳') : attacked.has(card.uid) && step?.waitFor !== 'direct_attack' ? (en ? 'Acted' : '已攻击') : ''}
-      onField={onField} floating={floating}/>
+      onField={onField} onInspect={setDetailCard} floating={floating}/>
 
     <div className="lesson-resources">
       <span className="turn-energy" data-guide={highlight === 'energy_display' || undefined}><i aria-hidden="true">⚡</i>{en ? 'Available' : '可用能量'} <b>{energy}</b></span>
@@ -92,6 +97,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
           <div key={card.uid} data-cq-card data-hand-card data-guide={highlighted && highlight !== 'hand' || undefined}
             data-muted={locked || dimmed || undefined}>
             <BattleCard card={card} hp={card.hp} maxHp={card.hp} isPlayer battleFace="hand" energyGap={Math.max(0, card.cost - energy)} />
+            <BattleCardInfo card={card} onInspect={setDetailCard} hand />
             {locked && <span className="lesson-card-state">{en ? 'Locked' : '未解锁'}</span>}
             {canClick && <button type="button" data-face-action aria-label={cardName(card)} onClick={() => onPlay(i)} />}
           </div>)}
@@ -108,5 +114,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
       {endTurn && <button onClick={onEndTurn} data-guide>{t('battle.endTurn')}</button>}
     </aside>}
     </div>
+    {detailCard && createPortal(<CardDetailModal card={detailCard} context="battle"
+      onClose={() => setDetailCard(null)} />, document.body)}
   </div>
 }

@@ -5,6 +5,7 @@ import React, { useCallback, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import BattleCardInfo from './BattleCardInfo'
 import CardDetailModal from './CardDetailModal'
 import QuizModal from './QuizModal'
 // ★ PvP 第 4b 步：useBattle / useHand 上移到 HostBattleScreen wrapper，battle/playerHand/enemyHand
@@ -1069,13 +1070,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             {card && card.currentHp > 0 ? (
               <>
                 <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={false} isActive={false} />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
-                  className="absolute top-0.5 right-0.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  data-card-info aria-label={t('common.details')}
-                >
-                  ⓘ
-                </button>
+                <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
               <span className="text-gray-700 text-[9px] sm:text-xs">{layout ? i + 1 : t('battle.empty')}</span>
@@ -1157,13 +1152,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             {card && card.currentHp > 0 ? (
               <>
                 <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={true} isActive={isAttacker} />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
-                  className="absolute top-0.5 right-0.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  data-card-info aria-label={t('common.details')}
-                >
-                  ⓘ
-                </button>
+                <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
               <span className="text-gray-700 text-[9px] sm:text-xs">{layout && placingUnit ? `＋ ${i + 1}` : i + 1}</span>
@@ -1307,20 +1296,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   aria-label={`${t('battle.hand')} · ${cardName(card)} · ${card.cost}`}
                   aria-description={isMainPhase && !canAfford ? t('battle.lockNeedEnergy', { cost: card.cost, current: battle.playerEnergy }) : undefined} aria-pressed={selectedHandIdx === i}/>}
                 <BattleCard battleFace={layout && 'hand'} energyGap={isMainPhase ? Math.max(0, card.cost - battle.playerEnergy) : 0} card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
-                  className="absolute -top-1 -right-1 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  data-card-info aria-label={t('common.details')}
-                >
-                  ⓘ
-                </button>
+                <BattleCardInfo card={card} onInspect={setDetailCard} hand />
                 {card.factionRequirement && !canPlayWithMarkers(card, battle.playerDiscard) && (() => {
                   const f = FACTIONS[card.factionRequirement.faction]
                   const have = getFactionMarkers(battle.playerDiscard)[card.factionRequirement.faction] || 0
                   const need = card.factionRequirement.count
                   return (
                     <div
-                      className="absolute top-0.5 right-0.5 text-[9px] bg-black/70 text-yellow-300 px-1 py-0.5 rounded font-bold whitespace-nowrap z-10"
+                      data-faction-lock className="absolute top-0.5 right-0.5 text-[9px] bg-black/70 text-yellow-300 px-1 py-0.5 rounded font-bold whitespace-nowrap z-10"
                       title={t('battle.factionReqTip', { need, name: f?.name, have })}
                     >
                       🔒{f?.icon}{have}/{need}

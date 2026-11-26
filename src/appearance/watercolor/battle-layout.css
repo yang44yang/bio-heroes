@@ -101,8 +101,33 @@
 .field-card-skill[data-shortfall] { color: #785635; }
 [data-battle-container][data-board-layout=field-guide] [data-face-action] { position: absolute; inset: 0; z-index: 5; background: transparent; border-radius: 7px; }
 [data-battle-container][data-board-layout=field-guide] [data-face-action]::before { display: none; }
-[data-battle-container][data-board-layout=field-guide] button[data-card-info] { top: 2px; right: 2px; width: 20px; height: 20px; background: #fffaf0; color: #425d50; border-color: #aabbab; }
-[data-battle-container][data-board-layout=field-guide] button[data-card-info]::before { inset: -2px -2px -22px -22px; }
+.battle-paper-tag {
+  position: absolute; top: 0; right: 0; z-index: 30;
+  width: min(44px,100%); height: min(44px,44%); padding: 0; border: 0; background: transparent;
+}
+[data-battle-container] .battle-paper-tag[aria-label]::before { display: none; }
+[data-board-layout=field-guide] .battle-paper-tag:focus-visible { outline: none; }
+.battle-paper-tag:focus-visible [data-rarity-tag] { outline: 2px solid #835a29; outline-offset: 1px; }
+.battle-paper-tag [data-rarity-tag] {
+  position: absolute; top: 2px; right: 2px; padding: 2px 4px;
+  border: 1px solid #94ad9c; border-radius: 3px 5px 3px 3px;
+  color: #355747; background: #e2ede3; font: 500 12px/1.15 "Helvetica Neue",system-ui,sans-serif;
+  letter-spacing: .025em; white-space: nowrap;
+}
+.battle-paper-tag [data-rarity-tag=SR] { border-color: #b8a2bd; color: #614b68; background: #ece4f1; }
+.battle-paper-tag [data-rarity-tag=SSR] { border-color: #c7ae72; color: #705425; background: #f5ebcf; }
+.battle-paper-tag [data-rarity-tag=SP] { border-color: #c39b8b; color: #784c3d; background: #f5e1d9; }
+[data-board-layout=field-guide] [data-faction-lock],.lesson-board .lesson-card-state { top: 24px; }
+[data-board-layout=field-guide] [data-faction-lock] { color: #63512f; background: #faf1db; border: 1px solid #d6c9aa; font-weight: 500; }
+[data-board-layout=field-guide] [data-status-motion] { top: 24px; right: 2px; }
+[data-board-layout=field-guide] [data-event-label] { top: 24px; translate: -50% 0; }
+@container bh-slot (max-width: 100px) {
+  [data-board-layout=field-guide] [data-shield-value] { top: 24px; left: 1px; translate: none; }
+}
+@container bh-slot (max-width: 74px) {
+  [data-battle-container][data-board-layout=field-guide] [data-attacker=true] > [data-attack-marker] { top: 23px; }
+  [data-board-layout=field-guide] [data-attacker=true] [data-shield-value] { top: 38px; }
+}
 .field-actions { justify-content: space-between; min-height: 44px; margin: 6px 4px; color: var(--muted-ink); font-size: 13px; }
 [data-board-layout=field-guide] [data-battle-hint] {
   position: static; translate: none; width: 100%; max-width: none; margin-top: 8px; z-index: auto;

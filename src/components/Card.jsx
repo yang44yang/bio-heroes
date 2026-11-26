@@ -127,7 +127,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       {/* 状态效果：沉睡 Zzz */}
       {isSleeping && !isDead && (
         <motion.div
-          className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
+          data-status-motion className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
           animate={{ y: [-2, -6, -2], opacity: [0.6, 1, 0.6] }}
           transition={{ duration: 1.5, repeat: Infinity }}
         >
@@ -138,7 +138,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       {/* Sprint 26: 混乱状态（弓形虫心智操控） */}
       {isConfused && !isDead && (
         <motion.div
-          className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
+          data-status-motion className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
           animate={{ rotate: [-10, 10, -10], opacity: [0.6, 1, 0.6] }}
           transition={{ duration: 1, repeat: Infinity }}
         >
@@ -171,7 +171,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 护盾数值 — 移到顶部正中，避开左角 cost 徽章 / ☠️ 中毒角标的重叠（齐齐实测：护甲数值与左上角重叠） */}
       {hasShield && !isDead && (
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[10px] bg-blue-900/80 text-blue-300 px-1 rounded-b z-10">
+        <div data-shield-value className="absolute top-0 left-1/2 -translate-x-1/2 text-[10px] bg-blue-900/80 text-blue-300 px-1 rounded-b z-10">
           🛡️{shieldAmount}
         </div>
       )}
@@ -208,7 +208,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 类型标签（事件卡） */}
       {isEvent && (
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white z-20">
+        <div data-event-label className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white z-20">
           {t('card.event')}
         </div>
       )}

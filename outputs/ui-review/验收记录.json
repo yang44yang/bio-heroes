@@ -2110,6 +2110,13 @@
     "motion": "守护迎击·实战.webp",
     "gallery": "二级界面与图标实测.html"
   },
+  "battleRarityTags": {
+    "ranks": ["R", "SR", "SSR", "SP"],
+    "surfaces": ["实战双方场上卡", "实战手牌", "教学双方场上卡", "教学手牌"],
+    "viewportWidths": [320, 390, 768, 1024],
+    "verified": "纸签与费用和阵营锁标记分开。点纸签可以查看详情，关闭后可继续出牌或选靶。五个教学关共 54 步已走通，包含实测 SR 事件卡和 SP 霸王龙。",
+    "screenshot": "手牌·稀有度纸签.png"
+  },
   "rulesToConfirm": [],
   "bandageResolution": {
     "card": "bandaid_helper",

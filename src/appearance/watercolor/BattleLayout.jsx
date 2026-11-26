@@ -88,4 +88,4 @@ function fieldColumns(player, enemy) {
     ? 'minmax(44px, 1.7fr)' : 'minmax(44px, .8fr)').join(' ')
 }
 
-export const fieldGuideLayout = { id: 'field-guide', Toolbar, Leader, Resources, Actions, LessonBoard, LessonIllustration, fieldColumns }
+export const fieldGuideLayout = { id: 'field-guide', rarityTags: true, Toolbar, Leader, Resources, Actions, LessonBoard, LessonIllustration, fieldColumns }
