@@ -28,15 +28,15 @@ ok('① processTurnStartEffects 函数已定义', fnStart >= 0)
 const fnBody = fnStart >= 0 ? ub.slice(fnStart, fnStart + 1600) : ''
 ok("① 调用 triggerSkills('onTurnStart', ...)", /triggerSkills\(\s*['"]onTurnStart['"]/.test(fnBody))
 // E5c-5：field 迁进 reducer → 读走 battleStateRef.current[side].field
-ok('① 遍历己方场上存活卡 (friendlyField: battleStateRef[side].field.filter)',
-  /friendlyField:\s*battleStateRef\.current\[side\]\.field\.filter/.test(fnBody))
+ok('① 遍历己方场上存活卡 (friendlyField: state[side].field.filter)',
+  /friendlyField:\s*state\[side\]\.field\.filter/.test(fnBody))
 ok('① 事件走 applySkillEvents 全量分派', /applySkillEvents\(/.test(fnBody))
 ok('① 透析主人回血: HEAL+_leaderHeal 转 HEAL_LEADER',
   /evt\.type\s*===\s*['"]HEAL['"]\s*&&\s*evt\._leaderHeal/.test(fnBody))
 
 // 玩家回合 & 敌方回合都接线（对称）
 ok("① startPlayerTurn 调用 processTurnStartEffects('player')",
-  /processTurnStartEffects\(\s*['"]player['"]\s*\)/.test(ub))
+  /processTurnStartEffects\(\s*['"]player['"]\s*,\s*settled\s*\)/.test(ub))
 ok("① beginEnemyTurn 调用 processTurnStartEffects('enemy')",
   /processTurnStartEffects\(\s*['"]enemy['"]\s*\)/.test(ub))
 
@@ -52,7 +52,7 @@ ok("① beginEnemyTurn 调用 processTurnStartEffects('enemy')",
 //    回调）里，Node 没有 renderer 就 invoke 不了。grep 在这里是诚实的工具选择，
 //    但它只能证明「文本顺序对」，证明不了运行时顺序 —— 别把它当行为测试用。
 const clearIdx = ub.indexOf("dispatch({ type: 'MARKS_CLEAR', side: s, which: 'both' })")
-const playerCallIdx = ub.indexOf("processTurnStartEffects('player')")
+const playerCallIdx = ub.indexOf("processTurnStartEffects('player', settled)")
 ok('① 玩家 onTurnStart 在清标记之后（保留新召唤物的召唤疲劳）',
   clearIdx >= 0 && playerCallIdx > clearIdx)
 

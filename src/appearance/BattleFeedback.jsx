@@ -29,7 +29,7 @@ export function useBattleFeedback(battle, enabled) {
     const cues = boardCues(old.board, board, fresh)
     show(cues)
     battle.publishFeedback?.(cues)
-  }, [battle.playerField, battle.enemyField, battle.playerLeaderHp, battle.enemyLeaderHp, battle.turn, battle.phase, events, show])
+  }, [battle.playerField, battle.enemyField, battle.playerLeaderHp, battle.enemyLeaderHp, battle.playerLeaderShield, battle.enemyLeaderShield, battle.turn, battle.phase, events, show])
   return { visible, show }
 }
 

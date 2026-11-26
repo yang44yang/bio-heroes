@@ -30,6 +30,7 @@ export function captureBoard(battle) {
     player: battle.playerField.map(c => unitSnapshot(c, enemy.hunters)),
     enemy: battle.enemyField.map(c => unitSnapshot(c, player.hunters)),
     playerHp: battle.playerLeaderHp, enemyHp: battle.enemyLeaderHp,
+    playerShield: battle.playerLeaderShield ?? 0, enemyShield: battle.enemyLeaderShield ?? 0,
   }
 }
 
@@ -37,6 +38,9 @@ export function boardCues(before, after, events) {
   const result = []
   for (const side of ['player','enemy']) {
     const add = (slot, name) => result.push({ side, slot, name })
+    const shield = after[side+'Shield'], wasShield = before[side+'Shield']
+    if (shield > wasShield) add(-1, 'shield')
+    if (shield < wasShield) add(-1, shield ? 'shieldLoss' : 'shieldBreak')
     const leaderDelta = after[side+'Hp'] - before[side+'Hp']
     if (leaderDelta) add(-1, leaderDelta < 0 ?
       (events.some(e => e.type === 'GUARD_BYPASS_LEADER' && e.targetSide === side) ? 'bypass' : 'strike') : 'heal')

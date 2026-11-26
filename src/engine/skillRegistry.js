@@ -1090,10 +1090,10 @@ export const skillRegistry = {
   'Calcified Armor': {
     timing: 'onDeath',
     execute: ctx => ({
-      type: 'HEAL_LEADER',
+      type: 'SHIELD_LEADER',
       amount: 5000,
       source: ctx.card?.name,
-      message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾（回血）！`,
+      message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾！`,
     }),
   },
 

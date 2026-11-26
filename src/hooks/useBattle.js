@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect, useReducer } from 'react'
 import { useLatestRef } from './useLatestRef.js'
 import { reconcileFieldAuras, withoutFieldAura } from '../engine/fieldAuras.js'
-import { battleReducer, initialBattleState, derivePhase } from '../engine/battleReducer.js'
+import { battleReducer, initialBattleState, derivePhase, resolveLeaderDamage } from '../engine/battleReducer.js'
 // QUIZ_CHANCE 曾在此 import、但从未被引用 —— 问答触发是确定性的（见 tryQuiz：
 // 首次攻击必触发，之后每 ≥3 回合一次），不是 25% 概率。留着这个 import 会让
 // 「文档写的 25% 概率」看起来像是接了线的，故摘除。常量本身保留在 deckRules
@@ -129,12 +129,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
   // === 主人 HP（E5c-3 迁进 battleReducer，派生自 reducer）===
   const playerLeaderHp = battleState.player.leaderHp
   const enemyLeaderHp = battleState.enemy.leaderHp
-  // 兼容垫片：boss/关卡机制（engine/bossMechanics·stageRules）拿的是 setter 且用
-  // 纯 updater（min(max,+2000) / max(0,-dmg)）。走 LEADER_APPLY 让 updater 在 reducer 内对
-  // 「当前提交态」跑，而非在垫片里读 battleStateRef（stale）再绝对 LEADER_SET —— 否则会覆盖
-  // 同 tick 已派发的 LEADER_DAMAGE/HEAL delta（bio_alert 抹掉透析机回血、super_bacteria 同理）。
-  const setPlayerLeaderHp = useCallback(
-    (u) => dispatch({ type: 'LEADER_APPLY', side: 'player', updater: typeof u === 'function' ? u : () => u }), [])
+  // Boss 回血按 reducer 中的当前生命封顶。造成伤害的机制统一传入伤害量，先由主将护盾吸收。
   const setEnemyLeaderHp = useCallback(
     (u) => dispatch({ type: 'LEADER_APPLY', side: 'enemy', updater: typeof u === 'function' ? u : () => u }), [])
 
@@ -348,12 +343,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
   // ----------------------------------------------------------------
   //  Boss HP 阈值检查（攻击后调用）
   // ----------------------------------------------------------------
-  function checkBossHPThreshold() {
+  function checkBossHPThreshold(currentHP = battleStateRef.current.enemy.leaderHp) {
     const boss = bossMechanicRef.current
     if (!boss?.onHPThreshold) return
     const config = campaignConfigRef.current
     const maxHP = config?.leaderHP || LEADER_HP
-    const currentHP = battleStateRef.current.enemy.leaderHp
     const result = boss.onHPThreshold({
       currentHP,
       maxHP,
@@ -465,7 +459,6 @@ export function useBattle({ remoteEnemy = false } = {}) {
         }
         case 'LEADER_DAMAGE': {
           dispatch({ type: 'LEADER_DAMAGE', side: oppSide, amount: evt.damage })
-          if (battleStateRef.current[oppSide].leaderHp <= evt.damage) dispatch({ type: 'GAME_OVER', winner: side })
           break
         }
         case 'APPLY_POISON': {
@@ -614,6 +607,10 @@ export function useBattle({ remoteEnemy = false } = {}) {
           if (evt.message) addLog(evt.message)
           break
         }
+        case 'SHIELD_LEADER': {
+          dispatch({ type: 'LEADER_SHIELD_ADD', side, amount: evt.amount })
+          break
+        }
         case 'HEAL_LEADER': {
           dispatch({ type: 'LEADER_HEAL', side, amount: evt.amount || 0, cap: LEADER_HP })
           if (evt.message) addLog(evt.message)
@@ -708,18 +705,13 @@ export function useBattle({ remoteEnemy = false } = {}) {
       allEvents.push(...killEvents)
 
       // 处理溢出伤害到主人（Overpower / Piercing，均来自 onKill）
-      // E5c-3：leader 走 dispatch LEADER_DAMAGE（reducer 累加）；胜负判定读本地累减值 leaderRunning，
-      //   保「同 tick 多个溢出事件」与旧 setX(prev=>...) 链式一致（攻击方一侧永远打对方主人 = oppSide）。
-      let leaderRunning = battleStateRef.current[oppSide].leaderHp
+      let leader = battleStateRef.current[oppSide]
       for (const evt of allEvents) {
         if ((evt.type === 'OVERFLOW_DAMAGE' || evt.type === 'PIERCING_DAMAGE') && evt.damage > 0) {
           dispatch({ type: 'LEADER_DAMAGE', side: oppSide, amount: evt.damage })
-          leaderRunning = Math.max(0, leaderRunning - evt.damage)
-          if (leaderRunning <= 0) {
-            dispatch({ type: 'GAME_OVER', winner: side })
-          } else if (side === 'player') {
-            checkBossHPThreshold()
-          }
+          const previousHp = leader.leaderHp
+          leader = resolveLeaderDamage(leader, evt.damage)
+          if (side === 'player' && leader.leaderHp > 0 && leader.leaderHp < previousHp) checkBossHPThreshold(leader.leaderHp)
           addLog(evt.message)
         }
       }
@@ -746,7 +738,10 @@ export function useBattle({ remoteEnemy = false } = {}) {
   // ----------------------------------------------------------------
   function processEndOfTurnEffects(side) {
     const oppSide = side === 'player' ? 'enemy' : 'player'
-    const startField = battleStateRef.current[side].field
+    const state = battleStateRef.current
+    const startField = state[side].field
+    const enemyField = state[oppSide].field
+    let nextEnemy = enemyField
     const allEvents = []
 
     // E5c-5：onTurnEnd 的己方场地改动（HEAL/SUMMON/状态 tick）全部折进一个本地 nextField，
@@ -757,9 +752,9 @@ export function useBattle({ remoteEnemy = false } = {}) {
 
     // onTurnEnd 技能（自愈等）。传 turn → 让 interval 类技能(如胸腺 T-Cell Training 每2回合抽牌)能判回合。
     const turnEndEvents = triggerSkills('onTurnEnd', {
+      turn: battleStateRef.current.turn, enemyField,
       friendlyField: startField.filter(c => c && c.currentHp > 0),
       friendlyFieldRaw: startField, // 决策F：真 5 格数组（含 null 空位），供骨髓造血等召唤类找空位
-      turn: battleStateRef.current.turn,
     })
 
     // 处理回合结束技能事件（HEAL/SUMMON 就地改 nextField；leader/抽牌走各自 dispatch/手牌）
@@ -781,6 +776,23 @@ export function useBattle({ remoteEnemy = false } = {}) {
         const drawFn = side === 'player' ? handsRef.current.drawCards : handsRef.current.aiDrawCards
         if (typeof drawFn === 'function') drawFn(evt.amount || 1)
         if (evt.message) addLog(evt.message)
+      } else if (evt.type === 'BUFF' && evt.stat === 'atk') {
+        const target = nextField.find(c => c?.uid === evt.targetUid)
+        if (!target || target.currentHp <= 0) continue
+        target.atk += evt.amount
+        addLog(evt.message)
+      } else if (evt.type === 'AOE_DAMAGE') {
+        const slot = damageTargetSlot(nextEnemy, evt)
+        const target = nextEnemy[slot]
+        if (!target || target.currentHp <= 0) continue
+        if (nextEnemy === enemyField) nextEnemy = [...enemyField]
+        const hit = applyCardDamage(target, evt.rawDamage ?? evt.damage)
+        nextEnemy[slot] = hit
+        const lost = target.currentHp - hit.currentHp
+        const message = `${evt.source} 的瘟疫扩散命中${target.name}，损失 ${lost} 生命。`
+        addLog(message)
+        allEvents.push({ ...evt, targetSlot: slot, damage: lost, message })
+        continue
       } else if (evt.type === 'SUMMON_CARD') {
         const slot = resolveSummonSlot(nextField, evt.slot)
         if (slot < 0) continue
@@ -805,17 +817,16 @@ export function useBattle({ remoteEnemy = false } = {}) {
         }
       }
     }
-    // 一次性提交 onTurnEnd 的全部己方场地改动（HEAL+SUMMON+状态 tick）
-    dispatch({ type: 'FIELD_UPDATE', side, value: nextField })
     // The other side's resistance covers this entire turn, including end-of-turn damage.
-    if (battleStateRef.current[oppSide].field.some(c => c?.statuses?.some(isResistanceProtection))) {
-      dispatch({ type: 'FIELD_UPDATE', side: oppSide, value: field => field.map(c =>
-        c?.statuses?.some(isResistanceProtection)
-          ? { ...c, statuses: c.statuses.filter(s => !isResistanceProtection(s)) } : c) })
+    if (nextEnemy.some(c => c?.statuses?.some(isResistanceProtection))) {
+      nextEnemy = nextEnemy.map(c => c?.statuses?.some(isResistanceProtection)
+        ? { ...c, statuses: c.statuses.filter(s => !isResistanceProtection(s)) } : c)
     }
-    // 中毒/状态 tick 可能致死 → 清理死卡并触发其 onDeath（干细胞分化/复活/分裂/孢子散播等）由提交后 useEffect 处理。
-
-    return allEvents
+    const action = { type: 'FIELDS_UPDATE', side, foe: oppSide, ownField: () => nextField,
+      otherField: current => nextEnemy === enemyField ? current : nextEnemy }
+    dispatch(action)
+    // When the enemy ends its turn, the player's start skills run in this same React batch.
+    return { events: allEvents, settled: battleReducer(state, action) }
   }
 
   // ----------------------------------------------------------------
@@ -825,16 +836,16 @@ export function useBattle({ remoteEnemy = false } = {}) {
   //  对称服务玩家 & 敌方：side 决定 friendly/enemy setter 与能量/抽牌走向
   //  （结构参考 processEndOfTurnEffects 的 onTurnEnd 调用，但走 applySkillEvents 全量分派）
   // ----------------------------------------------------------------
-  function processTurnStartEffects(side) {
+  function processTurnStartEffects(side, state = battleStateRef.current) {
     const oppSide = side === 'player' ? 'enemy' : 'player'
     const friendlySetter = side === 'player' ? setPlayerField : setEnemyField
     const enemySetter = side === 'player' ? setEnemyField : setPlayerField
 
     // 遍历己方场上存活卡触发 onTurnStart（triggerSkills 内部逐卡注入 ctx.card）
     const events = triggerSkills('onTurnStart', {
-      friendlyField: battleStateRef.current[side].field.filter(c => c && c.currentHp > 0),
-      friendlyFieldRaw: battleStateRef.current[side].field,
-      enemyField: battleStateRef.current[oppSide].field,
+      friendlyField: state[side].field.filter(c => c && c.currentHp > 0),
+      friendlyFieldRaw: state[side].field,
+      enemyField: state[oppSide].field,
       playerHand: side === 'player' ? handsRef.current.playerHand : handsRef.current.enemyHand,
       enemyHand: side === 'player' ? handsRef.current.enemyHand : handsRef.current.playerHand,
       discardPile: battleStateRef.current[side].discard,
@@ -944,13 +955,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
     if (vo.turnsLeft <= 0) return
     if (vo.playerAffected) {
       dispatch({ type: 'LEADER_DAMAGE', side: 'player', amount: 500 })
-      if (Math.max(0, battleStateRef.current.player.leaderHp - 500) <= 0) { dispatch({ type: 'GAME_OVER', winner: 'enemy' }) }
-      addLog('🦠 病毒爆发：我方主人 -500 HP（无人体系保护）')
+      addLog('🦠 病毒爆发：我方主将受到 500 伤害（无人体系保护）')
     }
     if (vo.enemyAffected) {
       dispatch({ type: 'LEADER_DAMAGE', side: 'enemy', amount: 500 })
-      if (Math.max(0, battleStateRef.current.enemy.leaderHp - 500) <= 0) { dispatch({ type: 'GAME_OVER', winner: 'player' }) }
-      addLog('🦠 病毒爆发：敌方主人 -500 HP（无人体系保护）')
+      addLog('🦠 病毒爆发：敌方主将受到 500 伤害（无人体系保护）')
     }
     virusOutbreakRef.current = { ...vo, turnsLeft: vo.turnsLeft - 1 }
   }
@@ -1906,7 +1915,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     const defCard = defField[defSlot], atkCard = atkField[atkSlot]
     const defender = prepareHit(defField, defChanges, defSlot, outcome.rawAtkDmg, mods.ignoreShield)
     const attacker = prepareHit(atkField, atkChanges, atkSlot, outcome.rawDefDmg)
-    dispatch({ type: 'COMBAT_FIELDS', side, foe: opp(side), attackField: attacker.update, defendField: defender.update })
+    dispatch({ type: 'FIELDS_UPDATE', side, foe: opp(side), ownField: attacker.update, otherField: defender.update })
     if (outcome.rawAtkDmg > atkDmg) addLog(`${defCard.name} 钙化铠甲减免 ${outcome.rawAtkDmg - atkDmg} 伤害。`)
     if (outcome.rawDefDmg > defDmg) addLog(`${atkCard.name} 钙化铠甲减免 ${outcome.rawDefDmg - defDmg} 反击伤害。`)
     const defKilled = defender.card.currentHp <= 0
@@ -2025,15 +2034,19 @@ export function useBattle({ remoteEnemy = false } = {}) {
       //   gameOver=true 时 break 语义不变）。BattleScreen 从不读它（已 grep）。
       //   ⚠️ 若把它定义成「本侧输」，attack('enemy') 打死玩家主人时会返回 false →
       //     break 永不触发 → AI 在失败画面上继续挥砍、继续发伤害和音效。
-      const gameOver = Math.max(0, battleStateRef.current[foe].leaderHp - dmg) <= 0
+      const leader = battleStateRef.current[foe]
+      const after = resolveLeaderDamage(leader, dmg)
+      const absorbed = leader.leaderShield - after.leaderShield
+      const hpLost = leader.leaderHp - after.leaderHp
+      const gameOver = after.leaderHp <= 0
       if (gameOver) { dispatch({ type: 'GAME_OVER', winner: side }) }
-      addLog(`${prefix}${atkCard.name} 直攻主人！造成 ${dmg} 伤害`)
+      addLog(`${prefix}${atkCard.name} 直攻主人！造成 ${dmg} 伤害${absorbed ? `（护盾抵挡 ${absorbed}，生命减少 ${hpLost}）` : ''}`)
       if (isPlayer) battleStatsRef.current.totalDamage += dmg
       // ⚠️ checkBossHPThreshold 硬编码读 enemy.leaderHp + setEnemyField —— 它讲的是 **Boss**
       //   （永远是敌方）。必须只在玩家打了敌方主人时触发；否则 attack('enemy') 会拿
       //   错误的主人触发 Boss 台词/阶段转换。
-      if (isPlayer && !gameOver) checkBossHPThreshold()
-      return { atkDmg: dmg, defDmg: 0, defKilled: false, atkKilled: false, leaderHit: true, gameOver, winner: gameOver ? side : null }
+      if (isPlayer && !gameOver && hpLost > 0) checkBossHPThreshold(after.leaderHp)
+      return { atkDmg: dmg, defActualDmg: hpLost, defShieldAbsorbed: absorbed, defDmg: 0, defKilled: false, atkKilled: false, leaderHit: true, gameOver, winner: gameOver ? side : null }
     }
 
     // === 打对方场上卡 ===
@@ -2115,8 +2128,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
   const endBattlePhase = useCallback(() => {
     if (derivePhase(battleStateRef.current) !== 'battle') return
     // 玩家回合结束时的 onTurnEnd 技能
-    const endEvents = processEndOfTurnEffects('player')
-    pushSkillEvents(endEvents)
+    const { events, settled } = processEndOfTurnEffects('player')
+    pushSkillEvents(events)
     // 玩家剩余能量流入 Power Bank
     processEndPhase('player')
     addLog('--- 玩家回合结束 ---')
@@ -2125,7 +2138,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     const boss = bossMechanicRef.current
     if (boss?.onTurnEnd) {
       const bossEvents = boss.onTurnEnd({
-        enemyField: battleStateRef.current.enemy.field,
+        enemyField: settled.enemy.field,
         setEnemyField,
         addLog,
       })
@@ -2220,8 +2233,10 @@ export function useBattle({ remoteEnemy = false } = {}) {
   //  开始玩家新回合
   // ----------------------------------------------------------------
   function startPlayerTurn() {
+    if (derivePhase(battleStateRef.current) !== 'enemyTurn') return
     // 敌方回合结束时的 onTurnEnd 技能
-    processEndOfTurnEffects('enemy')
+    const { events, settled } = processEndOfTurnEffects('enemy')
+    pushSkillEvents(events)
     // 敌方剩余能量流入 Power Bank
     processEndPhase('enemy')
 
@@ -2243,7 +2258,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     //    而是 dispatch 按**入队顺序**结算 —— MARKS_CLEAR 先入队，本行触发的 MARK_SUMMONED
     //    后入队，reducer 依次跑 → 先清后标，结果与旧 Set 一致。
     //    （守卫：scripts/test-onturnstart-skills.mjs ①）
-    processTurnStartEffects('player')
+    processTurnStartEffects('player', settled)
 
     // Phase B：第8回合"开闸"——此刻若已连对2题 或 主人HP≤50%（软条件 OR），立即召玩家 SP
     // （满血且没连对2题则不召；这是"撑到第8回合也不一定召"的关键判断点）
@@ -2259,9 +2274,9 @@ export function useBattle({ remoteEnemy = false } = {}) {
       const config = campaignConfigRef.current
       const bossEvents = boss.onTurnStart({
         turn: newTurn,
-        playerField: battleStateRef.current.player.field,
+        playerField: settled.player.field,
         setPlayerField,
-        enemyField: battleStateRef.current.enemy.field,
+        enemyField: settled.enemy.field,
         setEnemyField,
         enemyLeaderHp: battleStateRef.current.enemy.leaderHp,
         maxLeaderHP: config?.leaderHP || LEADER_HP,
@@ -2279,12 +2294,12 @@ export function useBattle({ remoteEnemy = false } = {}) {
     if (stageRule?.onTurnStart) {
       const ruleEvents = stageRule.onTurnStart({
         turn: newTurn,
-        playerField: battleStateRef.current.player.field,
+        playerField: settled.player.field,
         setPlayerField,
-        enemyField: battleStateRef.current.enemy.field,
+        enemyField: settled.enemy.field,
         setEnemyField,
         playerLeaderHp: battleStateRef.current.player.leaderHp,
-        setPlayerLeaderHp: setPlayerLeaderHp,
+        damagePlayerLeader: amount => dispatch({ type: 'LEADER_DAMAGE', side: 'player', amount }),
         addLog,
       })
       if (ruleEvents?.length > 0) {
@@ -2518,6 +2533,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     get playerField() { return battleStateRef.current.player.field },
     get enemyField() { return battleStateRef.current.enemy.field },
     get playerLeaderHp() { return battleStateRef.current.player.leaderHp },
+    get playerLeaderShield() { return battleStateRef.current.player.leaderShield },
     get enemyLeaderHp() { return battleStateRef.current.enemy.leaderHp },
     get enemyPowerBank() { return battleStateRef.current.enemy.powerBank },
     // S4：AI 的能量真相源。此前 useAITurn 自己维护一个局部 `remainEnergy`（第二真相源），
@@ -2539,6 +2555,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     turn, phase, winner,
     playerEnergy, enemyEnergy,
     playerLeaderHp, enemyLeaderHp,
+    playerLeaderShield: battleState.player.leaderShield, enemyLeaderShield: battleState.enemy.leaderShield,
     playerField, enemyField,
     battleLog,
     // ★ 派生：本方（player 侧）的题。qid 为 null = 没挂题 → BattleScreen 的 `battle.currentQuiz &&`

@@ -48,7 +48,7 @@ import { MAX_FIELD_SLOTS } from '../data/deckRules.js'
  * 光有版本号不是棘轮（`1 === 1` 恒绿，最小修复是「把清单改一行」）。真正的棘轮是
  * SHAPES[PROTOCOL_VERSION] —— **版本编进形状本身，不 bump 就绿不了**。
  */
-export const PROTOCOL_VERSION = 5
+export const PROTOCOL_VERSION = 6
 
 /**
  * 事件环封顶。**测试从这里 import，不写字面量**（写死 = 让「环有多长」多一个真相源）。
@@ -313,6 +313,7 @@ export const SHAPES = Object.freeze({
   ]),
   // v5 adds the optional companion UID to play intents. Public board fields match v4.
   get 5() { return this[4] },
+  get 6() { return Object.freeze([...this[5], '<side>.leaderShield'].sort()) },
 })
 
 // ================================================================

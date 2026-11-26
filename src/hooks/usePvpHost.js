@@ -32,6 +32,7 @@
 //   · 拒绝类反馈不进环（guest 看快照没变自然明白）· fx 事件暂不发（浮字+日志先行）
 
 import { useEffect, useRef, useMemo, useCallback } from 'react'
+import { flushSync } from 'react-dom'
 import { PLAYER, ENEMY, opp } from '../engine/sides.js'
 import {
   buildSync, decodeIntent, acceptIntent, mintMatchId, MSG,
@@ -74,7 +75,7 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
     const foe = opp(side)
     const evts = []
     if (result.leaderHit) {
-      evts.push(floatEvent(foe, -1, `-${result.atkDmg}`, 'damage'))
+      if (result.defActualDmg > 0) evts.push(floatEvent(foe, -1, `-${result.defActualDmg}`, 'damage'))
     } else {
       if (result.defActualDmg > 0) evts.push(floatEvent(foe, defSlot, `-${result.defActualDmg}`, 'damage'))
       if (result.atkActualDmg > 0) evts.push(floatEvent(side, atkSlot, `-${result.atkActualDmg}`, 'damage'))
@@ -82,8 +83,9 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
     emitRing(evts)
     if (side === ENEMY && floatBridgeRef?.current) {
       const f = floatBridgeRef.current
-      if (result.leaderHit) f.showFloat(PLAYER, -1, `-${result.atkDmg}`, 'text-red-400')
-      else {
+      if (result.leaderHit) {
+        if (result.defActualDmg > 0) f.showFloat(PLAYER, -1, `-${result.defActualDmg}`, 'text-red-400')
+      } else {
         if (result.defActualDmg > 0) f.showFloat(PLAYER, defSlot, `-${result.defActualDmg}`, 'text-red-400')
         if (result.atkActualDmg > 0) f.showFloat(ENEMY, atkSlot, `-${result.atkActualDmg}`, 'text-red-400')
       }
@@ -314,6 +316,7 @@ function replayIntent(intent, { battle, playerHand, enemyHand, enemyMulliganedRe
       break
     }
     case 'endTurn':
+      if (battle.phase !== 'enemyTurn') break
       // ☠️ 兜底：guest 回合结束时若还挂着一次被问答暂停的攻击（正常打不出 —— 全屏问答弹窗挡着 UI，
       //    只有 buggy 客户端 / 重连竞态才会走到这），**就地以 ×1 结算并清题槽**。
       //    不做的话，那个 pendingAttackRef 会带着**过期的槽位下标**跨到下一回合、之后被一条迟到的
@@ -321,8 +324,11 @@ function replayIntent(intent, { battle, playerHand, enemyHand, enemyMulliganedRe
       if (pendingAttackRef.current) {
         const pend = pendingAttackRef.current
         pendingAttackRef.current = null
-        battle.attack(pend.atkSlot, pend.defSlot, {}, ENEMY)   // ×1：没答题就没有觉醒加成
-        battle.clearQuiz?.(ENEMY)   // 清题槽（不是揭晓）→ guest 弹窗随下一帧快照关闭
+        // Finish pending damage and deaths before looking up end-of-turn sources.
+        flushSync(() => {
+          battle.attack(pend.atkSlot, pend.defSlot, {}, ENEMY)
+          battle.clearQuiz?.(ENEMY)
+        })
         battle.addLog('🔴 对手没答题，攻击照常结算')
       }
       // ☠️ 同款兜底：回合末还挂着没选的 SP 候选 → 由 AI 人格代选。不做的话候选会跨回合停在那儿
@@ -331,13 +337,13 @@ function replayIntent(intent, { battle, playerHand, enemyHand, enemyMulliganedRe
       if (battle.pendingEnemySpSummon) {
         const pick = pickAiSpCard(battle.pendingEnemySpSummon.candidates)
         if (pick) {
-          battle.confirmSpSummon(pick, ENEMY)
+          flushSync(() => battle.confirmSpSummon(pick, ENEMY))
           battle.addLog('🔴 对手没选 SP —— 自动替他选了一张')
         } else {
           battle.cancelSpSummon(ENEMY)
         }
       }
-      if (battle.phase !== 'over') {
+      if (battle.latest.playerLeaderHp > 0 && battle.latest.enemyLeaderHp > 0) {
         playerHand.draw(1)
         battle.startPlayerTurn()
         playSound('turnStart')

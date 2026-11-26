@@ -50,7 +50,7 @@ export async function checkColonyAndResistance({ setup, perform, record, current
     ]) {
       const field = six(...Array.from({length:6},(_,i) => gaps.includes(i) ? null : tech('t'+i)))
       for (let i=0;i<count;i++) field[i===0 ? 0 : 2] = queen('queen'+i)
-      await setup({activeSide:side,[side]:field, [foe]:six(queen('other-queen'))})
+      await setup({activeSide:'enemy',[side]:field, [foe]:six(queen('other-queen'))})
       const random = Math.random
       try { Math.random = () => roll; await perform(() => start(side)) } finally { Math.random = random }
       const ants = board(side).map((c,i)=>({c,i})).filter(({c}) => c?.id==='ant_soldier')

@@ -212,7 +212,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
           playerField: pFieldNow,
           aiPersonality,
           aiStrength: aiStr,
-          leaderHp: battle.latest.playerLeaderHp ?? battle.playerLeaderHp ?? LEADER_HP,
+          leaderHp: (battle.latest.playerLeaderHp ?? battle.playerLeaderHp ?? LEADER_HP) + (battle.latest.playerLeaderShield ?? 0),
         })
 
         // ★ S5：走统一的 attack（守护/一卡一次/觉醒都由引擎强制，不再靠本循环的形状兜着）。
@@ -223,7 +223,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
         if (result) {
           if (result.leaderHit) {
             playSound('leaderHit')
-            showDamageFloat('player', -1, result.atkDmg)
+            if (result.defActualDmg > 0) showDamageFloat('player', -1, result.defActualDmg)
           } else {
             playSound('attack')
             if (result.defActualDmg > 0) showDamageFloat('player', defSlot, result.defActualDmg)

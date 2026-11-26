@@ -506,7 +506,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (!result) return
     if (result.leaderHit) {
       playSound('leaderHit')
-      showDamageFloat('enemy', -1, result.atkDmg)
+      if (result.defActualDmg > 0) showDamageFloat('enemy', -1, result.defActualDmg)
     } else {
       playSound('attack')
       if (result.defActualDmg > 0) showDamageFloat('enemy', defSlot, result.defActualDmg)
@@ -764,6 +764,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 主人面板组件（替代原 HpBar，可点击直攻）
   const LeaderPanel = ({ isEnemy, currentHP, maxHP, isAttackTarget, dimmed, onClick, floats, style: extraStyle }) => {
     const pct = Math.max(0, (currentHP / maxHP) * 100)
+    const shield = isEnemy ? battle.enemyLeaderShield : battle.playerLeaderShield
+    const shieldLabel = shield > 0 && <span data-leader-shield className="leader-shield">{lang === 'en' ? 'Shield' : '护盾'} {shield.toLocaleString()}</span>
     const barColor = isEnemy ? 'bg-red-500' : 'bg-blue-500'
     const avatarBg = isEnemy ? 'bg-red-900/60 border-red-700' : 'bg-blue-900/60 border-blue-700'
     const nameColor = isEnemy ? 'text-red-400' : 'text-blue-400'
@@ -779,7 +781,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         {...(isAttackTarget ? { 'data-attack-target': 'true' } : {})}
         onClick={() => isAttackTarget && onClick?.()}
       >
-        {layout ? <layout.Leader isEnemy={isEnemy} hp={currentHP} maxHp={maxHP}
+        {layout ? <layout.Leader isEnemy={isEnemy} hp={currentHP} maxHp={maxHP} shieldLabel={shieldLabel}
           title={isEnemy && (lang === 'en' ? campaignConfig?.opponentNameEn : campaignConfig?.opponentName)}
           targetable={isAttackTarget} onAttack={onClick}/> :
         <div className={`flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl border-[1.5px] ${panelBg} ${panelBorder} ${
@@ -793,6 +795,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between mb-0.5">
               <span className={`text-xs sm:text-sm font-medium ${nameColor}`}>{isEnemy ? t('battle.enemy') : t('battle.you')}</span>
+              {shieldLabel}
               <span className="text-xs sm:text-sm text-white font-medium font-mono">
                 {currentHP.toLocaleString()}
                 <span className="text-gray-500 text-[10px] sm:text-xs"> / {maxHP.toLocaleString()}</span>

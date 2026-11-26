@@ -1,5 +1,6 @@
 // The browser probes call the production hook. Each independent case starts from a disposable battle snapshot.
 import React from 'react'
+import { checkTurnEndAndLeaderShield } from './turn-end-shield-audit.js'
 import { checkFieldAuras } from './field-aura-audit.js'
 import { checkColonyAndResistance } from './colony-resistance-audit.js'
 import { createRoot } from 'react-dom/client'
@@ -75,9 +76,10 @@ export async function run(settlementOnly = false) {
   const root = createRoot(document.getElementById('app'))
   flushSync(() => root.render(React.createElement(Fixture)))
   const settle = () => new Promise(resolve => setTimeout(resolve, 15))
-  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], enemyDiscard = [], energy = 10, turn = 3, activeSide = 'player', bank, engine = {} } = {}) {
+  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, enemyLeader = 30000, discard = [], enemyDiscard = [], energy = 10, turn = 3, activeSide = 'player', bank, engine = {} } = {}) {
     const state = structuredClone(initialBattleState)
     Object.assign(state.player, { phase, energy, field: player, discard, leaderHp: leader })
+    state.enemy.leaderHp = enemyLeader
     state.enemy.discard = enemyDiscard
     state.enemy.field = enemy
     state.activeSide = activeSide
@@ -101,6 +103,13 @@ export async function run(settlementOnly = false) {
     return boardCues(before, captureBoard(battle), battle.skillEvents.slice(count))
   }
 
+  if (!settlementOnly || settlementOnly === 'shield') {
+    await checkTurnEndAndLeaderShield({ setup, perform, record, current: () => battle, unit, six, target })
+    if (settlementOnly === 'shield') {
+      root.unmount()
+      return { inventory, cases }
+    }
+  }
   if (!settlementOnly || settlementOnly === 'auras') {
     await checkFieldAuras({ setup, perform, record, current: () => battle, unit, six, target })
     if (settlementOnly === 'auras') {
@@ -296,7 +305,7 @@ export async function run(settlementOnly = false) {
     const hand = [unit('ant_soldier','hand')]
     const discard = ['nature','body','pathogen','tech'].flatMap(f => Array.from({length:8},(_,i) =>
       target(f+i,{faction:f})))
-    await setup({player:p, enemy:e, discard, phase:timing === 'onPlay' ? 'main' : 'battle'})
+    await setup({player:p, enemy:e, discard, activeSide:timing === 'onTurnStart' ? 'enemy' : 'player', phase:timing === 'onPlay' ? 'main' : 'battle'})
     let draws = 0
     battle.setHandRefs({playerHand:hand,enemyHand:[foe],drawCards:n=>{draws+=n;return Array(n).fill(ally)},
       playerAddToHand:cs=>hand.push(...cs),playerPlayCard:()=>hand.pop()})
@@ -314,7 +323,7 @@ export async function run(settlementOnly = false) {
     } finally { Math.random = prevRandom }
     const field = units => units.map(u => u && [u.id,u.atk,u.currentHp,u.maxHp,u.statuses])
     const state = {player:field(battle.playerField),enemy:field(battle.enemyField),
-      leaders:[battle.playerLeaderHp,battle.enemyLeaderHp],energy:[battle.playerEnergy,battle.enemyEnergy],
+      leaders:[battle.playerLeaderHp,battle.enemyLeaderHp],leaderShields:[battle.playerLeaderShield,battle.enemyLeaderShield],energy:[battle.playerEnergy,battle.enemyEnergy],
       bank:battle.playerPowerBank,hand:[draws,hand.length],discard:battle.playerDiscard.map(x=>x.id)}
     return {state,cues}
   }
@@ -379,7 +388,7 @@ export async function run(settlementOnly = false) {
   await setup({ phase:'battle', player:six(unit('sp_ancient_virus','source')), enemy:six(null,null,target('foe')) })
   await perform(() => battle.endBattlePhase())
   record('sp_ancient_virus.end',7000,battle.enemyField[2].currentHp)
-  await setup({ player:six(unit('ant_queen_colony','source')) })
+  await setup({ activeSide:'enemy', player:six(unit('ant_queen_colony','source')) })
   await perform(() => battle.startPlayerTurn())
   record('ant_queen_colony.start',1,battle.playerField.filter(c => c?.id === 'ant_soldier').length)
   await setup()
