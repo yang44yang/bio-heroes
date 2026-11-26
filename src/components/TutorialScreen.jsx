@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, MAX_FIELD_SLOTS, FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS } from '../data/deckRules'
 import {
   TUTORIAL_LEVELS, BASIC_LEVELS, ADVANCED_LEVELS,
@@ -38,6 +39,8 @@ const ARROW_BOUNCE = { up: { y: [0, -4, 0] }, down: { y: [0, 4, 0] }, left: { x:
 
 export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel }) {
   const { t, lang } = useLanguage()
+  const { theme } = useAppearance()
+  const layout = theme.battleLayout
   // 英文时优先取 xxxEn 字段
   const loc = (obj, field) => (lang === 'en' && obj[field + 'En']) ? obj[field + 'En'] : obj[field]
   // 是否从闯关进入（有 initialLevel）
@@ -150,7 +153,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       ? clamp(((u.l + u.r) / 2 - b.left) / b.width * 100)
       : clamp(((u.t + u.b) / 2 - b.top) / b.height * 100)
     setArrow({ dir, offset: `${offset.toFixed(1)}%` })
-  }, [currentStep, phase, playerHand.length, playerField, enemyField, playerSpDeck.length,
+  }, [currentStep, phase, layout, playerHand.length, playerField, enemyField, playerSpDeck.length,
     powerBank.intact, powerBank.stored, playerDiscard.length, resizeTick])
 
 
@@ -629,7 +632,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: idx * 0.1 }}
         >
-          <span className="text-2xl">{done ? '✅' : unlocked ? lv.icon : '🔒'}</span>
+          <span className="text-2xl">{unlocked && layout?.LessonIllustration ? <layout.LessonIllustration level={lv} art={theme.art}/> : done ? '✅' : unlocked ? lv.icon : '🔒'}</span>
           <div>
             <div className="font-bold text-sm">{loc(lv, 'title')}</div>
             {done && <div className="text-xs text-green-500">{t('tutorial.completed')}</div>}
@@ -766,7 +769,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="text-5xl mb-4">{level.icon}</div>
+          <div className="lesson-intro-art text-5xl mb-4">{layout?.LessonIllustration ? <layout.LessonIllustration level={level} art={theme.art}/> : level.icon}</div>
           <h2 className="text-2xl font-black mb-4">
             {t('tutorial.levelTitle', { id: level.id, title: loc(level, 'title') })}
           </h2>
@@ -915,6 +918,34 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     const reqFaction = card.factionRequirement.faction
     const reqCount = card.factionRequirement.count
     return (factionMarkers[reqFaction] || 0) < reqCount
+  }
+
+  // Both presentations use the same named-card restriction and its affordability fallback.
+  const anyHandHighlighted = isHighlighted('hand') || playerHand.some((_, i) => isHighlighted(`hand_card_${i}`))
+  const targetHandIdx = playerHand.findIndex((_, i) => isHighlighted(`hand_card_${i}`))
+  const tgt = playerHand[targetHandIdx]
+  const hasRoom = playerField.some(slot => slot === null)
+  const targetPlayable = !!tgt && !isCardLocked(tgt) && tgt.cost <= playerEnergy
+    && (tgt.type === 'event' || hasRoom)
+  const handState = playerHand.map((card, idx) => {
+    const locked = isCardLocked(card)
+    const highlighted = isHighlighted('hand') || isHighlighted(`hand_card_${idx}`)
+    const canClick = isClickable('hand') && !locked && card.cost <= playerEnergy
+      && (card.type === 'event' || hasRoom) && (!targetPlayable || idx === targetHandIdx)
+    const dimmed = anyHandHighlighted && !highlighted && (!isClickable('hand') || targetPlayable)
+    return { card, locked, highlighted, canClick, dimmed }
+  })
+
+  if (layout?.LessonBoard) {
+    return <layout.LessonBoard layout={layout} level={level} title={loc(level, 'title')} turn={turn}
+      step={currentStep} stepIndex={stepIdx} instruction={currentStep && loc(currentStep, 'text')}
+      enemyField={enemyField} playerField={playerField} hand={handState} energy={playerEnergy}
+      enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={powerBank} spCount={playerSpDeck.length}
+      discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
+      selected={selectedAtkSlot} summoned={summonedThisTurn} attacked={attackedThisTurn}
+      isClickable={isClickable} leaderTargetable={leaderTargetable} onSkip={handleSkip}
+      onPlay={handleHandCardClick} onField={handleFieldCardClick} onLeader={() => handleLeaderClick('enemy')}
+      onEndTurn={handleEndTurn} onContinue={handleAcknowledge} onBreak={handleBreakPowerBank} onSummon={handleSummonSp} />
   }
 
   return (
@@ -1213,30 +1244,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       </div>
 
       {/* === 手牌区 === */}
-      {(() => {
-        // ☠️ 别退回硬编码 0..3：手牌可以有第 5 张，硬编码会让它悄悄不受管（守卫 ③-6 的动态一族）
-        const anyHandHighlighted = isHighlighted('hand') || playerHand.some((_, i) => isHighlighted(`hand_card_${i}`))
-        // 高亮点名某一张手牌（hand_card_N）时，其余卡本来就已经压暗成 opacity-30 grayscale
-        // （和 🔒 锁住的卡长得一模一样），却**照样点得动** —— L1 说「点击这张蚂蚁卡」，孩子点蜜蜂
-        // 也一样过关，屏幕在骗人。数据里那个 targetCardIdx 本想管这件事，但组件 0 处引用（死字段，已删）。
-        // 现在唯一真相源就是孩子看得见的高亮：压暗 = 真的不能点（守卫 ③-9 钉死）。
-        // ⚠️ 收紧必须**带退路**：只有被点名那张此刻真出得起（能量 / 空位 / 阵营标记）才收紧，否则退回
-        //    「随便出」—— play_card 的逃生阀只看「有没有任何一张出得起」，无条件收紧会绕过它锁死步骤。
-        const targetHandIdx = playerHand.findIndex((_, i) => isHighlighted(`hand_card_${i}`))
-        const tgt = targetHandIdx >= 0 ? playerHand[targetHandIdx] : null
-        const targetPlayable = !!tgt && !isCardLocked(tgt) && tgt.cost <= playerEnergy
-          && (tgt.type === 'event' || playerField.some(slot => slot === null))
-        return (
       <div className={`px-2 py-1 flex-none ${anyHandHighlighted ? 'relative z-30' : ''}`}>
         <div className="flex gap-1 justify-center flex-wrap">
           {playerHand.map((card, idx) => {
-            const locked = isCardLocked(card)
-            const highlighted = isHighlighted('hand') || isHighlighted(`hand_card_${idx}`)
-            const canClick = isClickable('hand') && !locked && card.cost <= playerEnergy
-              && (!targetPlayable || idx === targetHandIdx)
-            // 压暗 = 「这张现在不该点」。只有两种情况成立：这一步本来就点不了手牌（acknowledge 等），
-            // 或者上面的收紧真的生效了。退回「随便出」时不压暗 —— 否则又是「看起来不能点却点得动」。
-            const dimmed = anyHandHighlighted && !highlighted && (!isClickable('hand') || targetPlayable)
+            const { locked, highlighted, canClick, dimmed } = handState[idx]
             return (
               <motion.div
                 key={card.uid}
@@ -1271,8 +1282,6 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           })}
         </div>
       </div>
-        )
-      })()}
 
       {/* === 操作按钮 === */}
       <div className={`px-4 py-2 flex justify-center gap-3 ${isHighlighted('end_turn_btn') ? 'relative z-30' : ''}`}>

@@ -391,7 +391,7 @@ export default function Collection({ onBack, economy }) {
                                   }}
                                 >
                                   <div className="transform scale-75 origin-center">
-                                    <BattleCard
+                                    <BattleCard catalogFace="shelf"
                                       card={card}
                                       hp={card?.hp || 0}
                                       maxHp={card?.hp || 1}
@@ -489,7 +489,7 @@ export default function Collection({ onBack, economy }) {
                         whileHover={isOwned ? { scale: 1.05 } : {}}
                         onClick={() => isOwned && setSelectedCard(card)}
                       >
-                        <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                        <BattleCard catalogFace="shelf" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
                         {!isOwned && <div className="absolute inset-0 flex items-center justify-center"><span className="text-3xl">❓</span></div>}
                         {isOwned && (
                           <div className={`absolute top-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full z-20 ${owned[card.id] >= economy.MAX_COPIES_PER_CARD ? 'bg-green-600 text-white' : 'bg-gray-900/80 text-white'}`}>
@@ -527,7 +527,7 @@ export default function Collection({ onBack, economy }) {
                         whileHover={isOwned ? { scale: 1.05 } : {}}
                         onClick={() => isOwned && setSelectedCard(card)}
                       >
-                        <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                        <BattleCard catalogFace="shelf" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
                         {!isOwned && <div className="absolute inset-0 flex items-center justify-center"><span className="text-3xl">❓</span></div>}
                         {isOwned && (
                           <div className={`absolute top-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full z-20 ${owned[card.id] >= economy.MAX_COPIES_PER_CARD ? 'bg-green-600 text-white' : 'bg-gray-900/80 text-white'}`}>
@@ -560,7 +560,7 @@ export default function Collection({ onBack, economy }) {
                 whileHover={isOwned ? { scale: 1.05 } : {}}
                 onClick={() => isOwned && setSelectedCard(card)}
               >
-                <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                <BattleCard catalogFace="shelf" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
                 {!isOwned && <div className="absolute inset-0 flex items-center justify-center"><span className="text-3xl">❓</span></div>}
                 {isOwned && (
                   <div className={`absolute top-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full z-20 ${owned[card.id] >= economy.MAX_COPIES_PER_CARD ? 'bg-green-600 text-white' : 'bg-gray-900/80 text-white'}`}>

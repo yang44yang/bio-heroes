@@ -1,3 +1,4 @@
+import CardPortrait from '../appearance/CardPortrait'
 import { motion } from 'framer-motion'
 import spCards from '../data/spCards'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -20,7 +21,7 @@ export default function SpUnlockModal({ spId, onClose }) {
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', duration: 0.6 }}
       >
-        <div className="text-5xl mb-3">🎉</div>
+        <div className="sp-reward-art text-5xl mb-3"><CardPortrait card={sp}>🎉</CardPortrait></div>
         <div className="text-2xl font-black text-white mb-2">
           {t('spUnlock.title')}
         </div>

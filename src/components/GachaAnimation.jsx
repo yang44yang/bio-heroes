@@ -141,7 +141,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
   return (
     <motion.div
       ref={containerRef}
-      className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden"
+      className="gacha-opening fixed inset-0 z-[120] flex items-center justify-center overflow-hidden"
       style={{ background: 'var(--reveal-wash, radial-gradient(circle at center, #1e1b4b 0%, #020617 80%))' }}
       initial={{ opacity: 0 }}
       animate={{
@@ -227,7 +227,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
             exit={{ opacity: 0 }}
             transition={{ duration: phase === 'capsule' ? 0.7 : 0.3, ease: 'easeOut' }}
           >
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-300 via-blue-500 to-purple-700 shadow-2xl shadow-cyan-400/60 flex items-center justify-center text-3xl border-4 border-white/40">
+            <div className="gacha-capsule w-24 h-24 rounded-full bg-gradient-to-br from-cyan-300 via-blue-500 to-purple-700 shadow-2xl shadow-cyan-400/60 flex items-center justify-center text-3xl border-4 border-white/40">
               🧬
             </div>
           </motion.div>
@@ -308,13 +308,14 @@ function CardFlip({ card, flipped, effect }) {
 
       <motion.div
         className={`relative w-[88px] h-[120px] rounded-xl ${flipped ? effect.glowRing : ''}`}
+        data-flipped={flipped} data-flip-card={card.id}
         style={{ transformStyle: 'preserve-3d' }}
         animate={{ rotateY: flipped ? 180 : 0 }}
         transition={{ duration: effect.flipDuration / 1000, ease: 'easeInOut' }}
       >
         {/* 卡背 */}
         <div
-          className="absolute inset-0 rounded-xl border-2 border-cyan-400/60 bg-gradient-to-br from-blue-700 via-purple-800 to-blue-900 flex items-center justify-center text-2xl"
+          className="gacha-cardback absolute inset-0 rounded-xl border-2 border-cyan-400/60 bg-gradient-to-br from-blue-700 via-purple-800 to-blue-900 flex items-center justify-center text-2xl"
           style={{ backfaceVisibility: 'hidden' }}
         >
           ✨
@@ -324,7 +325,7 @@ function CardFlip({ card, flipped, effect }) {
           className="absolute inset-0 rounded-xl overflow-hidden"
           style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
         >
-          <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+          <BattleCard catalogFace="mini" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
         </div>
       </motion.div>
     </div>

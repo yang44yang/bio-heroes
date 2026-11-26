@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
-import { FACTIONS } from '../data/deckRules'
+import { FACTIONS, SUBTYPES } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
+import { getCardArt } from '../appearance/cardArt'
 import { useAppearance } from '../appearance/Appearance'
 
 // Phase A Step 4: 抽到首次见的卡时全屏展示。
@@ -32,14 +33,15 @@ const rarityColor = {
 }
 
 export default function CardShowcase({ cards, onDone }) {
-  const { t, lang, cardName, skillName } = useLanguage()
+  const { t, lang, cardName, skillName, localName } = useLanguage()
   const { theme } = useAppearance()
   const [idx, setIdx] = useState(0)
 
   if (!cards || cards.length === 0) return null
   const card = cards[idx]
-  const art = theme.art?.[card.id]
+  const art = getCardArt(theme, card)
   const faction = FACTIONS[card.faction]
+  const subtype = SUBTYPES[card.faction]?.find(type => type.key === card.subType)
   const cost = card.cost ?? card.spCost
   const isLast = idx >= cards.length - 1
 
@@ -50,6 +52,7 @@ export default function CardShowcase({ cards, onDone }) {
 
   return (
     <motion.div
+      data-showcase-card={card.id}
       className="card-showcase fixed inset-0 z-[110] flex flex-col"
       style={{ background: 'radial-gradient(circle at center, #1e1b4b 0%, #0f172a 50%, #020617 100%)' }}
       initial={{ opacity: 0 }}
@@ -69,7 +72,7 @@ export default function CardShowcase({ cards, onDone }) {
           animate={{ scale: [1, 1.05, 1] }}
           transition={{ duration: 1.2, repeat: Infinity }}
         >
-          🆕 {lang === 'en' ? 'First time meeting!' : '第一次见到！'}
+          {!art && '🆕 '}{lang === 'en' ? 'First time meeting!' : '第一次见到！'}
         </motion.div>
         {cards.length > 1 && (
           <div className="text-xs text-gray-400 mt-1">{idx + 1} / {cards.length}</div>
@@ -88,7 +91,7 @@ export default function CardShowcase({ cards, onDone }) {
             className="flex flex-col items-center"
           >
             {/* 大尺寸卡牌（约 1.4x 普通战斗卡）*/}
-            {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <div className="detail-emblem w-[140px] h-[200px] mb-3 relative">
+            {art ? <img data-detail-art src={art.src} alt={lang === 'en' ? cardName(card) : art.alt} /> : <div className="detail-emblem w-[140px] h-[200px] mb-3 relative">
               <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
             </div>}
 
@@ -109,7 +112,7 @@ export default function CardShowcase({ cards, onDone }) {
                 </span>
               )}
               {card.subType && (
-                <span className="px-2 py-0.5 bg-gray-800 rounded-full text-gray-300">{card.subType}</span>
+                <span className="px-2 py-0.5 bg-gray-800 rounded-full text-gray-300">{subtype ? localName(subtype) : card.subType}</span>
               )}
             </div>
 

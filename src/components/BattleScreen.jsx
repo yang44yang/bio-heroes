@@ -1,3 +1,5 @@
+import { ALL_DEX_CARDS } from '../data/dexSets'
+import CardPortrait from '../appearance/CardPortrait'
 import { SlotFeedback, useBattleFeedback } from '../appearance/BattleFeedback'
 import React, { useCallback, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -649,9 +651,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }
 
   // A column has one width for both sides. Selection never changes its width.
-  const columns = layout && battle.playerField.map((unit, i) =>
-    unit?.currentHp > 0 || battle.enemyField[i]?.currentHp > 0 ? 'minmax(44px, 1.7fr)' : 'minmax(44px, .8fr)'
-  ).join(' ')
+  const columns = layout?.fieldColumns(battle.playerField, battle.enemyField)
   const selectedHand = playerHand.hand[selectedHandIdx]
   const placingUnit = isMainPhase && selectedHand && selectedHand.type !== 'event'
 
@@ -878,7 +878,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               <div className="flex gap-2 flex-wrap justify-center mb-3">
                 {revealedCards.cards.map((card, i) => (
                   <div key={i} className="bg-gray-800 rounded-lg px-2.5 py-1.5 border border-gray-600 text-center min-w-[72px]">
-                    <div className="text-lg">{FACTIONS[card.faction]?.icon || '❓'}</div>
+                    <div className="text-lg"><CardPortrait card={card.id ? card : ALL_DEX_CARDS.find(c => c.name === card.name)}>{FACTIONS[card.faction]?.icon || '❓'}</CardPortrait></div>
                     <div className="text-[11px] text-white font-bold truncate max-w-[96px]">
                       {lang === 'en' && card.nameEn ? card.nameEn : (card.name || '?')}
                     </div>

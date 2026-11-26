@@ -1,5 +1,6 @@
 import React from 'react'
 import { useLanguage } from '../../i18n/LanguageContext'
+import LessonBoard, { LessonIllustration } from './LessonBoard'
 import './battle-layout.css'
 
 function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRestart, onExit }) {
@@ -32,7 +33,7 @@ function Leader({ isEnemy, title, hp, maxHp, bank, targetable, onAttack }) {
     <span>{side}</span><strong>{title || (isEnemy ? (en ? 'Opponent' : '对手') : (en ? 'My team' : '我的队伍'))}</strong>
     {targetable && <button onClick={e => { e.stopPropagation(); onAttack() }}>{en ? 'Target leader' : '攻击主将'}</button>}
     <span className="field-vital" title={hp+' / '+maxHp}>♡ {hp.toLocaleString()}</span>
-    <span>{bank.intact ? (en ? 'Bank ' : '蓄能 ') + bank.stored : (en ? 'Bank broken' : '蓄能已破')}</span>
+    {bank && <span>{bank.intact ? (en ? 'Bank ' : '蓄能 ') + bank.stored : (en ? 'Bank broken' : '蓄能已破')}</span>}
     <progress aria-label={side+(en ? ' HP' : '生命')} value={Math.max(0,hp)} max={maxHp}/>
   </div>
 }
@@ -58,4 +59,9 @@ function Actions({ phase, selectedHand, selectedAttacker, canPlay, canAttack, on
   </div>
 }
 
-export const fieldGuideLayout = { id: 'field-guide', Toolbar, Leader, Actions }
+function fieldColumns(player, enemy) {
+  return player.map((unit, i) => unit?.currentHp > 0 || enemy[i]?.currentHp > 0
+    ? 'minmax(44px, 1.7fr)' : 'minmax(44px, .8fr)').join(' ')
+}
+
+export const fieldGuideLayout = { id: 'field-guide', Toolbar, Leader, Actions, LessonBoard, LessonIllustration, fieldColumns }

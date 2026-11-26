@@ -1,0 +1,108 @@
+import React from 'react'
+import BattleCard from '../../components/Card'
+import { useLanguage } from '../../i18n/LanguageContext'
+import { FACTIONS } from '../../data/deckRules'
+import { cardHasGuard } from '../../utils/guardSkill'
+import './lesson-board.css'
+
+const lessonSubjects = ['ant_soldier', 'white_blood_cell', 'tut_weak_守卫兵', 'electric_eel_battery', 'sp_trex']
+
+export function LessonIllustration({ level, art }) {
+  const subject = art[lessonSubjects[level.id - 1]]
+  return subject ? <img className="lesson-specimen" src={subject.src} alt="" /> : level.icon
+}
+
+function Damage({ events, side, slot }) {
+  return events.filter(f => f.side === side && f.slot === slot).map(f =>
+    <span key={f.id} className="lesson-damage">{f.text}</span>)
+}
+
+function LessonField({ side, units, prompt, actionAt, statusAt, selected, onField, floating }) {
+  const { cardName } = useLanguage()
+  return <div data-field-area="true" data-side={side} className="lesson-row" data-guide={prompt === side + '_field' || undefined}>
+    {units.map((card, i) => {
+      const actionable = card && actionAt(i)
+      const pointed = prompt === side + '_slot_' + i || actionable && prompt === 'choose'
+      return <div key={i} data-slot={i} data-guide={pointed || undefined} data-attacker={selected === i || undefined}
+        data-attack-target={side === 'enemy' && actionable || undefined}>
+        {card ? <>
+          <BattleCard card={card} hp={card.currentHp} maxHp={card.maxHp || card.hp} isPlayer={side === 'player'} battleFace="field" />
+          {statusAt?.(card) && <span className="lesson-card-state">{statusAt(card)}</span>}
+          {actionable && <button type="button" data-face-action aria-label={cardName(card)} onClick={() => onField(side, i)} />}
+        </> : <span className="lesson-position" aria-hidden="true">{i + 1}</span>}
+        <Damage events={floating} side={side} slot={i}/>
+      </div>
+    })}
+  </div>
+}
+
+export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, enemyField, playerField,
+  hand, energy, enemyHp, playerHp, bank, spCount, discard, markers, floating, selected, summoned, attacked,
+  isClickable, leaderTargetable, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
+  const { t, lang, cardName, localName } = useLanguage()
+  const en = lang === 'en'
+  const highlight = step?.highlight
+  const attackStep = isClickable('player_field')
+  const guardSlot = enemyField.findIndex(card => card && card.currentHp > 0 && cardHasGuard(card))
+  const canSelect = i => isClickable('player_field') && !summoned.has(playerField[i].uid)
+    && (!attacked.has(playerField[i].uid) || step.waitFor === 'direct_attack')
+  const canTarget = i => isClickable('enemy_field') && selected !== null && (guardSlot < 0 || i === guardSlot)
+  const playerPrompt = attackStep ? (selected === null ? 'choose' : null) : highlight
+  const enemyPrompt = attackStep ? (selected !== null ? 'choose' : null) : highlight
+  const endTurn = isClickable('end_turn_btn')
+  const acknowledge = step?.waitFor === 'acknowledge'
+  return <div className="lesson-board mx-auto" data-battle-container data-board-layout={layout.id}
+    data-tutorial-board={level.id} data-tutorial-step={step?.id} data-wait-for={step?.waitFor}
+    style={{ '--field-columns': layout.fieldColumns(playerField, enemyField) }}>
+    <header className="lesson-heading">
+      <div><small>{en ? 'Lesson' : '教学'} {level.id} / 5</small><h2>{title}</h2></div>
+      <span>{en ? `Round ${turn}` : `第 ${turn} 回合`}</span>
+      <button type="button" onClick={onSkip}>{t('tutorial.skip')}</button>
+    </header>
+
+    <div className="lesson-leader" data-guide={leaderTargetable || (!attackStep && highlight === 'enemy_leader') || undefined}>
+      <layout.Leader isEnemy hp={enemyHp} maxHp={level.enemyLeaderHp} targetable={leaderTargetable} onAttack={onLeader}/>
+      <Damage events={floating} side="enemy" slot={-1}/>
+    </div>
+    <LessonField side="enemy" units={enemyField} prompt={enemyPrompt} actionAt={canTarget} onField={onField} floating={floating}/>
+
+    <layout.Leader hp={playerHp} maxHp={level.playerLeaderHp || 30000}/>
+    <LessonField side="player" units={playerField} prompt={playerPrompt} selected={selected} actionAt={canSelect}
+      statusAt={card => summoned.has(card.uid) ? (en ? 'Fatigued' : '疲劳') : attacked.has(card.uid) && step?.waitFor !== 'direct_attack' ? (en ? 'Acted' : '已攻击') : ''}
+      onField={onField} floating={floating}/>
+
+    <div className="lesson-resources">
+      <span className="lesson-energy" data-guide={highlight === 'energy_display' || undefined}>{en ? 'Energy' : '能量'} <b>{energy}</b></span>
+      <span data-guide={highlight === 'power_bank' || undefined}>{en ? 'Bank' : '蓄能'} <b>{bank.intact ? bank.stored : t('tutorial.pbBroken')}</b></span>
+      {bank.intact && bank.stored > 0 && <button disabled={!isClickable('power_bank_break')} onClick={onBreak} data-guide={highlight === 'power_bank_break' || undefined}>{t('battle.pb.break')}</button>}
+      {spCount > 0 && <button disabled={!isClickable('sp_area')} onClick={onSummon} data-guide={highlight === 'sp_area' || undefined}><span className="lesson-cardback" aria-hidden="true">✧</span> {en ? 'SP reserve' : 'SP 区'} ×{spCount}</button>}
+      {discard > 0 && <span data-guide={highlight === 'discard_area' || undefined}>{t('tutorial.discardPile')}{discard}
+        {Object.entries(markers).map(([f, n]) => <small key={f} title={localName(FACTIONS[f])}> {FACTIONS[f]?.icon}×{n}</small>)}</span>}
+    </div>
+
+    <div className="lesson-footer">
+    <section className="lesson-hand" data-hand-area data-guide={highlight === 'hand' || undefined}>
+      <h3>{t('battle.hand')} <span>{hand.length}</span></h3>
+      <div className="lesson-cards">
+        {hand.map(({ card, canClick, locked, dimmed, highlighted }, i) =>
+          <div key={card.uid} data-cq-card data-hand-card data-guide={highlighted && highlight !== 'hand' || undefined}
+            data-muted={locked || dimmed || undefined}>
+            <BattleCard card={card} hp={card.hp} maxHp={card.hp} isPlayer battleFace="hand" energyGap={Math.max(0, card.cost - energy)} />
+            {locked && <span className="lesson-card-state">{en ? 'Locked' : '未解锁'}</span>}
+            {canClick && <button type="button" data-face-action aria-label={cardName(card)} onClick={() => onPlay(i)} />}
+          </div>)}
+        {hand.length === 0 && <span className="lesson-empty">{t('battle.handEmpty')}</span>}
+      </div>
+    </section>
+
+    {step && <aside className="lesson-coach">
+      <div aria-live="polite" aria-atomic="true">
+        <small>{en ? 'Lesson guide' : '教学指引'} <b>{stepIndex + 1} / {level.steps.length}</b></small>
+        <p>{instruction}</p>
+      </div>
+      {acknowledge && <button onClick={onContinue}>{t('tutorial.continue')}</button>}
+      {endTurn && <button onClick={onEndTurn} data-guide>{t('battle.endTurn')}</button>}
+    </aside>}
+    </div>
+  </div>
+}

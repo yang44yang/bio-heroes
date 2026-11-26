@@ -1,0 +1,44 @@
+.card-portrait { width: 28px; height: 28px; display: inline-block; vertical-align: middle; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+[data-game-screen=deckBuilder] .card-portrait { width: 23px; height: 23px; }
+[data-game-screen=testArena] [data-field-area] .card-portrait { width: 100%; height: 34px; object-fit: contain; }
+.sp-reward-art .card-portrait { width: 150px; height: 116px; object-fit: contain; background: #fbf3e5; }
+[data-ui-theme=watercolor] .card-showcase [data-detail-art] { display: block; width: auto; max-width: min(100%,430px); height: clamp(138px,33dvh,340px); max-height: none; object-fit: contain; margin: 0 auto 12px; border-radius: 8px; border: 1px solid #c6c7b4; background: #faf2e2; }
+[data-ui-theme=watercolor] .card-showcase h2 { font: 550 clamp(20px,5vw,30px)/1.3 "Songti SC",Georgia,serif; }
+[data-ui-theme=watercolor] .card-showcase > div:first-child { padding-top: max(14px,env(safe-area-inset-top)); padding-bottom: 12px; }
+[data-ui-theme=watercolor] .card-showcase > div:first-child > div:first-child { font-size: 14px; font-weight: 550; letter-spacing: .1em; }
+[data-ui-theme=watercolor] .card-showcase > div:last-child { border-top: 1px solid var(--line); justify-content: center; padding: 10px 15px max(10px,env(safe-area-inset-bottom)); }
+[data-ui-theme=watercolor] .card-showcase > div:last-child button:last-child { max-width: 420px; background: var(--action); color: var(--on-action); font-weight: 550; box-shadow: none; }
+[data-ui-theme=watercolor] .gacha-capsule,[data-ui-theme=watercolor] .gacha-cardback { background: radial-gradient(ellipse at center,#fffcf0 0 19%,#c6d5c4 20% 21%,transparent 22%),repeating-linear-gradient(45deg,#edf0de 0 5px,#e3e8d7 5px 7px); color: #5d7a62; border-color: #9aac96; box-shadow: 0 3px 14px #50664b26; }
+[data-ui-theme=watercolor] .pull-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(102px,1fr)); width: min(100%,610px); gap: 10px; }
+[data-ui-theme=watercolor] [data-pull-result] { position: relative; display: flex; flex-direction: column; max-width: 158px; min-width: 0; width: 100%; justify-self: center; text-align: left; border: 1px solid #b5c2ae; background: #fffdf5; }
+[data-ui-theme=watercolor] [data-pull-result] > [data-card-id] { flex: 1; min-height: 0; padding: 5px; border: 0; box-shadow: none; }
+[data-ui-theme=watercolor] [data-pull-result] [data-cq=icon] { height: clamp(66px,16vw,100px); }
+[data-ui-theme=watercolor] [data-pull-result] > :last-child { position: static; background: #e4ecdc; color: #425e4a; padding: 5px; }
+[data-ui-theme=watercolor] [data-pull-result] > :nth-child(2) { top: 3px; left: 50%; transform: translateX(-50%) !important; font-size: 9px; white-space: nowrap; }
+[data-ui-theme=watercolor] [data-flip-card] [data-card-id] { padding: 3px; }
+[data-ui-theme=watercolor] [data-flip-card] [data-cq=icon] { height: 47%; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  [data-ui-theme=watercolor] .card-showcase > div:first-child > div:first-child { transform: none !important; }
+}
+[data-ui-theme=watercolor] .specimen-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #bfc9b7; border-radius: 8px; background: #fffdf5; color: #294435; text-align: start; }
+.specimen-image { position: relative; flex: 0 0 auto; width: 100%; aspect-ratio: 1.25; min-height: 0; background: #f9f0df; }
+.specimen-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.specimen-marks { position: absolute; inset: 3px 3px auto; display: flex; justify-content: space-between; align-items: start; font: 600 10px/1.35 system-ui,sans-serif; }
+.specimen-marks span { border-radius: 4px; padding: 1px 4px; color: #485742; background: #fffbedee; }
+.specimen-marks span:first-child { background: #416752; color: #fffdf5; }
+.specimen-copy { min-width: 0; padding: 5px 6px 6px; }
+.specimen-copy strong,.specimen-copy small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.specimen-copy strong { font: 550 clamp(12px,2vw,16px)/1.35 "Songti SC",Georgia,serif; }
+.specimen-stats { display: flex; flex-wrap: wrap; gap: 0 6px; font: 500 clamp(10px,1.4vw,13px)/1.4 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.specimen-stats span { white-space: nowrap; } .specimen-stats span:last-child { color: #4b6d56; }
+.specimen-copy small,.specimen-event { font: 400 11px/1.4 system-ui,sans-serif; color: #576b59; }
+.specimen-copy small { border-top: 1px solid #e1e4d7; padding-top: 3px; margin-top: 3px; }
+[data-game-screen=deckBuilder] .specimen-copy small { padding-right: 16px; }
+[data-ui-theme=watercolor] .specimen-card[data-catalog-face=mini] { height: 100%; }
+[data-catalog-face=mini] .specimen-image { flex: 1; aspect-ratio: auto; }
+[data-catalog-face=mini] .specimen-copy { padding: 3px; }
+[data-catalog-face=mini] .specimen-stats { font-size: 9px; gap: 0 3px; }
+[data-ui-theme=watercolor] [data-pull-result] > .specimen-card { width: 100%; padding: 0; }
+[data-ui-theme=watercolor] [data-pull-result] > :nth-child(2) { position: static; transform: none !important; align-self: start; margin: 0 6px 6px; padding: 1px 5px; border-radius: 4px; background: #eaf0e3; color: #46644e; }
+[data-ui-theme=watercolor] [data-pull-result] > :last-child { width: 100%; }
+[data-ui-theme=watercolor] .pull-grid { grid-template-columns: repeat(auto-fit,minmax(min(135px,44%),1fr)); }

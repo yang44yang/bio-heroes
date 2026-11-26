@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { FACTIONS, RARITIES, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
 import { smallBadgesFor } from '../utils/statusDescriptor'
+import { getCardArt } from '../appearance/cardArt'
 import { useAppearance } from '../appearance/Appearance'
 import { cardHasGuard } from '../utils/guardSkill'
 
@@ -32,14 +33,19 @@ const eventBorder = 'border-emerald-400'
 const spBg = 'from-amber-500 via-yellow-400 to-orange-500'
 const spBorder = 'border-yellow-300'
 
-const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, battleFace, energyGap = 0 }, ref) => {
+const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, battleFace, catalogFace, energyGap = 0 }, ref) => {
   const { t, cardName, skillName, lang, localName } = useLanguage()
   const { theme } = useAppearance()
   if (!card) return null
-  const art = theme.art?.[card.id]
+  const art = getCardArt(theme, card)
 
   const face = theme.battleLayout && battleFace
   const displayName = cardName(card)
+  const nameParts = displayName.split(/[·:]/)
+  const shortName = nameParts[0] === 'SP' ? nameParts[1]?.trim() || displayName : nameParts[0]
+  if (catalogFace && art && theme.CatalogCard) {
+    return <theme.CatalogCard card={card} art={art} size={catalogFace} shortName={shortName} name={displayName} hp={hp} cardRef={ref}/>
+  }
   const isEvent = card.type === 'event'
   const isSp = card.type === 'sp'
   const hpPercent = Math.max(0, (hp / maxHp) * 100)
@@ -212,7 +218,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 名称 */}
       <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1" title={displayName}>
-        {art || face ? <><span className="card-full-name">{displayName}</span><span className="card-short-name hidden">{displayName.split(/[·:]/)[0]}</span></> : displayName}
+        {art || face ? <><span className="card-full-name">{displayName}</span><span className="card-short-name hidden">{shortName}</span></> : displayName}
       </div>
 
       {/* 阵营名 */}

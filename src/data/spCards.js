@@ -473,7 +473,7 @@ const spCards = [
   {
     id: "sp_zombie_plague",
     unlockMode: "gacha",
-    name: "SP·��尸瘟疫·末日病原",
+    name: "SP·僵尸瘟疫·末日病原",
     nameEn: "SP: Zombie Plague - Doomsday Pathogen",
     type: "sp",
     faction: "pathogen",

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import { getCardArt } from '../appearance/cardArt'
 import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -45,7 +46,7 @@ export default function CardDetailModal({
     return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }) }
   }, [open])
   if (!card) return null
-  const art = theme.art?.[card.id]
+  const art = getCardArt(theme, card)
 
   const faction = FACTIONS[card.faction]
   const cost = card.cost ?? card.spCost
