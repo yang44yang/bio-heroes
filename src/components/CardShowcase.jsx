@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
 import { FACTIONS } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useAppearance } from '../appearance/Appearance'
 
 // Phase A Step 4: 抽到首次见的卡时全屏展示。
 // 多张 isNew 时支持"下一张"和"跳过全部"。完成后 onDone 回调。
@@ -32,10 +33,12 @@ const rarityColor = {
 
 export default function CardShowcase({ cards, onDone }) {
   const { t, lang, cardName, skillName } = useLanguage()
+  const { theme } = useAppearance()
   const [idx, setIdx] = useState(0)
 
   if (!cards || cards.length === 0) return null
   const card = cards[idx]
+  const art = theme.art?.[card.id]
   const faction = FACTIONS[card.faction]
   const cost = card.cost ?? card.spCost
   const isLast = idx >= cards.length - 1
@@ -47,7 +50,7 @@ export default function CardShowcase({ cards, onDone }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[110] flex flex-col"
+      className="card-showcase fixed inset-0 z-[110] flex flex-col"
       style={{ background: 'radial-gradient(circle at center, #1e1b4b 0%, #0f172a 50%, #020617 100%)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -85,9 +88,9 @@ export default function CardShowcase({ cards, onDone }) {
             className="flex flex-col items-center"
           >
             {/* 大尺寸卡牌（约 1.4x 普通战斗卡）*/}
-            <div className="w-[140px] h-[200px] mb-3 relative">
+            {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <div className="w-[140px] h-[200px] mb-3 relative">
               <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
-            </div>
+            </div>}
 
             <h2 className="text-2xl font-black text-white text-center">{cardName(card)}</h2>
             <div className="text-xs text-gray-500 mb-2">{lang === 'en' ? card.name : card.nameEn}</div>

@@ -10,6 +10,7 @@ import { getReviewStats } from '../data/quizzes'
 import AchievementModal from './AchievementModal'
 import CardDetailModal from './CardDetailModal'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useAppearance } from '../appearance/Appearance'
 
 const allCards = ALL_DEX_CARDS
 const TOTAL_CARDS = TOTAL_DEX_CARDS
@@ -20,6 +21,9 @@ const rarityLabel = { R: 'text-blue-400', SR: 'text-purple-400', SSR: 'text-yell
 
 export default function Collection({ onBack, economy }) {
   const { t, lang, cardName, skillName, localName } = useLanguage()
+  const { theme } = useAppearance()
+  const Archive = theme.collectionArchive ? 'details' : 'div'
+  const [showAll, setShowAll] = useState(false)
   const [filterFaction, setFilterFaction] = useState('all')
   const [filterType, setFilterType] = useState('all')
   const [filterSet, setFilterSet] = useState('all')
@@ -33,6 +37,7 @@ export default function Collection({ onBack, economy }) {
   const owned = economy.collection // { cardId: count } map
   const isOwn = (id) => !!owned[id]
   const ownedCount = ownedDexCount(owned)
+  const ownedOnly = theme.collectionArchive && !showAll && ownedCount > 0
   const progress = Math.round((ownedCount / TOTAL_CARDS) * 100)
   // 🧠 知识复习进度（Leitner）—— 进屏时算一次（答题在战斗里发生，Collection 每次重进都新鲜）
   const reviewStats = useMemo(() => getReviewStats(), [])
@@ -53,7 +58,7 @@ export default function Collection({ onBack, economy }) {
   }), [owned, stageStars, economy.battlesWon, economy.battlesTotal, economy.quizCorrectTotal, economy.quizTotalAnswered])
 
   const filtered = useMemo(() => {
-    let pool = allCards
+    let pool = ownedOnly ? allCards.filter(c => isOwn(c.id)) : [...allCards]
     if (filterFaction !== 'all') pool = pool.filter(c => c.faction === filterFaction)
     if (filterType !== 'all') pool = pool.filter(c => c.type === filterType)
     if (filterSet !== 'all') pool = pool.filter(c => setOf(c) === filterSet)
@@ -64,7 +69,7 @@ export default function Collection({ onBack, economy }) {
       if (aOwned !== bOwned) return aOwned - bOwned
       return (a.cost || a.spCost || 0) - (b.cost || b.spCost || 0)
     })
-  }, [filterFaction, filterType, filterSet, owned])
+  }, [filterFaction, filterType, filterSet, owned, ownedOnly])
 
   // Faction stats
   const factionStats = useMemo(() => {
@@ -161,6 +166,8 @@ export default function Collection({ onBack, economy }) {
         </div>
       </div>
 
+      <Archive className="dex-archive">
+      {theme.collectionArchive && <summary>{lang === 'en' ? 'Progress and achievements' : '收集进度与成就'} · {ownedCount}/{TOTAL_CARDS}</summary>}
       {/* Progress bar */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-sm mb-1">
@@ -425,8 +432,13 @@ export default function Collection({ onBack, economy }) {
         </div>
       </div>
 
+      </Archive>
+      {theme.collectionArchive && <div className="dex-ownership" role="group" aria-label={lang === 'en' ? 'Ownership' : '持有状态'}>
+        <button type="button" aria-pressed={!!ownedOnly} disabled={!ownedCount} onClick={() => setShowAll(false)}>{lang === 'en' ? 'Owned' : '已拥有'} · {ownedCount}</button>
+        <button type="button" aria-pressed={!ownedOnly} onClick={() => setShowAll(true)}>{lang === 'en' ? 'All cards' : '全部卡牌'}</button>
+      </div>}
       {/* Filters */}
-      <div className="flex gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-4">
         <select
           className="bg-gray-800 text-xs text-gray-300 rounded px-2 py-1 border border-gray-700"
           value={filterFaction}
@@ -453,6 +465,7 @@ export default function Collection({ onBack, economy }) {
       </div>
 
       {/* Card grid — grouped by subType when faction is selected */}
+      {ownedOnly && !filtered.length && <p className="text-sm mb-4">{lang === 'en' ? 'No owned cards match these filters.' : '已拥有的卡牌中没有符合筛选条件的卡。'}</p>}
       {filterFaction !== 'all' && SUBTYPES[filterFaction] ? (
         // Grouped by subType
         <div className="space-y-4">
@@ -469,7 +482,8 @@ export default function Collection({ onBack, economy }) {
                     const evo = getEvolutionTarget(card.id)
                     const canEvolve = evo && isOwned && fragments >= evo.fragmentCost
                     return (
-                      <motion.div
+                      <motion.button
+                        type="button" disabled={!isOwned} aria-label={cardName(card)}
                         key={card.id}
                         className={`relative cursor-pointer ${!isOwned ? 'grayscale opacity-40' : ''}`}
                         whileHover={isOwned ? { scale: 1.05 } : {}}
@@ -484,7 +498,7 @@ export default function Collection({ onBack, economy }) {
                         )}
                         {isOwned && fragments > 0 && <div className="absolute bottom-1 right-1 text-[9px] bg-gray-900/80 text-amber-400 px-1 rounded">{t('collection.fragments', { n: fragments })}</div>}
                         {canEvolve && <motion.div className="absolute -top-1 -right-1 text-sm z-30" animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>🧬</motion.div>}
-                      </motion.div>
+                      </motion.button>
                     )
                   })}
                 </div>
@@ -506,7 +520,8 @@ export default function Collection({ onBack, economy }) {
                     const evo = getEvolutionTarget(card.id)
                     const canEvolve = evo && isOwned && fragments >= evo.fragmentCost
                     return (
-                      <motion.div
+                      <motion.button
+                        type="button" disabled={!isOwned} aria-label={cardName(card)}
                         key={card.id}
                         className={`relative cursor-pointer ${!isOwned ? 'grayscale opacity-40' : ''}`}
                         whileHover={isOwned ? { scale: 1.05 } : {}}
@@ -521,7 +536,7 @@ export default function Collection({ onBack, economy }) {
                         )}
                         {isOwned && fragments > 0 && <div className="absolute bottom-1 right-1 text-[9px] bg-gray-900/80 text-amber-400 px-1 rounded">{t('collection.fragments', { n: fragments })}</div>}
                         {canEvolve && <motion.div className="absolute -top-1 -right-1 text-sm z-30" animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>🧬</motion.div>}
-                      </motion.div>
+                      </motion.button>
                     )
                   })}
                 </div>
@@ -538,7 +553,8 @@ export default function Collection({ onBack, economy }) {
             const evo = getEvolutionTarget(card.id)
             const canEvolve = evo && isOwned && fragments >= evo.fragmentCost
             return (
-              <motion.div
+              <motion.button
+                        type="button" disabled={!isOwned} aria-label={cardName(card)}
                 key={card.id}
                 className={`relative cursor-pointer ${!isOwned ? 'grayscale opacity-40' : ''}`}
                 whileHover={isOwned ? { scale: 1.05 } : {}}
@@ -553,7 +569,7 @@ export default function Collection({ onBack, economy }) {
                 )}
                 {isOwned && fragments > 0 && <div className="absolute bottom-1 right-1 text-[9px] bg-gray-900/80 text-amber-400 px-1 rounded">{t('collection.fragments', { n: fragments })}</div>}
                 {canEvolve && <motion.div className="absolute -top-1 -right-1 text-sm z-30" animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>🧬</motion.div>}
-              </motion.div>
+              </motion.button>
             )
           })}
         </div>

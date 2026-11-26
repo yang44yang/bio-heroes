@@ -7,7 +7,7 @@ import BattleCard from '../../src/components/Card'
 import HostBattleScreen from '../../src/components/HostBattleScreen'
 import cards from '../../src/data/cards'
 import { FACTIONS } from '../../src/data/deckRules'
-import { themes } from './catalog'
+import { themes } from '../../src/appearance/themes'
 import '../../src/index.css'
 import './preview.css'
 

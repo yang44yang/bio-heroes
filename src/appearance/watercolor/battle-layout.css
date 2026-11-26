@@ -1,5 +1,5 @@
 /* Both field rows use the track list computed from their combined occupancy. */
-.appearance-preview [data-battle-container][data-board-layout=field-guide] {
+[data-ui-theme] [data-battle-container][data-board-layout=field-guide] {
   --page: #f8f7ef; --ink: #253e36; --muted-ink: #53685c;
   --green: #365e4e; --foe: #f3e8df; --own: #e8efe4;
   width: 100%; max-width: 860px !important; height: auto; min-height: 0;

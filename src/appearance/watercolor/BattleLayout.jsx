@@ -1,5 +1,5 @@
 import React from 'react'
-import { useLanguage } from '../../src/i18n/LanguageContext'
+import { useLanguage } from '../../i18n/LanguageContext'
 import './battle-layout.css'
 
 function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRestart, onExit }) {

@@ -4,6 +4,7 @@ import { ownedDexCount } from '../data/dexSets'
 import { loadTutorialProgress } from '../data/tutorialData'
 import { useLanguage } from '../i18n/LanguageContext'
 import MoreMenu from './MoreMenu'
+import { useAppearance } from '../appearance/Appearance'
 
 // ================================================================
 //  TitleScreen —— 首页只回答一个问题：「现在玩什么」
@@ -20,13 +21,14 @@ const BIG = 'w-full rounded-2xl text-white font-black shadow-lg py-2.5 sm:py-4 t
 
 export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollection, onOpenTutorial, onOpenCampaign, onOpenDailyChallenge, onOpenTestArena, onOpenPvp, daily, economy }) {
   const { t } = useLanguage()
+  const { theme } = useAppearance()
   const [showMore, setShowMore] = useState(false)
   // 教学毕业了没 —— 决定「📚 教学」留首页还是收进「更多」。
   // TitleScreen 每次回主菜单都会重新挂载（App 里是 screen === 'title' 条件渲染），所以这个初始值会刷新。
   const [graduated] = useState(() => loadTutorialProgress().graduated)
 
   return (
-    <div className="min-h-screen-d flex flex-col items-center justify-center px-4 py-4 overflow-y-auto">
+    <div className="home-page min-h-screen-d flex flex-col items-center justify-center px-4 py-4 overflow-y-auto">
       {/* 标题 */}
       <motion.div
         className="text-center mb-4 sm:mb-8"
@@ -65,7 +67,7 @@ export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollecti
         </motion.div>
       )}
 
-      <div className="w-56 sm:w-64">
+      <div className="home-menu w-56 sm:w-64">
         {/* === 第一层：现在玩什么 === */}
         <div className="space-y-2 sm:space-y-3">
           {/* 闯关战役是主线 —— 做成最大的那个，首页的"默认答案" */}
@@ -78,7 +80,8 @@ export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollecti
             transition={{ delay: 0.15 }}
             onClick={onOpenCampaign}
           >
-            {t('menu.campaign')}
+            {theme.campaignArt && <img className="home-chapter-art" src={theme.campaignArt} alt="" />}
+            <span>{t('menu.campaign')}</span>
           </motion.button>
 
           <motion.button

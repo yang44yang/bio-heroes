@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { getAppearanceId, setAppearanceId } from '../utils/settings.js'
 
-export const classic = { id: 'classic', label: '经典', art: {} }
+export const classic = { id: 'classic', label: '经典', labelEn: 'Classic', art: {} }
 const Appearance = createContext({ theme: classic })
 
 export function AppearanceProvider({ themes, initialId = classic.id, children }) {

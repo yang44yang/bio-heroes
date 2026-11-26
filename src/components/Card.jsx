@@ -38,7 +38,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
   if (!card) return null
   const art = theme.art?.[card.id]
 
-  const face = art && battleFace
+  const face = theme.battleLayout && battleFace
   const displayName = cardName(card)
   const isEvent = card.type === 'event'
   const isSp = card.type === 'sp'
@@ -211,7 +211,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 名称 */}
       <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1" title={displayName}>
-        {art ? <><span className="card-full-name">{displayName}</span><span className="card-short-name hidden">{displayName.split(/[·:]/)[0]}</span></> : displayName}
+        {art || face ? <><span className="card-full-name">{displayName}</span><span className="card-short-name hidden">{displayName.split(/[·:]/)[0]}</span></> : displayName}
       </div>
 
       {/* 阵营名 */}

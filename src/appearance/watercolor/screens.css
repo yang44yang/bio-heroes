@@ -1,0 +1,92 @@
+.game-topbar {
+  --bar-ink: #dce9ef; --bar-paper: #182136; --bar-rule: #536176;
+  --bar-active: #dce9ef; --bar-on-active: #182136;
+  color: var(--bar-ink); background: var(--bar-paper); border-bottom: 1px solid var(--bar-rule);
+}
+.game-topbar-inner { max-width: 64rem; min-height: 46px; padding: 3px clamp(12px, 3vw, 32px); margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.game-wordmark { font-size: 14px; letter-spacing: .06em; font-weight: 550; }
+.appearance-options { display: flex; border: 1px solid var(--bar-rule); border-radius: 99px; padding: 2px; }
+.appearance-options button { padding: 5px 12px; border-radius: inherit; font-size: 12px; cursor: pointer; }
+.appearance-options button[aria-pressed=true] { background: var(--bar-active); color: var(--bar-on-active); }
+[data-game-screen] > :is(.min-h-screen,.min-h-screen-d) { min-height: calc(100dvh - 46px); }
+[data-game-screen] > .h-screen-d { height: calc(100dvh - 46px); }
+:root[data-ui-theme=watercolor] {
+  color-scheme: light;
+  --color-gray-950: #f0eee3; --color-gray-900: #f6f4ea; --color-gray-800: #fffdf5;
+  --color-gray-700: #d9dfd1; --color-gray-600: #526459; --color-gray-500: #586d61;
+  --color-gray-400: #4f685b; --color-gray-300: #40594e; --color-gray-200: #334e42;
+  --color-gray-100: #283f36; --color-white: #233d32;
+  --modal-sheet: #fffdf6; --modal-line: #b9c6b5; --modal-well: #e4ece1;
+  --modal-title: #385e4b; --modal-copy: #40574b; --modal-quiet: #53685a;
+  --modal-button: #3e6453; --modal-on-button: #fffdf6;
+  --reveal-wash: radial-gradient(ellipse at 50% 36%, #fffae9 0%, #edf1e4 55%, #dfebde);
+}
+[data-ui-theme=watercolor] body,
+[data-ui-theme=watercolor] [data-game-screen] {
+  color: var(--ink); background: var(--paper); font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+[data-ui-theme=watercolor] .game-topbar {
+  --bar-paper: #f8f6ed; --bar-rule: #c7d0c0; --bar-ink: #324e41;
+  --bar-active: #3d6453; --bar-on-active: #fffdf5;
+}
+[data-ui-theme=watercolor] :focus-visible { outline: 3px solid #906323; outline-offset: 2px; }
+[data-ui-theme=watercolor] .font-black { font-weight: 600; }
+[data-ui-theme=watercolor] :is(h1,h2,h3) { letter-spacing: .015em; }
+[data-ui-theme=watercolor] [data-game-screen] > div > div > h1,
+[data-ui-theme=watercolor] .home-page h1 { font-family: "Songti SC","Songti TC","STSong",Georgia,serif; font-weight: 550; color: var(--ink); }
+[data-ui-theme=watercolor] :is(.shadow-lg,.shadow-xl,.shadow-2xl) { box-shadow: 0 4px 16px #344c3814; }
+[data-ui-theme=watercolor] :is(.bg-gray-800,.bg-gray-800\/50,.bg-gray-800\/60,.bg-gray-800\/80).rounded-xl,
+[data-ui-theme=watercolor] :is(.bg-gray-800,.bg-gray-900).rounded-2xl { box-shadow: inset 0 0 0 1px #bac5b97a, 0 3px 10px #3347330a; }
+[data-ui-theme=watercolor] .home-page { background: radial-gradient(ellipse at 22% 0%, #e4ecdf, transparent 60%), var(--paper); }
+[data-ui-theme=watercolor] .home-page h1 { font-size: clamp(35px,6vw,58px); line-height: 1.15; }
+[data-ui-theme=watercolor] .home-page h1 span { color: var(--ink); }
+[data-ui-theme=watercolor] .home-menu { width: min(100%,38rem); }
+[data-ui-theme=watercolor] .home-menu > div:first-child { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+[data-ui-theme=watercolor] .home-menu button { background: #fffdf6; border: 1px solid #bfcbba; margin-bottom: 0; min-height: 44px; color: var(--ink); font-weight: 520; }
+[data-ui-theme=watercolor] .home-menu button:hover { border-color: #738d77; }
+[data-ui-theme=watercolor] .home-menu > div:first-child button:first-child { grid-column: 1/-1; position: relative; isolation: isolate; overflow: hidden; min-height: clamp(90px,16vh,150px); text-align: start; padding-inline: clamp(16px,4vw,40px); font: 550 clamp(20px,3.5vw,32px)/1.2 "Songti SC",Georgia,serif; }
+.home-chapter-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 46%; }
+.home-chapter-art + span::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#f9f5e9 3%,#f9f5e9e0 24%,transparent 66%); }
+.chapter-panorama { width: 100%; height: clamp(80px,15vw,150px); border-radius: 12px; object-fit: cover; object-position: 62% 46%; margin-block: 10px; }
+[data-ui-theme=watercolor] .home-menu > div:first-child button:not(:first-child) { background: #e5ede0; font-size: clamp(13px,2vw,18px); }
+[data-ui-theme=watercolor] .dex-archive { margin-block: 8px 18px; padding: 0 10px; border-block: 1px solid var(--line); }
+.dex-archive > summary { cursor: pointer; color: var(--muted); padding: 10px 0; font-size: 14px; }
+[data-ui-theme=watercolor] [data-detail-art] { display: block; width: min(100%,330px); max-height: 34dvh; margin: 0 auto 8px; border: 1px solid var(--line); border-radius: 10px; object-fit: contain; background: #fcf8ee; }
+[data-ui-theme=watercolor] [data-card-id] { background: #fffcf2; border-color: #b4c3b4; }
+[data-ui-theme=watercolor] [data-card-id]:not([data-illustrated]) [data-cq=icon] {
+  display: grid; place-items: center; background: linear-gradient(135deg,#f4f0df,#e0eadd); border-radius: 5px;
+}
+[data-ui-theme=watercolor] [data-cq=cost] { background: #446d5a; color: #fffdf6; }
+[data-ui-theme=watercolor] [data-cq=rarity] { background: #e5e4d3; color: #3c5040; }
+[data-ui-theme=watercolor] [data-cq=hptext] { color: #1a3225; filter: none; text-shadow: 0 0 2px #fffdf6; }
+[data-ui-theme=watercolor] [data-cq=icon] img { display: block; width: 100%; height: 100%; object-fit: cover; }
+[data-ui-theme=watercolor] :is(.bg-black\/60,.bg-black\/70,.bg-black\/80,.bg-black\/90).fixed { background-color: #22372acc; }
+[data-ui-theme=watercolor] :is(.bg-black\/60,.bg-black\/70,.bg-black\/80,.bg-black\/90):is(button,span) { color: #fffdf6; }
+[data-ui-theme=watercolor] .card-showcase { background: var(--reveal-wash) !important; }
+[data-ui-theme=watercolor] .card-showcase .text-2xl[style] { -webkit-text-fill-color: var(--ink) !important; text-shadow: none !important; }
+[data-ui-theme=watercolor] [data-game-screen=tutorial] [class*="bg-[#151c30]"] { background: #f2e5dc; border-color: #c6aca0; }
+[data-ui-theme=watercolor] [data-game-screen=tutorial] [class*="bg-[#0c1a2a]"] { background: #e2ebde; border-color: #adbeaa; }
+[data-ui-theme=watercolor] [data-game-screen=tutorial] [class*="bg-[#1a1a2e]"] { background: #d6dbce; }
+.dex-ownership { display: flex; gap: 6px; margin-bottom: 10px; }
+.dex-ownership button { padding: 7px 13px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.dex-ownership button[aria-pressed=true] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+[data-ui-theme=watercolor] [data-game-screen=collection] .grid:has(> button [data-card-id]),
+[data-ui-theme=watercolor] [data-game-screen=deckBuilder] .grid:has(> div [data-card-id]) {
+  grid-template-columns: repeat(auto-fill,minmax(min(128px,43%),1fr)); gap: 16px 12px;
+}
+[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=icon] {
+  height: auto; aspect-ratio: 3 / 2; margin: 0; font-size: 27px;
+}
+[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=icon] img { filter: saturate(.78); }
+[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=name] {
+  margin-block: 5px 3px; font-size: 12px; line-height: 1.4; font-weight: 520;
+}
+[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=hpbar] { height: 13px; }
+[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid :is([data-cq=hptext],[data-cq=stats]) { font-size: 10px; }
+[data-ui-theme=watercolor] [data-game-screen=collection] .grid button:has([data-card-id]) { min-width: 0; text-align: start; }
+[data-ui-theme=watercolor] [data-game-screen=collection] .grid button > .absolute.top-1.left-1 { top: auto; left: 7px; bottom: auto; transform: translateY(5px); position: static; display: inline-block; background: transparent; color: var(--muted); padding: 0 4px; }
+[data-ui-theme=watercolor] [data-game-screen=collection] .grid button [data-card-id] { height: auto; }
+[data-ui-theme=watercolor] [data-game-screen=daily] > .overflow-y-auto { max-width: 48rem; margin-inline: auto; }
+[data-ui-theme=watercolor] .bg-white { background-color: var(--panel); }
+[data-ui-theme=watercolor] [data-battle-face] .card-short-name { display: inline; }
+[data-ui-theme=watercolor] [data-battle-face] .card-full-name { display: none; }

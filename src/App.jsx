@@ -2,6 +2,7 @@ import React, { useState, Suspense, lazy, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LanguageProvider } from './i18n/LanguageContext'
 import TitleScreen from './components/TitleScreen'
+import ThemeBar from './appearance/ThemeBar'
 import { playerTestDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
@@ -335,7 +336,8 @@ export default function App() {
 
   return (
     <LanguageProvider>
-    <div className="min-h-screen-d bg-gray-900 text-white">
+    <div className="min-h-screen-d bg-gray-900 text-white" data-game-screen={screen}>
+      <ThemeBar />
       {/* 新手欢迎弹窗（首次进入游戏） */}
       {showIntro && screen === 'title' && (
         <IntroModal

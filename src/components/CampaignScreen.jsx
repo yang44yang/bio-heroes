@@ -1,4 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react'
+import { useAppearance } from '../appearance/Appearance'
+
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   campaignData, loadCampaignProgress, saveCampaignProgress,
@@ -22,6 +24,7 @@ import { useLanguage } from '../i18n/LanguageContext'
  */
 export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial, economy }) {
   const { t, lang, cardName } = useLanguage()
+  const { theme } = useAppearance()
   const [progress, setProgress] = useState(() => loadCampaignProgress())
   const [selectedStage, setSelectedStage] = useState(null) // 详情弹窗
   const [activeChapter, setActiveChapter] = useState(0)
@@ -158,7 +161,8 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
       </div>
 
       {/* 章节描述 */}
-      <div className="px-4 py-2 text-center">
+      <div className="chapter-intro px-4 py-2 text-center">
+        {activeChapter === 1 && theme.campaignArt && <img className="chapter-panorama" src={theme.campaignArt} alt="" />}
         <p className="text-gray-500 text-xs">{lang === 'en' ? (campaignData.chapters[activeChapter].descriptionEn || campaignData.chapters[activeChapter].description) : campaignData.chapters[activeChapter].description}</p>
       </div>
 
