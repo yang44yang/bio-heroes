@@ -65,20 +65,23 @@ function checkRegistry() {
   return rows
 }
 
-export async function run() {
-  const inventory = checkRegistry()
+export async function run(settlementOnly = false) {
+  const inventory = settlementOnly ? [] : checkRegistry()
   const cases = []
   let battle
   function Fixture() { battle = useBattle(); return null }
   const root = createRoot(document.getElementById('app'))
   flushSync(() => root.render(React.createElement(Fixture)))
   const settle = () => new Promise(resolve => setTimeout(resolve, 15))
-  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], energy = 10 } = {}) {
+  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], energy = 10, activeSide = 'player', bank, engine = {} } = {}) {
     const state = structuredClone(initialBattleState)
     Object.assign(state.player, { phase, energy, field: player, discard, leaderHp: leader })
     state.enemy.field = enemy
+    state.activeSide = activeSide
+    Object.assign(state[activeSide], { phase, energy })
+    if (bank) state.player.powerBank = bank
     state.turn = 3
-    flushSync(() => battle.hydrateEngine({ battleState: state }))
+    flushSync(() => battle.hydrateEngine({ ...engine, battleState: state }))
     battle.setHandRefs({ playerHand: [], enemyHand: [], playerPlayCard: null })
     await settle()
   }
@@ -93,6 +96,170 @@ export async function run() {
     await settle()
     if (result?.ok === false) throw new Error('Rejected action: ' + result.reason)
     return boardCues(before, captureBoard(battle), battle.skillEvents.slice(count))
+  }
+
+  const charge = c => (c?.statuses || []).filter(s => s.type === 'herd_immunity').reduce((n,s) => n + s.uses, 0)
+  const protection = () => ({ type: 'herd_immunity', uses: 1 })
+  const field = side => side === 'player' ? battle.playerField : battle.enemyField
+  for (const acting of ['player', 'enemy']) {
+    const opposing = acting === 'player' ? 'enemy' : 'player'
+    for (const slot of [1, 4, -1]) {
+      // With a gap at 1, the old compact index hit the innocent unit at 2.
+      const marks = six(null, target('bystander'), null, null, null, target('last'))
+      if (slot >= 0) marks[slot] = target('legal', { faction: 'pathogen' })
+      await setup({ [opposing]: marks, activeSide: acting })
+      const expected = marks.map(c => c ? c.currentHp - (c.uid === 'legal' ? 1000 : 0) : null)
+      const cues = await perform(() => battle.playToField(unit('hand_sanitizer','wash'),3,acting))
+      record(`slots.sanitizer.${acting}.${slot}`, expected, field(opposing).map(c => c?.currentHp ?? null), cues)
+      record(`slots.feedback.${acting}.${slot}`, slot < 0 ? [] : [slot],
+        cues.filter(c => c.side === opposing && c.name === 'strike').map(c => c.slot))
+    }
+
+    for (const full of [false,true]) {
+      const allies = full ? six(...Array.from({length:6},(_,i) => target('a'+i))) : six()
+      const trex = unit('sp_trex', 'trex')
+      const choice = { side: acting, candidates: [trex] }
+      await setup({ [acting]: allies, [opposing]: six(null,null,target('e'),null,target('f')),
+        engine: acting === 'player' ? {pendingSpSummon:choice,playerSpDeck:[trex]} : {pendingEnemySpSummon:choice,enemySpDeck:[trex]} })
+      await perform(() => {
+        battle.confirmSpSummon(trex, acting)
+        battle.confirmSpSummon(trex, acting)
+      })
+      record(`sp.confirm.${acting}.full-${full}`, [full ? 0 : 1,full ? 1 : 0,full ? 8000 : 5000,full ? 8000 : 5000, full ? 0 : 2],
+        [field(acting).filter(c => c?.id === trex.id).length, battle[acting+'SpDeck'].length,
+          field(opposing)[2].currentHp,field(opposing)[4].currentHp,
+          battle.skillEvents.filter(e => e.skillKey === 'Extinction Roar').length])
+    }
+  }
+  await setup()
+  await perform(() => battle.summonSpCard(unit('sp_trex','trex'),'player'))
+  record('sp.roar.empty',[0,30000],[battle.skillEvents.length,battle.enemyLeaderHp])
+
+  for (const intact of [false,true]) {
+    await setup({player:six(target('injured',{currentHp:1000}),null,target('full',{currentHp:10000})),
+      bank:{intact, stored:intact ? 4 : 0}})
+    await perform(() => battle.summonSpCard(unit('sp_world_tree','tree'),'player'))
+    record('sp.tree.'+intact,[4000,10000,true,intact ? 4 : 0,intact ? 0 : 1,1],
+      [battle.playerField[0].currentHp,battle.playerField[2].currentHp,battle.playerPowerBank.intact,
+        battle.playerPowerBank.stored,battle.skillEvents.filter(e => e.type === 'REPAIR_POWER_BANK').length,
+        battle.skillEvents.filter(e => e.type === 'HEAL').length])
+  }
+  await setup({player:six(null,target('ally',{statuses:[{type:'poison',damage:500,turnsLeft:2},protection(),
+    {type:'shield',amount:500},{type:'swift_boost',turnsLeft:1}]})),enemy:six(target('enemy'))})
+  await perform(() => battle.summonSpCard(unit('sp_nanobot','nano'),'player'))
+  record('sp.nano.positive-and-negative',[2000,2500,1,true,false,0],
+    [shield(battle.playerField[0]),shield(battle.playerField[1]),charge(battle.playerField[1]),
+      tagged(battle.playerField[1]).includes('swift_boost'),tagged(battle.playerField[1]).includes('poison'),shield(battle.enemyField[0])])
+
+  for (const withSkills of [true,false]) {
+    const cast = async id => {
+      const card = unit(id,'sp',withSkills ? {} : {skills:[]})
+      await perform(() => battle.summonSpCard(card,'player'))
+    }
+    const foes = six(null,target('first',{faction:'pathogen',atk:1000}),null,target('second',{faction:'pathogen',atk:3000,statuses:[protection()]}))
+    await setup({enemy:foes})
+    await cast('sp_car_t_cell')
+    record('sp.car-t.only-one.'+withSkills,withSkills ? ['first'] : ['first','second'],battle.enemyField.filter(Boolean).map(c => c.uid))
+    await setup({enemy:six(target('ordinary'),null,target('tech',{faction:'tech',atk:1500,statuses:[{type:'shield',amount:700}]}))})
+    await cast('sp_super_bacteria')
+    record('sp.resistance.halve-once.'+withSkills,[1000,withSkills ? 750 : 1500,withSkills ? 0 : 700],
+      [battle.enemyField[0].atk,battle.enemyField[2].atk,shield(battle.enemyField[2])])
+    await setup({enemy:six(null,target('t',{atk:7000,currentHp:2500}))})
+    await cast('sp_crispr')
+    record('sp.rewrite.only-atk.'+withSkills,[withSkills ? 2500 : 7000,2500,10000],
+      [battle.enemyField[1].atk,battle.enemyField[1].currentHp,battle.enemyField[1].maxHp])
+    await setup()
+    await cast('sp_ancient_virus')
+    record('sp.frozen.leader.'+withSkills,withSkills ? 25000 : 30000,battle.enemyLeaderHp)
+    await setup({player:six(target('ally'))})
+    await cast('sp_brain_awakening')
+    record('sp.brain.one-swift.'+withSkills,[withSkills ? 1 : 0,withSkills ? 1 : 0,withSkills ? 1 : 0],
+      [...battle.playerField.filter(Boolean).map(c => tagged(c).filter(t => t === 'swift_boost').length),
+        battle.skillEvents.filter(e => e.type === 'REVEAL_HAND').length])
+  }
+
+  for (const acting of ['player','enemy']) {
+    const defending = acting === 'player' ? 'enemy' : 'player'
+    const attacker = (uid,atk) => target(uid,{atk,skills:[{nameEn:'Overpower'}]})
+    await setup({activeSide:acting,phase:'battle',[acting]:six(attacker('light',500),attacker('exact',1000),attacker('over',2000)),
+      [defending]:six(null,null,target('protected',{currentHp:1500,atk:0}))})
+    await perform(() => battle.summonSpCard(unit('sp_vaccine_shield','vaccine'),defending))
+    record('save.granted.'+acting,[1,1,0],[charge(field(defending)[0]),charge(field(defending)[2]),charge(field(acting)[0])])
+    const leaderBefore = battle[defending+'LeaderHp']
+    for (const [index, expectedHp, uses, killed] of [[0,1000,1,false],[1,1,0,false],[2,0,0,true]]) {
+      let hit
+      const cues = await perform(() => { hit = battle.attack(index,2,{},acting) })
+      const survivor = field(defending)[2]
+      record(`save.sequence.${acting}.${index}`, [expectedHp,uses,killed,index === 1,index === 2 ? 1999 : 0],
+        [survivor?.currentHp ?? 0,charge(survivor),hit?.defKilled,cues.some(c => c.name === 'survive' && c.side === defending && c.slot === 2),
+          leaderBefore-battle[defending+'LeaderHp']],cues)
+    }
+  }
+  for (const guarded of [false,true]) {
+    await setup({phase:'battle',player:six(target('a',{atk:3000,currentHp:500,statuses:guarded ? [protection()] : []})),
+      enemy:six(target('d',{atk:1500,currentHp:1000,statuses:guarded ? [protection(),{type:'shield',amount:3000}] : []}))})
+    let hit
+    await perform(() => { hit = battle.attack(0,0) })
+    record('save.shield-before-hp-and-counter.'+guarded,guarded ? [1,0,1000,1,false,false] : [0,0,0,0,true,true],
+      [battle.playerField[0]?.currentHp ?? 0,charge(battle.playerField[0]),battle.enemyField[0]?.currentHp ?? 0,
+        charge(battle.enemyField[0]),hit.atkKilled,hit.defKilled])
+  }
+  for (const guarded of [false,true]) {
+    await setup({phase:'battle',player:six(target('frail',{currentHp:500,statuses:[
+      ...(guarded ? [protection()] : []),{type:'poison',turnsLeft:2,damage:1000}]}))})
+    await perform(() => battle.endBattlePhase())
+    record('save.poison.'+guarded,guarded ? [1,0] : [0,0],[battle.playerField[0]?.currentHp ?? 0,charge(battle.playerField[0])])
+    await setup({enemy:six(null,null,target('protected',{currentHp:1000,statuses:guarded ? [protection()] : []}))})
+    await perform(() => battle.summonSpCard(unit('sp_trex','trex'),'player'))
+    record('save.aoe.'+guarded,guarded ? [1,0] : [0,0],[battle.enemyField[2]?.currentHp ?? 0,charge(battle.enemyField[2])])
+  }
+
+  // The bee takes 500 recoil before the defender counters in the same attack.
+  for (const counter of [0,500]) {
+    const bee = unit('bee_worker','bee',{currentHp:500,statuses:[protection()]})
+    await setup({phase:'battle',player:six(bee),enemy:six(target('d',{atk:counter}))})
+    let hit
+    await perform(() => { hit = battle.attack(0,0) })
+    record('save.recoil-then-counter.'+counter,[counter ? 0 : 1,0,Boolean(counter)],
+      [battle.playerField[0]?.currentHp ?? 0,charge(battle.playerField[0]),hit.atkKilled])
+  }
+  for (const insect of [false,true]) {
+    await setup({enemy:six(null,target('victim',{cost:1,tags:insect ? ['insect'] : [],currentHp:500,statuses:[protection()]}))})
+    await perform(() => battle.playToField(unit('venus_flytrap','trap'),0))
+    record('save.destroy-or-damage.'+insect,insect ? 0 : 1,battle.enemyField[1]?.currentHp ?? 0)
+  }
+  for (const id of ['sp_world_tree','sp_nanobot','sp_trex','sp_vaccine_shield']) {
+    await setup({player:six(target('injured',{currentHp:1000})),enemy:six(null,target('enemy'))})
+    await perform(() => battle.summonSpCard(unit(id,'sp',{skills:[]}),'player'))
+    record('sp.no-skill.'+id,[1000,0,0,8000,0],[battle.playerField[0].currentHp,shield(battle.playerField[0]),
+      charge(battle.playerField[0]),battle.enemyField[1].currentHp,battle.skillEvents.length])
+  }
+  await setup()
+  await perform(() => battle.summonSpCard(unit('sp_vaccine_shield','vaccine'),'player'))
+  await perform(() => battle.playToField(unit('red_blood_cell','later'),3))
+  record('save.later-arrival',[1,0],[charge(battle.playerField[0]),charge(battle.playerField[3])])
+
+  // Sparse and contiguous layouts distinguish dispatch index errors from missing damage and double application.
+  for (const slots of [[0,1],[2,4]]) {
+    const foes = six()
+    slots.forEach((slot,i) => { foes[slot] = target('e' + i) })
+    for (const id of ['blue_whale_titan','sp_trex']) {
+      await setup({ enemy: structuredClone(foes), discard: Array.from({ length: 8 }, (_,i) => unit('ant_soldier','d'+i)) })
+      const c = unit(id,'cast')
+      const cues = await perform(() => c.type === 'sp' ? battle.summonSpCard(c,'player') : battle.playToField(c,0,'player'))
+      record(id + '@' + slots.map(i => i+1).join(','), slots.map(i => [i+1,5000]), hpAt(battle.enemyField), cues)
+    }
+  }
+  await setup({ player: six(target('friend',{currentHp:1000})) })
+  await perform(() => battle.summonSpCard(unit('sp_world_tree','sp'),'player'))
+  record('sp_world_tree.heal',4000,battle.playerField[0].currentHp)
+  await setup({ player: six(target('friend')) })
+  await perform(() => battle.summonSpCard(unit('sp_nanobot','sp'),'player'))
+  record('sp_nanobot.shield',2000,shield(battle.playerField[0]))
+
+  if (settlementOnly) {
+    root.unmount()
+    return {inventory,cases}
   }
 
   // Matched trials through the same hook. Only the printed skill is removed in the control.
@@ -186,24 +353,6 @@ export async function run() {
   await setup({phase:'battle',player:six(target('friend',{statuses:[{type:'poison',damage:500,turnsLeft:2}]}))})
   const tick = await perform(() => battle.endBattlePhase())
   record('poison.tick.hp',7500,battle.playerField[0].currentHp,tick)
-
-  // Sparse and contiguous layouts distinguish dispatch index errors from missing damage and double application.
-  for (const slots of [[0,1],[2,4]]) {
-    const foes = six()
-    slots.forEach((slot,i) => { foes[slot] = target('e' + i) })
-    for (const id of ['blue_whale_titan','sp_trex']) {
-      await setup({ enemy: structuredClone(foes), discard: Array.from({ length: 8 }, (_,i) => unit('ant_soldier','d'+i)) })
-      const c = unit(id,'cast')
-      const cues = await perform(() => c.type === 'sp' ? battle.summonSpCard(c,'player') : battle.playToField(c,0,'player'))
-      record(id + '@' + slots.map(i => i+1).join(','), slots.map(i => [i+1,5000]), hpAt(battle.enemyField), cues)
-    }
-  }
-  await setup({ player: six(target('friend',{currentHp:1000})) })
-  await perform(() => battle.summonSpCard(unit('sp_world_tree','sp'),'player'))
-  record('sp_world_tree.heal',4000,battle.playerField[0].currentHp)
-  await setup({ player: six(target('friend')) })
-  await perform(() => battle.summonSpCard(unit('sp_nanobot','sp'),'player'))
-  record('sp_nanobot.shield',2000,shield(battle.playerField[0]))
 
   await setup({ phase:'battle', player:six(unit('antibiotic_ultimate','source')) })
   const initialAtk = battle.playerField[0].atk

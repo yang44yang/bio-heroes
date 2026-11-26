@@ -1,3 +1,5 @@
+import { applyCardDamage } from '../utils/damage.js'
+
 /**
  * Boss 机制系统 — Sprint 16
  *
@@ -123,7 +125,7 @@ const whaleBoss = {
     setPlayerField(prev =>
       prev.map(c => {
         if (!c || c.currentHp <= 0) return c
-        return { ...c, currentHp: Math.max(0, c.currentHp - 2500) }
+        return applyCardDamage(c, 2500)
       })
     )
     addLog('🐋 声纳震荡！对所有玩家卡造成 2500 伤害！')

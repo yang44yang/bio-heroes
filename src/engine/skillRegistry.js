@@ -11,6 +11,7 @@
  */
 
 import * as T from './skillTemplates.js'
+import { isNegativeStatus } from './statusEffects.js'
 import { cardHasGuard } from '../utils/guardSkill.js'
 
 // Sprint 27: 揭示卡对象辅助函数 — 只传必要信息到 UI
@@ -387,14 +388,11 @@ export const skillRegistry = {
       )
       if (validTargets.length > 0) {
         const target = validTargets[0]
-        const slot = (ctx.enemyField || []).findIndex(c => c && c.uid === target.uid)
         return {
-          type: 'AOE_DAMAGE',
+          type: 'DESTROY_CARD',
           source: ctx.card.name,
-          targetSlot: slot,
           targetName: target.name,
           targetUid: target.uid,
-          damage: target.currentHp + 99999,  // 确保击杀
           message: `🌿 ${ctx.card.name} 夹击陷阱！一口吞掉了 ${target.name}！`,
         }
       }
@@ -893,7 +891,11 @@ export const skillRegistry = {
   // ===========================================
 
   'Extinction Roar':      { timing: 'onPlay',   execute: (ctx) => T.onPlayDamage(ctx, { target: 'all_enemy', amount: 3000 }) },
-  'Frozen Release':       { timing: 'onPlay',   execute: (ctx) => T.onPlayDamage(ctx, { target: 'leader', amount: 5000 }) },
+  'Frozen Release': {
+    timing: 'onPlay',
+    execute: ctx => ({ type: 'LEADER_DAMAGE', damage: 5000, source: ctx.card.name,
+      message: '冰封释放！对敌方主人造成 5000 伤害！' }),
+  },
   'Plague Spread':        { timing: 'onTurnEnd', execute: (ctx) => T.passiveAura(ctx, { effect: 'aoe_damage', scope: 'all_enemy', amount: 1000 }) },
   'Continuous Maintenance': { timing: 'onTurnEnd', execute: (ctx) => T.passiveAura(ctx, { effect: 'heal', scope: 'one_lowest_hp', amount: 2000 }) },
   'Super Computation':    { timing: 'onTurnStart', execute: (ctx) => T.passiveAura(ctx, { effect: 'draw', amount: 1 }) },
@@ -969,8 +971,16 @@ export const skillRegistry = {
     }),
   },
 
-  // Gene Rewrite 复用 Gene Edit（需在定义后引用，见下方延迟绑定）
-  'Gene Rewrite':         { timing: 'onPlay',   execute: null /* 由下方 init 绑定到 Gene Edit */ },
+  'Gene Rewrite': {
+    timing: 'onPlay',
+    execute: ctx => {
+      const targets = (ctx.enemyField || []).filter(c => c && c.currentHp > 0)
+      if (!targets.length) return null
+      const target = targets.reduce((best, c) => c.atk > best.atk ? c : best)
+      return { type: 'BUFF', targetUid: target.uid, stat: 'atk', amount: target.currentHp - target.atk,
+        _side: 'enemy', source: ctx.card.name, message: `基因重写！${target.name} 的攻击变为 ${target.currentHp}。` }
+    },
+  },
 
   // ===========================================
   // Sprint 24 Step 3 — 10 个新 handler
@@ -991,7 +1001,7 @@ export const skillRegistry = {
           })
         }
       }
-      events.push({
+      if (ctx.powerBank?.intact === false) events.push({
         type: 'REPAIR_POWER_BANK', source: ctx.card.name,
         message: `🔋 ${ctx.card.name} 修复了 Power Bank！`,
       })
@@ -1006,14 +1016,11 @@ export const skillRegistry = {
       const enemies = (ctx.enemyField || []).filter(c => c && c.currentHp > 0 && c.faction === 'pathogen')
       if (enemies.length === 0) return null
       const target = [...enemies].sort((a, b) => b.atk - a.atk)[0]
-      const slot = (ctx.enemyField || []).findIndex(c => c && c.uid === target.uid)
       return {
-        type: 'AOE_DAMAGE',
+        type: 'DESTROY_CARD',
         source: ctx.card.name,
-        targetSlot: slot,
         targetName: target.name,
         targetUid: target.uid,
-        damage: target.currentHp + 99999,  // 确保击杀
         message: `🎯 ${ctx.card.name} 精准猎杀！${target.name} 被消灭！`,
       }
     },
@@ -1124,7 +1131,7 @@ export const skillRegistry = {
           })
         }
         if (enemy.faction === 'tech') {
-          const reduction = Math.floor(enemy.atk * 0.5 / 500) * 500
+          const reduction = enemy.atk - Math.floor(enemy.atk * 0.5)
           events.push({
             type: 'BUFF', targetUid: enemy.uid, stat: 'atk', amount: -reduction,
             source: ctx.card.name, _side: 'enemy',
@@ -1199,7 +1206,7 @@ export const skillRegistry = {
       const allies = (ctx.friendlyField || []).filter(c => c && c.currentHp > 0)
       const events = []
       for (const ally of allies) {
-        events.push({
+        if (ally.statuses?.some(isNegativeStatus)) events.push({
           type: 'CLEANSE', targetUid: ally.uid, source: ctx.card.name,
           message: `🔧 ${ally.name} 负面状态已清除！`,
         })
@@ -1467,9 +1474,4 @@ export const skillRegistry = {
 
   // 酵母·发酵小帮手 — 发酵产能(回合开始 +1 能量；ENERGY_BOOST 只在 onTurnStart/onPlay 被分派)
   'Fermentation': { timing: 'onTurnStart', execute: (ctx) => T.passiveEnergy(ctx, { amount: 1 }) },
-}
-
-// Sprint 24: Gene Rewrite 复用 Gene Edit（延迟绑定避免引用顺序问题）
-if (skillRegistry['Gene Edit']?.execute) {
-  skillRegistry['Gene Rewrite'].execute = skillRegistry['Gene Edit'].execute
 }

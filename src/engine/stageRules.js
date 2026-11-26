@@ -1,3 +1,5 @@
+import { applyCardDamage } from '../utils/damage.js'
+
 /**
  * 闯关特殊规则系统 — Sprint 19 补充
  *
@@ -55,7 +57,7 @@ const mosquitoRule = {
     setPlayerField(prev => {
       const next = [...prev]
       if (next[targetIdx] && next[targetIdx].currentHp > 0) {
-        next[targetIdx] = { ...next[targetIdx], currentHp: Math.max(0, next[targetIdx].currentHp - 1000) }
+        next[targetIdx] = applyCardDamage(next[targetIdx], 1000)
       }
       return next
     })
@@ -86,7 +88,7 @@ const deepSeaRule = {
         return {
           ...c,
           atk: Math.max(0, c.atk - 500),
-          statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99 }],
+          statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99, amount: Math.min(c.atk, 500) }],
         }
       })
     )

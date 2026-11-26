@@ -71,10 +71,29 @@ function isImmune(defender, attacker) {
  * @returns {boolean} true 如果应该消耗一次 herd_immunity
  */
 export function checkHerdImmunity(card, incomingDamage) {
-  if (!card?.statuses) return false
+  if (!card?.statuses || card.currentHp <= 0 || incomingDamage <= 0) return false
   const hi = card.statuses.find(s => s.type === 'herd_immunity' && s.uses > 0)
   if (!hi) return false
   return card.currentHp - incomingDamage <= 0
+}
+
+// 扣除实际伤害。护盾由调用方先结算，消灭、交换属性等规则不经过此处。
+export function applyCardDamage(card, damage) {
+  if (!card || card.currentHp <= 0 || damage <= 0) return card
+  if (!checkHerdImmunity(card, damage)) {
+    return { ...card, currentHp: Math.max(0, card.currentHp - damage) }
+  }
+  const charge = card.statuses.find(s => s.type === 'herd_immunity' && s.uses > 0)
+  const statuses = charge.uses === 1
+    ? card.statuses.filter(s => s !== charge)
+    : card.statuses.map(s => s === charge ? { ...s, uses: s.uses - 1 } : s)
+  return { ...card, currentHp: 1, statuses }
+}
+
+export function damageTargetSlot(field, event) {
+  return event.targetUid != null
+    ? field.findIndex(card => card && card.uid === event.targetUid)
+    : event.targetSlot
 }
 
 /**

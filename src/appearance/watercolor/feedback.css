@@ -22,7 +22,7 @@
   .slot-feedback i { display: none; }
   .slot-feedback > span { animation: none; }
 }
-.slot-feedback :is([data-cue=dodge],[data-cue=immune]) { color: #3f6981; --wash: #c3e4e7; }
+.slot-feedback :is([data-cue=dodge],[data-cue=immune],[data-cue=survive]) { color: #3f6981; --wash: #c3e4e7; }
 .slot-feedback [data-cue=dodge] i { height: 20%; border-width: 0 0 2px; transform: skew(-25deg); }
 .slot-feedback [data-cue=shieldBreak] { color: #456a82; --wash: #b9dee6; }
 .slot-feedback [data-cue=shieldBreak] i { border-style: dashed; border-radius: 30% 30% 48% 48%; clip-path: polygon(0 0,48% 0,39% 41%,55% 44%,34% 100%,0 100%); }

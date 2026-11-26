@@ -5,7 +5,7 @@ export const cueLabels = {
   shieldLoss: ['格挡','Blocked'], shieldBreak: ['破盾','Shield broken'], dash: ['冲刺','Dash'], corrosion: ['酸蚀','Erosion'], spread: ['传播','Spread'],
   fission: ['分裂','Fission'], poison: ['中毒','Poison'], sleep: ['沉睡','Sleep'],
   buff: ['强化','Boost'], weaken: ['弱化','Weaken'], status: ['状态变化','Status'],
-  summon: ['召唤','Summon'], dodge: ['闪避','Dodge'], immune: ['免疫','Immune'],
+  summon: ['召唤','Summon'], dodge: ['闪避','Dodge'], survive: ['免死 · 1 HP','Survived · 1 HP'], immune: ['免疫','Immune'],
 }
 
 function unitSnapshot(card) {
@@ -14,6 +14,7 @@ function unitSnapshot(card) {
   return {
     uid: card.uid, hp: card.currentHp, max: card.maxHp, atk: card.atk,
     shield: statuses.reduce((sum, s) => sum + (s.type === 'shield' ? s.amount || 0 : 0), 0),
+    saves: statuses.reduce((n, s) => n + (s.type === 'herd_immunity' ? s.uses || 0 : 0), 0),
     states: [...new Set(statuses.map(s => s.type))].sort(),
   }
 }
@@ -51,6 +52,7 @@ export function boardCues(before, after, events) {
         if (acid && (!same || unit.max < old.max)) add(slot, 'corrosion')
         if (splash && hp < old.hp) add(slot, 'spread')
         if (same) {
+          if (hp === 1 && unit.saves < old.saves) add(slot, 'survive')
           if (unit.shield > old.shield) add(slot, 'shield')
           else if (unit.shield < old.shield && unit.shield && hit?.absorbed > 0) add(slot, 'shieldLoss')
           if (unit.atk !== old.atk) add(slot, unit.atk > old.atk ? 'buff' : 'weaken')

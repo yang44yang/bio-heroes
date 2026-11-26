@@ -1,0 +1,1952 @@
+{
+  "date": "2026-11-26",
+  "branch": "codex/bio-theme-preview",
+  "previewSha256": "f54438c97eb48926388041bc9c8f05af415ecf41f53b5f9531c57b4a4451a308",
+  "focusedChecks": 59,
+  "focusedPassed": 59,
+  "allChecks": 106,
+  "allPassed": 94,
+  "resolvedOriginalChecks": [
+    "blue_whale_titan@3,5",
+    "sp_nanobot.shield",
+    "sp_trex@1,2",
+    "sp_vaccine_shield.lethal",
+    "sp_world_tree.heal"
+  ],
+  "remainingOriginalChecks": [
+    "Droplet Filter.incoming",
+    "Immune Collapse.incoming",
+    "ant_queen_colony.start",
+    "ant_soldier.rally",
+    "antibiotic_ultimate.end",
+    "common_cold_virus.death",
+    "event_drug_resistance",
+    "heart_engine.death",
+    "moss_pioneer.death",
+    "sp_ancient_virus.end",
+    "sp_bone_titan.death.hp",
+    "sp_bone_titan.reduction"
+  ],
+  "browserErrors": [],
+  "slotIndex": "uiTrials use one-based slots, cues[].slot uses zero-based slots",
+  "uiTrials": [
+    {
+      "mode": "compact",
+      "before": [
+        [
+          1,
+          "cheetah_sprinter",
+          2000
+        ],
+        [
+          2,
+          "red_blood_cell",
+          2500
+        ],
+        [
+          3,
+          "cavity_bacteria",
+          1500
+        ]
+      ],
+      "after": [
+        [
+          1,
+          "cheetah_sprinter",
+          2000
+        ],
+        [
+          2,
+          "red_blood_cell",
+          2500
+        ],
+        [
+          3,
+          "cavity_bacteria",
+          500
+        ]
+      ],
+      "cues": [
+        "strike@3"
+      ]
+    },
+    {
+      "mode": "gap",
+      "before": [
+        [
+          1,
+          "cheetah_sprinter",
+          2000
+        ],
+        [
+          2,
+          "red_blood_cell",
+          2500
+        ],
+        [
+          5,
+          "cavity_bacteria",
+          1500
+        ]
+      ],
+      "after": [
+        [
+          1,
+          "cheetah_sprinter",
+          2000
+        ],
+        [
+          2,
+          "red_blood_cell",
+          2500
+        ],
+        [
+          5,
+          "cavity_bacteria",
+          500
+        ]
+      ],
+      "cues": [
+        "strike@5"
+      ]
+    },
+    {
+      "mode": "no-pathogen",
+      "before": [
+        [
+          1,
+          "cheetah_sprinter",
+          2000
+        ],
+        [
+          2,
+          "red_blood_cell",
+          2500
+        ]
+      ],
+      "after": [
+        [
+          1,
+          "cheetah_sprinter",
+          2000
+        ],
+        [
+          2,
+          "red_blood_cell",
+          2500
+        ]
+      ],
+      "cues": []
+    }
+  ],
+  "checks": [
+    {
+      "focused": true,
+      "id": "slots.sanitizer.player.1",
+      "expected": [
+        null,
+        7000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "actual": [
+        null,
+        7000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 1,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "slots.feedback.player.1",
+      "expected": [
+        1
+      ],
+      "actual": [
+        1
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "slots.sanitizer.player.4",
+      "expected": [
+        null,
+        8000,
+        null,
+        null,
+        7000,
+        8000
+      ],
+      "actual": [
+        null,
+        8000,
+        null,
+        null,
+        7000,
+        8000
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 4,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "slots.feedback.player.4",
+      "expected": [
+        4
+      ],
+      "actual": [
+        4
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "slots.sanitizer.player.-1",
+      "expected": [
+        null,
+        8000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "actual": [
+        null,
+        8000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": true,
+      "id": "slots.feedback.player.-1",
+      "expected": [],
+      "actual": [],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.confirm.player.full-false",
+      "expected": [
+        1,
+        0,
+        5000,
+        5000,
+        2
+      ],
+      "actual": [
+        1,
+        0,
+        5000,
+        5000,
+        2
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.confirm.player.full-true",
+      "expected": [
+        0,
+        1,
+        8000,
+        8000,
+        0
+      ],
+      "actual": [
+        0,
+        1,
+        8000,
+        8000,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "slots.sanitizer.enemy.1",
+      "expected": [
+        null,
+        7000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "actual": [
+        null,
+        7000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 1,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "slots.feedback.enemy.1",
+      "expected": [
+        1
+      ],
+      "actual": [
+        1
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "slots.sanitizer.enemy.4",
+      "expected": [
+        null,
+        8000,
+        null,
+        null,
+        7000,
+        8000
+      ],
+      "actual": [
+        null,
+        8000,
+        null,
+        null,
+        7000,
+        8000
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 4,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "slots.feedback.enemy.4",
+      "expected": [
+        4
+      ],
+      "actual": [
+        4
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "slots.sanitizer.enemy.-1",
+      "expected": [
+        null,
+        8000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "actual": [
+        null,
+        8000,
+        null,
+        null,
+        null,
+        8000
+      ],
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": true,
+      "id": "slots.feedback.enemy.-1",
+      "expected": [],
+      "actual": [],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.confirm.enemy.full-false",
+      "expected": [
+        1,
+        0,
+        5000,
+        5000,
+        2
+      ],
+      "actual": [
+        1,
+        0,
+        5000,
+        5000,
+        2
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.confirm.enemy.full-true",
+      "expected": [
+        0,
+        1,
+        8000,
+        8000,
+        0
+      ],
+      "actual": [
+        0,
+        1,
+        8000,
+        8000,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.roar.empty",
+      "expected": [
+        0,
+        30000
+      ],
+      "actual": [
+        0,
+        30000
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.tree.false",
+      "expected": [
+        4000,
+        10000,
+        true,
+        0,
+        1,
+        1
+      ],
+      "actual": [
+        4000,
+        10000,
+        true,
+        0,
+        1,
+        1
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.tree.true",
+      "expected": [
+        4000,
+        10000,
+        true,
+        4,
+        0,
+        1
+      ],
+      "actual": [
+        4000,
+        10000,
+        true,
+        4,
+        0,
+        1
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.nano.positive-and-negative",
+      "expected": [
+        2000,
+        2500,
+        1,
+        true,
+        false,
+        0
+      ],
+      "actual": [
+        2000,
+        2500,
+        1,
+        true,
+        false,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.car-t.only-one.true",
+      "expected": [
+        "first"
+      ],
+      "actual": [
+        "first"
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.resistance.halve-once.true",
+      "expected": [
+        1000,
+        750,
+        0
+      ],
+      "actual": [
+        1000,
+        750,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.rewrite.only-atk.true",
+      "expected": [
+        2500,
+        2500,
+        10000
+      ],
+      "actual": [
+        2500,
+        2500,
+        10000
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.frozen.leader.true",
+      "expected": 25000,
+      "actual": 25000,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.brain.one-swift.true",
+      "expected": [
+        1,
+        1,
+        1
+      ],
+      "actual": [
+        1,
+        1,
+        1
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.car-t.only-one.false",
+      "expected": [
+        "first",
+        "second"
+      ],
+      "actual": [
+        "first",
+        "second"
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.resistance.halve-once.false",
+      "expected": [
+        1000,
+        1500,
+        700
+      ],
+      "actual": [
+        1000,
+        1500,
+        700
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.rewrite.only-atk.false",
+      "expected": [
+        7000,
+        2500,
+        10000
+      ],
+      "actual": [
+        7000,
+        2500,
+        10000
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.frozen.leader.false",
+      "expected": 30000,
+      "actual": 30000,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.brain.one-swift.false",
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.granted.player",
+      "expected": [
+        1,
+        1,
+        0
+      ],
+      "actual": [
+        1,
+        1,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.sequence.player.0",
+      "expected": [
+        1000,
+        1,
+        false,
+        false,
+        0
+      ],
+      "actual": [
+        1000,
+        1,
+        false,
+        false,
+        0
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "save.sequence.player.1",
+      "expected": [
+        1,
+        0,
+        false,
+        true,
+        0
+      ],
+      "actual": [
+        1,
+        0,
+        false,
+        true,
+        0
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "survive"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "save.sequence.player.2",
+      "expected": [
+        0,
+        0,
+        true,
+        false,
+        1999
+      ],
+      "actual": [
+        0,
+        0,
+        true,
+        false,
+        1999
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": -1,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "save.granted.enemy",
+      "expected": [
+        1,
+        1,
+        0
+      ],
+      "actual": [
+        1,
+        1,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.sequence.enemy.0",
+      "expected": [
+        1000,
+        1,
+        false,
+        false,
+        0
+      ],
+      "actual": [
+        1000,
+        1,
+        false,
+        false,
+        0
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "save.sequence.enemy.1",
+      "expected": [
+        1,
+        0,
+        false,
+        true,
+        0
+      ],
+      "actual": [
+        1,
+        0,
+        false,
+        true,
+        0
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "strike"
+        },
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "survive"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "save.sequence.enemy.2",
+      "expected": [
+        0,
+        0,
+        true,
+        false,
+        1999
+      ],
+      "actual": [
+        0,
+        0,
+        true,
+        false,
+        1999
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": -1,
+          "name": "strike"
+        },
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "save.shield-before-hp-and-counter.false",
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        true,
+        true
+      ],
+      "actual": [
+        0,
+        0,
+        0,
+        0,
+        true,
+        true
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.shield-before-hp-and-counter.true",
+      "expected": [
+        1,
+        0,
+        1000,
+        1,
+        false,
+        false
+      ],
+      "actual": [
+        1,
+        0,
+        1000,
+        1,
+        false,
+        false
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.poison.false",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.aoe.false",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.poison.true",
+      "expected": [
+        1,
+        0
+      ],
+      "actual": [
+        1,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.aoe.true",
+      "expected": [
+        1,
+        0
+      ],
+      "actual": [
+        1,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.recoil-then-counter.0",
+      "expected": [
+        1,
+        0,
+        false
+      ],
+      "actual": [
+        1,
+        0,
+        false
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.recoil-then-counter.500",
+      "expected": [
+        0,
+        0,
+        true
+      ],
+      "actual": [
+        0,
+        0,
+        true
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.destroy-or-damage.false",
+      "expected": 1,
+      "actual": 1,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.destroy-or-damage.true",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.no-skill.sp_world_tree",
+      "expected": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "actual": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.no-skill.sp_nanobot",
+      "expected": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "actual": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.no-skill.sp_trex",
+      "expected": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "actual": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp.no-skill.sp_vaccine_shield",
+      "expected": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "actual": [
+        1000,
+        0,
+        0,
+        8000,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "save.later-arrival",
+      "expected": [
+        1,
+        0
+      ],
+      "actual": [
+        1,
+        0
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "blue_whale_titan@1,2",
+      "expected": [
+        [
+          1,
+          5000
+        ],
+        [
+          2,
+          5000
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          5000
+        ],
+        [
+          2,
+          5000
+        ]
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 1,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "sp_trex@1,2",
+      "expected": [
+        [
+          1,
+          5000
+        ],
+        [
+          2,
+          5000
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          5000
+        ],
+        [
+          2,
+          5000
+        ]
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 1,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "blue_whale_titan@3,5",
+      "expected": [
+        [
+          3,
+          5000
+        ],
+        [
+          5,
+          5000
+        ]
+      ],
+      "actual": [
+        [
+          3,
+          5000
+        ],
+        [
+          5,
+          5000
+        ]
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 4,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "sp_trex@3,5",
+      "expected": [
+        [
+          3,
+          5000
+        ],
+        [
+          5,
+          5000
+        ]
+      ],
+      "actual": [
+        [
+          3,
+          5000
+        ],
+        [
+          5,
+          5000
+        ]
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 4,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": true,
+      "id": "sp_world_tree.heal",
+      "expected": 4000,
+      "actual": 4000,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": true,
+      "id": "sp_nanobot.shield",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Guard.targets",
+      "expected": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "actual": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Shell Defense.targets",
+      "expected": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "actual": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Physical Barrier.targets",
+      "expected": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "actual": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Luring Lantern.targets",
+      "expected": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "actual": [
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Swift Attack.fatigue",
+      "expected": [
+        true,
+        false
+      ],
+      "actual": [
+        true,
+        false
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Drug Immunity.factions",
+      "expected": [
+        0,
+        2000
+      ],
+      "actual": [
+        0,
+        2000
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Antibacterial Aura.factions",
+      "expected": [
+        1400,
+        2000
+      ],
+      "actual": [
+        1400,
+        2000
+      ],
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Droplet Filter.incoming",
+      "expected": 1500,
+      "actual": 2000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "Immune Collapse.incoming",
+      "expected": 1600,
+      "actual": 2000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "sp_bone_titan.reduction",
+      "expected": 1400,
+      "actual": 2000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "sp_bone_titan.death.hp",
+      "expected": 24000,
+      "actual": 29000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "poison.tick.hp",
+      "expected": 7500,
+      "actual": 7500,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "antibiotic_ultimate.end",
+      "expected": 5000,
+      "actual": 6000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "sp_ancient_virus.end",
+      "expected": 7000,
+      "actual": 8000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "ant_queen_colony.start",
+      "expected": 1,
+      "actual": 0,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "ant_soldier.rally",
+      "expected": 2,
+      "actual": 1,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "moss_pioneer.death",
+      "expected": 24500,
+      "actual": 24000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "common_cold_virus.death",
+      "expected": 7500,
+      "actual": 8000,
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "heart_engine.death",
+      "expected": [
+        500,
+        4000
+      ],
+      "actual": [
+        500,
+        8000
+      ],
+      "passed": false,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "sp_vaccine_shield.applied",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "sp_vaccine_shield.lethal",
+      "expected": 1,
+      "actual": 1,
+      "passed": true,
+      "cues": null
+    },
+    {
+      "focused": false,
+      "id": "white_blood_cell.kill.pathogen",
+      "expected": 3500,
+      "actual": 3500,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "buff"
+        },
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "white_blood_cell.kill.nature",
+      "expected": 3000,
+      "actual": 3000,
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "heart_engine.pulse.8000",
+      "expected": 9000,
+      "actual": 9000,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 1,
+          "name": "heal"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "heart_engine.pulse.10000",
+      "expected": 10000,
+      "actual": 10000,
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "anesthesia_fog.play.true",
+      "expected": [
+        "high"
+      ],
+      "actual": [
+        "high"
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 1,
+          "name": "sleep"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "anesthesia_fog.play.false",
+      "expected": [],
+      "actual": [],
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "amoeba_shapeshifter.dodge.0.2999",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "dodge"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "amoeba_shapeshifter.dodge.0.3",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "ringworm_itch.attack.0",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "strike"
+        },
+        {
+          "side": "enemy",
+          "slot": 0,
+          "name": "poison"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "ringworm_itch.attack.-1",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": -1,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_photosynthesis",
+      "expected": 7,
+      "actual": 7,
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_food_chain_burst",
+      "expected": [
+        3000,
+        1000
+      ],
+      "actual": [
+        3000,
+        1000
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 1,
+          "name": "buff"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_ecosystem_recovery",
+      "expected": "oldNature",
+      "actual": "oldNature",
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_cambrian_explosion",
+      "expected": 3,
+      "actual": 3,
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_immune_response",
+      "expected": 1500,
+      "actual": 1500,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "shield"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_antigen_presentation",
+      "expected": "oldBody",
+      "actual": "oldBody",
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_fever_response",
+      "expected": [
+        2000,
+        500,
+        500
+      ],
+      "actual": [
+        2000,
+        500,
+        500
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "buff"
+        },
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "strike"
+        },
+        {
+          "side": "player",
+          "slot": 1,
+          "name": "strike"
+        },
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_stem_cell_diff",
+      "expected": 1250,
+      "actual": 1250,
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_infection_outbreak",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "poison"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_gene_mutation",
+      "expected": [
+        4000,
+        1000
+      ],
+      "actual": [
+        4000,
+        1000
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "buff"
+        },
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_drug_resistance",
+      "expected": true,
+      "actual": false,
+      "passed": false,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_global_pandemic",
+      "expected": [
+        500,
+        0
+      ],
+      "actual": [
+        500,
+        0
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "enemy",
+          "slot": 2,
+          "name": "strike"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_lab_observation",
+      "expected": 2,
+      "actual": 2,
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_clinical_trial",
+      "expected": 4000,
+      "actual": 4000,
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "heal"
+        }
+      ]
+    },
+    {
+      "focused": false,
+      "id": "event_emergency_surgery",
+      "expected": null,
+      "actual": null,
+      "passed": true,
+      "cues": []
+    },
+    {
+      "focused": false,
+      "id": "event_tech_revolution",
+      "expected": [
+        3000,
+        5
+      ],
+      "actual": [
+        3000,
+        5
+      ],
+      "passed": true,
+      "cues": [
+        {
+          "side": "player",
+          "slot": 0,
+          "name": "buff"
+        },
+        {
+          "side": "player",
+          "slot": 1,
+          "name": "buff"
+        },
+        {
+          "side": "player",
+          "slot": 2,
+          "name": "buff"
+        }
+      ]
+    }
+  ]
+}

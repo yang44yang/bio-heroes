@@ -1,3 +1,4 @@
+import { damageTargetSlot } from '../utils/damage.js'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import CardPortrait from '../appearance/CardPortrait'
 import { SlotFeedback, useBattleFeedback } from '../appearance/BattleFeedback'
@@ -175,7 +176,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         }
         case 'AOE_DAMAGE': {
           const targetSide = evt._side === 'attacker' ? side : (side === 'player' ? 'enemy' : 'player')
-          if (evt.targetSlot >= 0 && (targetSide === 'player' ? pField : eField)[evt.targetSlot]) showFloat(targetSide, evt.targetSlot, `-${evt.damage}`, 'text-orange-400')
+          const field = targetSide === 'player' ? pField : eField
+          const slot = damageTargetSlot(field, evt)
+          if (field[slot]) showFloat(targetSide, slot, `-${evt.damage}`, 'text-orange-400')
           break
         }
         case 'OVERFLOW_DAMAGE':
