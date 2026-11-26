@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Power Curve 单一权威 + 属性预算校验（决策1，2026-06-29）
-//   背景：曾有两张 POWER_CURVE 表打架（deckRules cost6=14000 vs SKILL.md cost6=20000）且都没人 import
+//   背景：曾有两张 POWER_CURVE 表打架（deckRules cost6=14000 vs 设计手册 cost6=20000）且都没人 import
 //        → 引擎从不校验属性预算。本测试把校验真正接上：
-//   ① deckRules.POWER_CURVE（可执行副本）== SKILL.md §3（设计权威）逐档相等 —— 任一侧漂移即报错。
+//   ① deckRules.POWER_CURVE（可执行副本）== 卡牌设计手册的预算表（设计权威）逐档相等 —— 任一侧漂移即报错。
 //   ② 每张生物卡（type:'character'）ATK+HP ≤ POWER_CURVE[cost]，且 ATK/HP 均为 500 整数倍、cost∈0..10。
 //   事件卡/SP 卡不走 power curve（各有独立平衡），不在校验范围。
 import { readFileSync } from 'fs'
@@ -15,15 +15,15 @@ import { POWER_CURVE } from '../src/data/deckRules.js'
 let pass = 0, fail = 0
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.error(`❌ ${name}`) } }
 
-// ===== ① 解析 SKILL.md §3 的权威表，逐档与代码表比对 =====
-const skillMd = readFileSync(join(ROOT, '.claude/skills/bio-heroes-card-designer/SKILL.md'), 'utf8')
+// ===== ① 解析 卡牌设计手册的预算表 的权威表，逐档与代码表比对 =====
+const designGuide = readFileSync(join(ROOT, 'docs/card-design.md'), 'utf8')
 const docCurve = {}
-for (const m of skillMd.matchAll(/cost\s*(\d+)\s*[：:]\s*ATK\+HP\s*≤\s*(\d+)/g)) {
+for (const m of designGuide.matchAll(/cost\s*(\d+)\s*[：:]\s*ATK\+HP\s*≤\s*(\d+)/g)) {
   docCurve[Number(m[1])] = Number(m[2])
 }
-ok('SKILL.md §3 解析出 11 档（cost 0-10）', Object.keys(docCurve).length === 11)
+ok('卡牌设计手册的预算表 解析出 11 档（cost 0-10）', Object.keys(docCurve).length === 11)
 for (let c = 0; c <= 10; c++) {
-  ok(`cost ${c}: 代码表(${POWER_CURVE[c]}) == SKILL.md(${docCurve[c]})`, POWER_CURVE[c] === docCurve[c])
+  ok(`cost ${c}: 代码表(${POWER_CURVE[c]}) == 设计手册(${docCurve[c]})`, POWER_CURVE[c] === docCurve[c])
 }
 // 防退回：旧死表的标志值（cost3=8000 / cost6=14000）不应再出现
 ok('POWER_CURVE 已弃用旧值 cost3=8000', POWER_CURVE[3] !== 8000)

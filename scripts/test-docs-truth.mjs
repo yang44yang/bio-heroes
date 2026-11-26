@@ -1,33 +1,14 @@
 #!/usr/bin/env node
-// 「开发文档不许说谎」守卫（2026-08-25）
-//
-// `test-copy-truth` 管的是**给玩家看的文案**；这一条管的是**给开发者看的文档** ——
-// CLAUDE.md 和 `.claude/rules/*.md`。它们是每次会话的**输入指令**，写错一个常量，
-// 后面所有基于它的设计和平衡计算都会跟着错。
-//
-// 实测撞到的漂移（2026-08-25 全部为真）：
-//   · CLAUDE.md 写 `MAX_FIELD_SLOTS=5`，代码是 **6** ← 最危险：照着 5 个战场位设计卡牌会直接算错
-//   · CLAUDE.md 与两处 rules 写 cards.js **104 张**，实际 **124 张**
-//   · CLAUDE.md 写 spCards **16 张**，实际 **17 张**
-//   · CLAUDE.md 写闯关 **23 关**，实际 **29 关**
-//   · `.claude/rules/gacha-cards.md` 抽卡概率写 **85/12/3**，代码是 **R68/SR25/SSR5/SP2**
-//     （还整个漏了 SP 档）。⚠️ 游戏内给玩家看的概率公示是**对的**，错的只有开发文档。
-//   · 2026-09-05 审计又撞到一条**守卫自己在背书的错**：rules 写「基础包 BASE 124 张」，而 cards.js 的
-//     `set` 字段是 BASE **104** + OCEAN 11 + MICRO 9 —— 旧守卫拿「基础包」那格和 cards.length 对账，
-//     等于把「全部 = 基础包」当真理钉死。现在按 set 逐档对账。
-//
-// ☠️ 判据是「文档里的数字 == 代码真值」，不是措辞。每条都必须**先匹配到**才算数 ——
-//    正则匹配不到时如果算通过，这个守卫就是纯摆设（下面每条都带这个自检）。
-
-import { readFileSync, existsSync } from 'node:fs'
+// 用真实卡库、组牌常量和抽卡权重核对玩法手册。
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import cards from '../src/data/cards.js'
 import eventCards from '../src/data/eventCards.js'
 import spCards from '../src/data/spCards.js'
-import { DECK_SIZE, SP_DECK_SIZE, MAX_FIELD_SLOTS, LEADER_HP } from '../src/data/deckRules.js'
+import { DECK_SIZE, SP_DECK_SIZE, MAX_SAME_CARD, MAX_SAME_SP, MAX_FIELD_SLOTS, LEADER_HP, FACTION_ADVANTAGE_BONUS } from '../src/data/deckRules.js'
 import { campaignData } from '../src/data/campaignData.js'
-import { TUTORIAL_LEVELS } from '../src/data/tutorialData.js'
+import { BASIC_LEVELS, ADVANCED_LEVELS, TUTORIAL_LEVELS } from '../src/data/tutorialData.js'
 import { RARITY_WEIGHTS } from '../src/hooks/useGacha.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -38,67 +19,50 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 const stageCount = campaignData.chapters.reduce((n, ch) => n + ch.stages.length, 0)
 const bySet = (set) => cards.filter((c) => c.set === set).length
 
-// ============ ① 逐条对账：文档里的数字必须等于代码真值 ============
-const CHECKS = [
-  ['CLAUDE.md', 'cards.js 生物卡数', /cards\.js\s+#\s*卡牌数据库\s*—\s*(\d+)\s*张/, cards.length],
-  ['CLAUDE.md', 'BASE 卡数', /BASE\s*(\d+)\s*\+\s*OCEAN/, bySet('BASE')],
-  ['CLAUDE.md', 'OCEAN 卡数', /OCEAN\s*(\d+)\s*\+\s*MICRO/, bySet('OCEAN')],
-  ['CLAUDE.md', 'MICRO 卡数', /\+\s*MICRO\s*(\d+)/, bySet('MICRO')],
-  ['CLAUDE.md', 'eventCards.js 事件卡数', /eventCards\.js\s+#\s*事件卡数据\s*—\s*(\d+)\s*张/, eventCards.length],
-  ['CLAUDE.md', 'spCards.js SP 卡数', /spCards\.js\s+#\s*SP觉醒卡数据\s*—\s*(\d+)\s*张/, spCards.length],
-  ['CLAUDE.md', 'DECK_SIZE', /DECK_SIZE\s*=\s*(\d+)/, DECK_SIZE],
-  ['CLAUDE.md', 'MAX_FIELD_SLOTS', /MAX_FIELD_SLOTS\s*=\s*(\d+)/, MAX_FIELD_SLOTS],
-  ['CLAUDE.md', '闯关章数', /campaignData\.js[^\n]*?（\s*(\d+)\s*章/, campaignData.chapters.length],
-  ['CLAUDE.md', '闯关关卡数', /campaignData\.js[^\n]*?(\d+)\s*关）/, stageCount],
-  ['.claude/rules/card-system.md', '基础包 BASE 卡数（按 set 字段，不是 cards.length）', /\|\s*基础包\s*\|\s*BASE\s*\|\s*(\d+)\s*\|/, bySet('BASE')],
-  ['.claude/rules/card-system.md', 'OCEAN 已有卡数', /\|\s*海洋深渊\s*\|\s*OCEAN\s*\|\s*(\d+)\s*\//, bySet('OCEAN')],
-  ['.claude/rules/card-system.md', 'MICRO 已有卡数', /\|\s*微观战场\s*\|\s*MICRO\s*\|\s*(\d+)\s*\//, bySet('MICRO')],
-  ['.claude/rules/card-system.md', 'cards.js 总数', /cards\.js 共\s*(\d+)\s*张/, cards.length],
-  ['.claude/rules/card-system.md', '战场位（当前 N）', /MAX_FIELD_SLOTS，当前\s*(\d+)/, MAX_FIELD_SLOTS],
-  ['.claude/rules/factions-events.md', '战场位（当前 N）', /MAX_FIELD_SLOTS，当前\s*(\d+)/, MAX_FIELD_SLOTS],
-  ['.claude/rules/gacha-cards.md', '卡池生物卡数', /当前卡池共\s*(\d+)\s*张生物卡/, cards.length],
-  ['.claude/rules/battle-system.md', '主人 HP', /\*\*(\d+)\s*HP\*\*/, LEADER_HP],
-  ['.claude/rules/battle-system.md', '实际主卡组张数', /主卡组\s*(\d+)\s*张、SP 卡组/, DECK_SIZE],
-  ['.claude/rules/battle-system.md', '实际 SP 卡组张数', /SP 卡组\s*(\d+)\s*张、战场位/, SP_DECK_SIZE],
-  ['.claude/rules/battle-system.md', '实际战场位', /战场位\s*(\d+)\s*个/, MAX_FIELD_SLOTS],
-]
-for (const [file, label, re, truth] of CHECKS) {
-  const src = existsSync(join(ROOT, file)) ? read(file) : ''
-  const m = src.match(re)
-  // 自检：匹配不到就是正则失效（文档改了措辞），必须报红而不是静默放行
-  ok(`① 【${file}】${label} 的正则匹配得到（匹配不到 = 这条检查成了摆设）`, !!m)
-  if (m) {
-    ok(`① ★ 【${file}】${label}：文档写 ${m[1]}，代码真值 ${truth}`, +m[1] === truth)
-  }
+const rules = read('docs/game-rules.md')
+const rows = rules.split('\n').filter(line => line.startsWith('|'))
+  .map(line => line.slice(1, -1).split('|').map(cell => cell.trim()))
+const facts = {
+  '生物卡': cards.length,
+  '生物卡 · BASE': bySet('BASE'),
+  '生物卡 · OCEAN': bySet('OCEAN'),
+  '生物卡 · MICRO': bySet('MICRO'),
+  '事件卡': eventCards.length,
+  'SP 觉醒卡': spCards.length,
+  '战役章节': campaignData.chapters.length,
+  '战役关卡': stageCount,
+  '基础教学关': BASIC_LEVELS.length,
+  '进阶教学关': ADVANCED_LEVELS.length,
+  '主卡组张数': DECK_SIZE,
+  'SP 卡组上限': SP_DECK_SIZE,
+  '同名主卡上限': MAX_SAME_CARD,
+  '同名 SP 上限': MAX_SAME_SP,
+  '每方战场格数': MAX_FIELD_SLOTS,
+  '标准对局主将初始生命': LEADER_HP,
+  '克制伤害加成（%）': FACTION_ADVANTAGE_BONUS * 100,
 }
-
-// ============ ② 抽卡概率表必须和代码的权重一致 ============
-// 文档曾写 85/12/3，代码是 68/25/5/2 —— 差了一倍，还整个漏掉 SP 档。
-{
-  const g = read('.claude/rules/gacha-cards.md')
-  const m = g.match(/\*\*普通包\*\*\s*\|\s*(\d+)%\s*\|\s*(\d+)%\s*\|\s*(\d+)%/)
-  ok('② 抽卡概率表的正则匹配得到', !!m)
-  if (m) {
-    ok(`② ★ R 档：文档 ${m[1]}% vs 代码 ${RARITY_WEIGHTS.R}%`, +m[1] === RARITY_WEIGHTS.R)
-    ok(`② ★ SR 档：文档 ${m[2]}% vs 代码 ${RARITY_WEIGHTS.SR}%`, +m[2] === RARITY_WEIGHTS.SR)
-    ok(`② ★ SSR 档：文档 ${m[3]}% vs 代码 ${RARITY_WEIGHTS.SSR}%`, +m[3] === RARITY_WEIGHTS.SSR)
-  }
-  // ☠️ 这里的数字必须带前边界：`2%` 会匹配到表格里的 `12%`（SR 档），整条断言当场变成假绿。
-  //    同一个坑在任何「数字 + 单位」的 grep 里都会复发。
-  ok(`② ★ 文档必须提到 SP 档（代码里有 ${RARITY_WEIGHTS.SP}% 的 SP，文档漏掉整整一档）`,
-    /SP\s*觉醒|SP\s*档/.test(g) && new RegExp(`(?<![\\d.])${RARITY_WEIGHTS.SP}\\s*%`).test(g))
-  ok('② 权重之和 = 100（否则"百分比"这个说法本身就不成立）',
-    Object.values(RARITY_WEIGHTS).reduce((a, b) => a + b, 0) === 100)
+for (const [rank, percent] of Object.entries(RARITY_WEIGHTS)) facts[rank] = percent + '%'
+const documentedRanks = rows.filter(([, value]) => value?.endsWith('%')).map(([rank]) => rank)
+ok('手册列出的基础档位与抽卡池一致',
+  documentedRanks.sort().join(',') === Object.keys(RARITY_WEIGHTS).sort().join(','))
+for (const [label, expected] of Object.entries(facts)) {
+  const matching = rows.filter(([key]) => key === label)
+  ok(`玩法手册的「${label}」应恰有一行，值为 ${expected}`,
+    matching.length === 1 && matching[0][1] === String(expected))
 }
+ok('教学分类覆盖全部关卡', BASIC_LEVELS.length + ADVANCED_LEVELS.length === TUTORIAL_LEVELS.length)
+ok('基础抽卡概率合计为 100%', Object.values(RARITY_WEIGHTS).reduce((a, b) => a + b, 0) === 100)
 
-// ============ ③ 教学关卡数：文档说「3基础+2进阶」，得和真数据对上 ============
-{
-  const c = read('CLAUDE.md')
-  const m = c.match(/tutorialData\.js[^\n]*?（\s*(\d+)\s*基础\+(\d+)\s*进阶/)
-  ok('③ 教学关卡数的正则匹配得到', !!m)
-  if (m) {
-    ok(`③ ★ 教学关卡总数：文档 ${+m[1]} + ${+m[2]} = ${+m[1] + +m[2]}，代码 ${TUTORIAL_LEVELS.length}`,
-      +m[1] + +m[2] === TUTORIAL_LEVELS.length)
+// 旧手册在正确的表格旁边写了不同的组牌数量；正文和旧格式表格里的每次重复也要一致。
+for (const [description, pattern, expected] of [
+  ['主卡组', /主卡组[ \t|（(]*?(?:需满|为|最多)?\s*(\d+)\s*张/g, DECK_SIZE],
+  ['SP 卡组', /SP\s*卡组[ \t|（(]*?(?:上限|为|最多)?\s*(\d+)\s*张/g, SP_DECK_SIZE],
+  ['主卡组', /(\d+)\s*张主卡组/g, DECK_SIZE],
+  ['同名 SP', /(?:同名|同一张)\s*SP\s*(?:卡\s*)?(?:最多|上限为?)\s*(\d+)\s*张/g, MAX_SAME_SP],
+  ['同名 SP', /^\|[ \t]*SP 卡组[ \t]*\|[^|\n]*\|[ \t]*同一张卡[ \t]*最多[ \t]*(\d+)[ \t]*张/gm, MAX_SAME_SP],
+]) {
+  for (const match of rules.matchAll(pattern)) {
+    ok(`正文「${match[0]}」应与${description}数量 ${expected} 一致`, Number(match[1]) === expected)
   }
 }
 

@@ -1,7 +1,7 @@
 # Bio Heroes 架构说明 (ARCHITECTURE)
 
-> 面向「新接手者 / 未来的自己」的一页式架构地图。详细规则见 `.claude/rules/`，逐 Sprint 历史见 `CHANGELOG.md`，当前会话交接见仓库根目录的 `SESSION.md`，验证/部署纪律见 `docs/VERIFY.md`。
-> 已知结构债与 bug 见 `outputs/code-health-report-*.md`（最近一次 2026-09-05）。本文数字以代码为准、与 `CLAUDE.md` 同步（后者由 `scripts/test-docs-truth.mjs` 对账；本文不在守卫内，改数字请两边一起改）。
+> 先读[协作约定](AGENTS.md)和[当前交接](SESSION.md)。本文说明当前技术实现，玩法与设计数值分别见[游戏规则](docs/game-rules.md)和[卡牌设计手册](docs/card-design.md)。
+> 逐阶段历史见 [CHANGELOG](CHANGELOG.md)，测试与发布回验见[验证方法](docs/VERIFY.md)。
 
 ---
 
@@ -32,7 +32,9 @@ App.jsx  (screen state + 全局经济/存档/成就编排)
 
 跨屏的持久数据走 hooks：`useEconomy`（金币/钻石/碎片/收藏/进化）、`useDailyChallenge`。存档读写在 `utils/saveManager.js`（`SAVE_KEYS` 单一真相源）+ 各 `data/*` 的 load/save 函数（`loadCampaignProgress` 等），key 前缀 `bio-heroes-*`。
 
-⚠️ **TutorialScreen 不走 `Card.jsx`**：教学的战场迷你卡是组件内联渲染的（只画名字 / ⚔️ / ❤️ / 阵营；文件虽 import 了 `BattleCard`，但一次都没渲染）。主战场卡的视效 —— 守护 🛡️ / 中毒 / 护盾 / 技能名 —— 在教学里**默认看不见**，目前只补了守护（守护卡变青色、被守护挡住的卡变灰）。以后教学要教哪个机制，必须单独在迷你卡上补可见标识；判定一律复用主战场的真相源（`utils/guardSkill.js` 的 `cardHasGuard` / `fieldHasGuard` 等），别在教学里再写一份规则。
+迁移界面框架时，`src/data/` 的卡牌 ID、`src/engine/` 的纯规则与联机消息格式可独立复用。回合编排、选择 SP 与结算后的死亡清理还有一部分在 `useBattle` 内，替换组件前要覆盖这些时序。用同一份旧存档、同一局技能触发与未触发的场面、同一组联机双方可见信息比较迁移前后的结果。
+
+主线教学在 `TutorialScreen` 内渲染迷你卡，实战走 `BattleScreen`。改卡面时从教学、实战与抽卡分别进入验收。预览分支 `codex/bio-theme-preview` 另有主题注册入口 `src/appearance/themes.js`。
 
 ---
 
@@ -131,16 +133,16 @@ hooks/useBattle.js  applySkillEvents(events, friendlySetter, enemySetter, side)
 | `quizzes.js` + `quizzesGeneral.js` | 805 道卡题（含 Leitner 复习）+ 242 道通用题（答题觉醒/教育核心） |
 | `achievements.js` · `dailyChallenges.js` · `dexSets.js` · `gachaBanners.js` · `presetDecks.js` · `testDecks.js` | 成就 / 每日 / 图鉴分包 / 抽卡 banner / 预设卡组 / 测试卡组 |
 
-**属性/阵营**：只有 ATK+HP；4 阵营 nature（自然）/ body（人体）/ pathogen（病原）/ tech（科技）成克制环，克制 +20%（`utils/damage.js` 读 `deckRules`）。
+克制配对与加成由 `utils/damage.js` 读取 `deckRules.js` 的配置。玩家可见规则见[现行玩法](docs/game-rules.md)。
 
 ---
 
 ## 6. 测试
 
-- `scripts/test-*.mjs`：**77 套**断言测试，`npm test` 统一入口（`scripts/run-tests.mjs`），CI（`.github/workflows/ci.yml`，Node 20）在 push 时跑 lint → test → build。
-- **手法分两类**（按「是否加载项目代码」数）：**64 套跑真代码** —— 62 套 import 真模块（其中几套同时也 grep 源码）、`test-sw-api-bypass` 用 `new Function` 真执行 `public/sw.js`、`test-no-undef` 跑 ESLint；**13 套纯 source-grep**（`readFileSync` + 正则守文案/数值/迁移锚点）—— 那类**只能证明文本顺序，证明不了运行时行为**，别当行为测试用。
+- `npm test` 统一执行 `scripts/test-*.mjs`。CI 对推送到 `main` 和以 `main` 为目标的 PR 执行 lint、test、build。
+- 行为测试导入真实数据与结算逻辑。源码检查覆盖文案和结构约束。交互与布局仍要在本分支的可玩构建中验证。
 - ⚠️ **eslint 只开了 `no-undef`**（`eslint.config.js` 的注释说明了为什么）—— **没有** react-hooks 插件、**没有** `exhaustive-deps`。别以为「lint 干净」证明了 deps 正确（也证明不了「import 了但没用」，见 §2 的 `BattleCard`）。
-- **真测试**（import 真模块驱动）：`test-rules-gates`(60) · `test-battle-reducer`(67) · **`test-side-symmetry`(462，镜像对称)** · `test-combat-resolve`(68) · `test-leader-damage`(33) · `test-hand-uid`(21) · `test-sw-api-bypass`(24) · `test-wire-{envelope,intent,events,privacy}` + `test-pvp-quiz`（PvP 协议/隐私墙）· `test-docs-truth`(51，CLAUDE.md / rules 数字对账) · `damage.js`/`statusEffects.js`/`skillTemplates.js`。`test-no-side-fork`(32) 是结构棘轮，按性质就是源码扫描。
+- 规则与镜像双方看 `test-rules-gates`、`test-side-symmetry`、`test-combat-resolve`；联机看 `test-wire-*`、`test-pvp-quiz`；手册里的数值看 `test-docs-truth`、`test-power-curve`。
 - ☠️ **假绿铁律**：engine 测试的 ctx 必须与生产调用点**逐字段一致**；fixture 一律从**真的** `initialBattleState` + **真的** `cards.js` 改，**绝不手搓「长得像」的对象**。本项目已被假绿烧过四次（`partialAwaken` 档 / `test-leader-damage` 初版多传 `friendlyField` 凭空造出假 bug / `test-sw-api-bypass` 初版漏 `location.origin` 导致全部因错误原因通过 / `MARKS_CLEAR` 的 no-op bailout）。新守卫**务必配变异测试**证明它咬得住。
 - **棋盘状态机已解耦成可单测的 `battleReducer` + 规则已抽成可单测的 `rules.js`** → 状态转移与规则判定都能脱离 React 直测。仍焊在 Hook 里的：跨状态编排（谁先 dispatch、事件派发顺序、死亡收口的提交后 useEffect）+ `useAITurn` 的 async 时序 —— 这些**只能走 preview 冒烟兜底**（`docs/VERIFY.md` §2）。
 - ⚠️ `src/hooks/*.js` 的相对 import **必须带 `.js`**（commit `6cffff1` 起已补齐）—— Node ESM 不做扩展名补全，漏了就 import 不进来，历史上「带扩展名的文件全都有测试、不带的全都没有」不是巧合，是因果。
@@ -150,7 +152,7 @@ hooks/useBattle.js  applySkillEvents(events, friendlySetter, enemySetter, side)
 
 ## 7. 动画（性能相关）
 
-**全部动画由 Framer Motion 承担**：页面转场、卡牌翻转、手牌展开、按钮反馈、攻击/受伤/觉醒演出。仓库里**没有** GSAP（已删）、**没有** tsParticles（不在 `package.json`）、**没有** WAAPI（全仓零 `.animate(` 调用 —— 曾经唯一的调用者 `src/effects/battleAnimations.js` 是零 importer 的死文件，2026-09-06 已删）。别再把「WAAPI 战斗演出层 / 粒子层」写回文档。
+Framer Motion 处理页面转场、卡牌翻面和交互动画。在水彩预览分支，战斗反馈还使用 `src/appearance/watercolor/feedback.css` 中的 CSS 动画。视觉反馈消费已结算的事件，减少动态效果时仍须看得到结果。
 
 低端设备（iPad/齐齐实测目标）的「精简模式」降级是目标，**尚未实现**。
 
@@ -184,4 +186,4 @@ guest 浏览器 ──intent──▶ relay/（Node + ws，盲转字节）──
 - **改 PvP 公开树 / 协议** → `engine/wire.js` 的 `SHAPES` + bump `PROTOCOL_VERSION`，跑 `test-wire-*`；隐藏信息永不上 wire（§8）。
 - **改 `sw.js` 的 fetch 规则** → 同一 commit bump `CACHE_NAME`。
 - **验证** → `npm test` + `npm run lint` + `npm run build`；UI 观感走 `vite preview`（4174，dev HMR 对懒加载块不可靠）。固定流程见 `docs/VERIFY.md`。
-- **工作流 / 部署** → 直接在 `main` 上改，commit 后 `git push origin main`（CI 跑 lint → test → build）。生产是自有 VPS：前端 `npm run deploy`（build + rsync）、中继 `npm run deploy:api`，**回执不算数，按 `docs/VERIFY.md` §3 回验字节**。齐齐玩的是 `https://bio.socialcontract.capital`；Vercel 只是海外镜像/预览，不是实测目标（`DEPLOY.md` §1）。
+- 工作分支与 GitHub 同步依本次任务约定，详见 [AGENTS.md](AGENTS.md)。发布时前端和中继分别按[部署说明](DEPLOY.md)操作，再按[验证方法](docs/VERIFY.md)回验。

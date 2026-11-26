@@ -5,6 +5,13 @@ Bio Heroes 历史 Sprint 完成记录，最新在最上。
 
 ---
 
+## 主线接入跨工具协作文档（2026-11-26）
+
+- [README](README.md) 和 [AGENTS.md](AGENTS.md) 为共同入口。[玩法规则](docs/game-rules.md)和[卡牌设计](docs/card-design.md)取代旧工具目录中的正文；文档对账与费用预算检查直接读取对应手册。
+- 浅色水彩 UI 继续在本地 `codex/bio-theme-preview` 分支试玩。
+
+---
+
 ## 战斗引擎压测收尾：反击 / AOE 群杀 / 状态 tick，顺手修两处（2026-09-26）✅ `ec5f975`
 > 07 月起一直挂着「未压测」的三条路径，在 🧪 测试场（家长门 56，preview 4174）逐回合读 DOM + 战斗记录对账：
 > 反击路由（`onHitCounter` → `ctx.attackerField`）、AOE 溅射双杀（同批死卡清场、AI 回合正常）、

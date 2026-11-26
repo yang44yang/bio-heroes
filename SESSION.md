@@ -1,4 +1,14 @@
 # Bio Heroes Session State
+## 本地主线交接 · 2026-11-26
+
+- 本地 `main` 已同步跨工具协作文档、玩法手册及配套检查。接手先读 [README](README.md) 和 [AGENTS.md](AGENTS.md)。本次同步前的主线提交为 `d075bc8`。
+- 主线试玩关注教学流程、横竖屏和孩子的操作反馈，见[试玩观察清单](docs/PLAYTEST.md)。
+- 水彩 UI、稀有度纸签和水彩版 iPad 复测属于本地 `codex/bio-theme-preview`。该分支的已验收游戏版本为 `a2611cf`。
+- 本次交付范围为本地文档与检查。需要核对分支和本地提交时运行 `git status --short --branch`、`git log -1 --oneline`。
+
+<details>
+<summary>9 月主线交接快照 · 当时的提交、设备反馈与技术备注</summary>
+
 > 更新: 2026-09-26：战斗引擎压测三条路（反击 / AOE 群杀 / 状态 tick）全部收尾，顺手修两处「日志说假话」
 > （全球大流行 `spend_all_energy` 读到扣费前能量、毒发致死无日志），`ec5f975` 已上生产并按 VERIFY §3 回验。
 > 验证/部署纪律在 `docs/VERIFY.md`，结构与约束在 `ARCHITECTURE.md`。本文件只留活的交接（≤100 行，替换不堆积）。
@@ -12,8 +22,8 @@
 - 本地试玩：`cd relay && npm start`（3002）+ `npm run dev`（或 preview 4174）→ 主菜单「🔗 联机对战」
 - 压测用 🧪 测试场：主菜单「⚙️ 更多」→「测试场」，家长门 **56**；两侧摆卡，点已放的卡可挂 护盾/标记/中毒/沉睡/隐身/守护
 
-## 当前 git / 生产状态
-- HEAD = origin/main。最后一个改动构建产物的提交是 `ec5f975`（09-26 引擎修复）；之后的「更新状态」提交只动文档。
+## 9 月主线的发布记录
+- 当时在主线工作。最后一个改动构建产物的提交是 `ec5f975`（09-26 引擎修复）；之后的「更新状态」提交只动文档。
 - **生产 = `ec5f975` 的构建产物**。09-26 按 VERIFY §3 回验：`index.html` 资源引用与线上逐条相同，
   `index-D8vIYsvg.js` + `index-L_ekeLmc.css` + `BattleScreen-BYNXOUSX.js`（承载修复的 lazy chunk）+ `sw.js` md5 一致；
   线上 chunk 里 `毒发倒下`×1、`都投了进去`×1、反向哨兵 `消耗所有剩余能量`×0。
@@ -23,13 +33,11 @@
   要两台都 Cmd+Shift+R；想看新图标重新「加到主屏」。
 - ⚠️ Caddyfile 只在磁盘（`Personal website dev/spacev/deploy/Caddyfile`，无 git）。改 spacev 别覆盖 bio 的 `/api/*` handle。
 
-## 下一步（按价值排）
+## 当时待跟进的事项
 1. **收齐齐的真机反馈**（最高优先，卡在人不在代码）：竖屏再走 L1（气泡贴手牌上方、▼ 落在蚂蚁上）+ **中途转一下屏**
    （旋转重量只能真机验，Browser 面板的 CDP 模拟不派发 resize，见 VERIFY §2）；教学五关能否打通；iPad 横屏观感；虎鲸新数值；
    钻石按钮灰着时那句提示；**SP 新门槛**（`spEarliestSummonTurn = max(4, spCost−2)` + 事件卡 `maxCost = 本卡费+3`）打几局的手感。
-2. **清陈旧 worktree**（独立、随时可做，commit 都已并入 main）：12 个 `wf_3a752b10-*` 停在 `152b680`，各带 1–8 个未提交改动
-   （7-25 教学守卫的变异残骸）→ 逐个先 `git worktree remove --force <路径>` 再 `git branch -d <分支>`；
-   `charming-napier`（`c456e8f`）和 `charming-kilby`（`65ce8e4`，09-15 那次会话的；09-26 会话在主 checkout）都可直接删。
+2. 当时有一批临时工作树待核对。处理前重新查看当前工作树和未提交改动。
 3. 🟡 guest 侧看不到 SP **数**：`useGuestBattle` 两个 spDeck 恒 EMPTY（wire 故意 strip `spDeck`，隐藏信息）。
    要显示得把计数提进公开树 → 必须 bump `PROTOCOL_VERSION` → 两台强制双刷。为一个数字不值，等下次真要改协议时顺手带上。
 4. 🧹 横屏还想让卡更大：先动纯装饰（VS 分隔 44px + 底部日志 44px ≈ +11% 卡面），别做侧栏重排（实测不值）。
@@ -46,7 +54,7 @@
 - 🟡 续局只保 host 一侧（guest 刷新要重输 4 位码）；快照 6 小时过期、已分胜负的局不提示、写入节流 1.2s。
 - 🟡 预设卡组平衡待和齐齐手挑微调（自然系 raw ATK 偏强、科技系诊断卡偏多）。
 - 🟡 `derivePhase` 硬编码读 `state.player.phase` → guest 回合 1 派生为 `init`，已用等待横幅兜住表现。
-- 🟡 「精简模式」从未实现（CLAUDE.md 只作目标保留）；`react-vendor` chunk 仅 3.6KB（React 实际在 framer 块）。
+- 🟡 「精简模式」从未实现（设计目标）；`react-vendor` chunk 仅 3.6KB（React 实际在 framer 块）。
 - 🟡 `QUIZ_CHANCE` / `AWAKEN_PARTIAL` 是死常量（见 rules）。
 - ℹ️ **不是 bug，别动**：17 张卡的 `evolutionTo` = 3 个已实现（接进 `EVOLUTION_CHAINS`）+ 14 个决策2「逐季补全」的计划目标，
   `test-evolution-integrity` 的 `PLANNED_EVOLUTIONS` 白名单自 06-29 起守着。09-05 审计报告的「悬空还在涨、建议置 null」是数错了，
@@ -74,3 +82,5 @@
 - **存档**：`utils/saveManager.js`（`SAVE_KEYS` 单一真相源）· `utils/matchStore.js`（PvP 快照在 `NON_SAVE_KEYS`，绝不进存档）。
 - **测试**：`scripts/test-*.mjs` 77 套（64 套跑真代码 / 13 套纯 source-grep，口径见 ARCHITECTURE §6）· relay smoke `cd relay && npm run smoke`。
 - **文档**：`DEPLOY.md`（§4 PvP 权威 + §5 排障）· `CHANGELOG.md`（历史）· `docs/PLAYTEST.md`（试玩观察清单）· `docs/sp-combos.md`。
+
+</details>
