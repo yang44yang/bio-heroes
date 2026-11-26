@@ -1,7 +1,9 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
-import { FACTIONS, spEarliestSummonTurn } from '../data/deckRules'
+import { getCardArt } from '../appearance/cardArt'
+import { useAppearance } from '../appearance/Appearance'
+import { FACTIONS, SUBTYPES, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
 import { describeStatus } from '../utils/statusDescriptor'
 
@@ -34,9 +36,20 @@ export default function CardDetailModal({
   closeOnBackdrop = true,
 }) {
   const { t, lang, cardName, skillName, localName } = useLanguage()
+  const { theme } = useAppearance()
+  const panel = useRef(null)
+  const open = !!card
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement
+    panel.current?.focus({ preventScroll: true })
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }) }
+  }, [open])
   if (!card) return null
+  const art = getCardArt(theme, card)
 
   const faction = FACTIONS[card.faction]
+  const subtype = SUBTYPES[card.faction]?.find(type => type.key === card.subType)
   const cost = card.cost ?? card.spCost
   const showOwnership = ownership && (context === 'gacha' || context === 'deck' || context === 'collection')
   const req = card.factionRequirement
@@ -51,24 +64,36 @@ export default function CardDetailModal({
         onClick={closeOnBackdrop ? onClose : undefined}
       >
         <motion.div
-          className="relative bg-gray-900 rounded-2xl p-5 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto"
+          role="dialog" aria-modal="true" aria-label={cardName(card)} ref={panel} tabIndex={-1}
+          onKeyDown={e => {
+            if (e.key === 'Escape' && closeOnBackdrop) { e.stopPropagation(); onClose() }
+            if (e.key !== 'Tab') return
+            const stops = [...e.currentTarget.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
+            const first = stops[0], last = stops.at(-1)
+            if (e.shiftKey && [panel.current, first].includes(document.activeElement)) { e.preventDefault(); last?.focus() }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+          }}
+          className="card-detail-panel relative bg-gray-900 rounded-2xl p-5 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto"
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.85, opacity: 0 }}
           onClick={e => e.stopPropagation()}
         >
+          {closeOnBackdrop && <div className="detail-close-bar">
+            <button type="button" aria-label={lang === 'en' ? 'Close card details' : '关闭卡牌详情'} onClick={onClose}>×</button>
+          </div>}
           {/* 场景专属覆盖层（如进化动画） */}
           {overlay}
 
           <div className="flex justify-center mb-3">
-            <motion.div animate={cardAnimate || undefined}>
-              <BattleCard
+            <motion.div className={art ? undefined : 'detail-emblem'} animate={cardAnimate || undefined}>
+              {art ? <img data-detail-art src={art.src} alt={art.alt} /> : <BattleCard
                 card={card}
                 hp={card.hp || 0}
                 maxHp={card.hp || 1}
                 isPlayer={true}
                 isActive={false}
-              />
+              />}
             </motion.div>
           </div>
 
@@ -100,11 +125,11 @@ export default function CardDetailModal({
               </span>
             )}
             {card.subType && (
-              <span className="px-2 py-0.5 bg-gray-800 rounded-full text-gray-300">{card.subType}</span>
+              <span className="px-2 py-0.5 bg-gray-800 rounded-full text-gray-300">{subtype ? localName(subtype) : card.subType}</span>
             )}
           </div>
 
-          <div className="flex justify-center gap-4 text-sm mb-3">
+          {theme.CardVitals ? <theme.CardVitals card={card} /> : <div className="flex justify-center gap-4 text-sm mb-3">
             {card.atk != null && (() => {
               // 战斗实例有 baseAtk → 显示当前值 + 增量(buff/突变/减益后)；图鉴/卡组无 baseAtk → 只显示数值
               const delta = card.baseAtk != null ? card.atk - card.baseAtk : 0
@@ -136,7 +161,7 @@ export default function CardDetailModal({
               <span className="text-green-400">❤️ {card.hp}</span>
             )}
             {cost != null && <span className="text-blue-400">{t('collection.detail.cost', { n: cost })}</span>}
-          </div>
+          </div>}
 
           {/* SP 召唤回合门槛（看费用；与 useBattle 门槛逻辑同一公式 spEarliestSummonTurn）*/}
           {card.type === 'sp' && card.spCost != null && (

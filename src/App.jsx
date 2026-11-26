@@ -2,6 +2,7 @@ import React, { useState, Suspense, lazy, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LanguageProvider } from './i18n/LanguageContext'
 import TitleScreen from './components/TitleScreen'
+import ThemeBar from './appearance/ThemeBar'
 import { playerTestDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
@@ -97,6 +98,9 @@ export default function App() {
   // === 闯关战役状态 ===
   const campaignStageRef = useRef(null) // 当前战斗的关卡配置
   const pendingCampaignRef = useRef(null) // 等待选卡组后开始的闯关配置
+  const [activeChapter, setActiveChapter] = useState(0)
+  const deckOrigin = useRef('title')
+  const previousPull = useRef([])
 
   const handleSelectDeck = useCallback((deck) => {
     if (deck) {
@@ -117,6 +121,8 @@ export default function App() {
       setSelectedDeck(prev => ({
         ...prev,
         _campaignEnemy: {
+          stageId: stageConfig.stageId,
+          firstChapterClear: stageConfig.firstChapterClear,
           deck: enemyDeck,
           spDeck: enemySpDeck,
           leaderHP: stageConfig.enemyConfig.leaderHP,
@@ -308,6 +314,7 @@ export default function App() {
   // === 闯关战役：开始战斗（先选卡组）===
   const handleCampaignBattle = useCallback((stageConfig) => {
     pendingCampaignRef.current = stageConfig
+    deckOrigin.current = stageConfig.stageId.startsWith('daily_') ? 'daily' : 'campaign'
     setScreen('deckBuilder')
   }, [])
 
@@ -335,7 +342,8 @@ export default function App() {
 
   return (
     <LanguageProvider>
-    <div className="min-h-screen-d bg-gray-900 text-white">
+    <div className="min-h-screen-d bg-gray-900 text-white" data-game-screen={screen}>
+      <ThemeBar />
       {/* 新手欢迎弹窗（首次进入游戏） */}
       {showIntro && screen === 'title' && (
         <IntroModal
@@ -355,11 +363,11 @@ export default function App() {
 
       {screen === 'title' && (
         <TitleScreen
-          onStartBattle={() => setScreen('deckBuilder')}
-          onOpenGacha={() => setScreen('gacha')}
+          onStartBattle={() => { deckOrigin.current = 'title'; setScreen('deckBuilder') }}
+          onOpenGacha={() => { previousPull.current = []; setScreen('gacha') }}
           onOpenCollection={() => setScreen('collection')}
           onOpenTutorial={() => setScreen('tutorial')}
-          onOpenCampaign={() => setScreen('campaign')}
+          onOpenCampaign={() => { setActiveChapter(0); setScreen('campaign') }}
           onOpenDailyChallenge={() => setScreen('daily')}
           onOpenTestArena={() => setScreen('testArena')}
           onOpenPvp={() => setScreen('pvp')}
@@ -397,7 +405,10 @@ export default function App() {
           <GachaScreen
             onBack={() => setScreen('title')}
             economy={economy}
-            onGotoDeckBuilder={(cardIds) => {
+            initialResults={previousPull.current}
+            onGotoDeckBuilder={(cardIds, results) => {
+              previousPull.current = results
+              deckOrigin.current = 'gacha'
               setHighlightCardIds(cardIds || [])
               setScreen('deckBuilder')
             }}
@@ -410,12 +421,8 @@ export default function App() {
           <DeckBuilder
             onBack={() => {
               setHighlightCardIds([])
-              if (pendingCampaignRef.current) {
-                pendingCampaignRef.current = null
-                setScreen('campaign')
-              } else {
-                setScreen('title')
-              }
+              pendingCampaignRef.current = null
+              setScreen(deckOrigin.current)
             }}
             onSelectDeck={handleSelectDeck}
             recommendedFactions={pendingCampaignRef.current?.playerConfig?.recommendedFactions}
@@ -438,6 +445,8 @@ export default function App() {
         )}
         {screen === 'campaign' && (
           <CampaignScreen
+            activeChapter={activeChapter}
+            onChapterChange={setActiveChapter}
             onBack={() => setScreen('title')}
             onStartBattle={handleCampaignBattle}
             onStartTutorial={(lvl) => {

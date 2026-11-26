@@ -1,3 +1,5 @@
+import { applyCardDamage } from '../utils/damage.js'
+
 /**
  * 状态效果系统 — 中毒 / 护盾 / 沉睡
  * Bio Heroes 生物英雄传 — Sprint 3
@@ -6,11 +8,11 @@
  * 每回合结束时调用 processStatuses 处理一次
  */
 
-/**
- * 处理一张卡的所有状态效果（每回合结束调用）
- * @param {Object} card - 场上卡牌（会直接修改 hp / statuses）
- * @returns {Array} 事件列表（供日志 / 动画使用）
- */
+export function isResistanceProtection(status) {
+  return status.type === 'immune_tech' && status.source === 'event_drug_resistance'
+}
+
+/** 处理己方回合末的状态，更新卡牌并返回实际发生的事件。 */
 export function processStatuses(card) {
   if (!card || !card.statuses || card.statuses.length === 0) return []
 
@@ -20,15 +22,19 @@ export function processStatuses(card) {
   for (const status of card.statuses) {
     switch (status.type) {
       case 'poison': {
-        card.currentHp -= status.damage
+        const hit = applyCardDamage(card, status.damage)
+        const saved = hit.statuses !== card.statuses
+        const lost = card.currentHp - hit.currentHp
+        card.currentHp = hit.currentHp
+        card.statuses = hit.statuses
         // 毒发致死也要说出来：死卡由提交后 effect 静默清场，没这半句玩家只看到卡凭空消失
         const lethal = card.currentHp <= 0
         events.push({
           type: 'POISON_TICK',
           target: card.name,
-          damage: status.damage,
+          damage: lost,
           lethal,
-          message: `🟢 ${card.name} 中毒！损失 ${status.damage} HP${lethal ? ' → 毒发倒下！' : ''}`,
+          message: `🟢 ${card.name} 中毒！损失 ${lost} HP${lethal ? ' → 毒发倒下！' : saved ? ' → 群体免疫，保留 1 HP！' : ''}`,
         })
         if (status.turnsLeft > 1) {
           remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })
@@ -73,6 +79,10 @@ export function processStatuses(card) {
       }
 
       case 'immune_tech': {
+        if (isResistanceProtection(status)) {
+          remaining.push(status)
+          break
+        }
         // 科技免疫通常持续到战斗结束（turnsLeft=99），但仍支持回合递减
         if (status.turnsLeft > 1) {
           remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })
@@ -120,8 +130,7 @@ export function processStatuses(card) {
       }
 
       case 'herd_immunity': {
-        // 群体免疫（Sprint 24 Herd Immunity）— 不按回合递减，按使用次数
-        remaining.push(status)
+        // 毒发可能消耗这次保护，处理完所有状态再保留剩余次数。
         break
       }
 
@@ -155,7 +164,8 @@ export function processStatuses(card) {
         if (status.turnsLeft > 1) {
           remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })
         } else {
-          card.atk = Math.max(0, card.atk - status.amount)
+          // The board reapplies its aura after this update. Clamp the underlying ATK.
+          card.atk = Math.max(-(card.fieldAura?.atk ?? 0), card.atk - status.amount)
           events.push({
             type: 'ATK_BOOST_CLEAR',
             target: card.name,
@@ -183,8 +193,13 @@ export function processStatuses(card) {
     }
   }
 
-  card.statuses = remaining
+  card.statuses = remaining.concat(card.statuses.filter(s => s.type === 'herd_immunity'))
   return events
+}
+
+const negativeTypes = new Set(['poison', 'sleep', 'deep_pressure', 'marked', 'confused', 'event_debuff'])
+export function isNegativeStatus(status) {
+  return negativeTypes.has(status.type) || (status.type === 'atk_boost' && status.amount < 0)
 }
 
 /**
@@ -196,33 +211,20 @@ export function processStatuses(card) {
 export function removeNegativeStatuses(card, filter) {
   if (!card || !card.statuses || card.statuses.length === 0) return []
 
-  const NEGATIVE_TYPES = ['poison', 'sleep', 'deep_pressure']
-  const removed = []
+  let matches
+  if (filter === 'poison') matches = card.statuses.filter(s => s.type === 'poison')
+  else if (filter === 'all_negative' || filter === 'one_random') matches = card.statuses.filter(isNegativeStatus)
+  else return []
+  if (!matches.length) return []
+  if (filter === 'one_random') matches = [matches[Math.floor(Math.random() * matches.length)]]
 
-  if (filter === 'poison') {
-    const before = card.statuses.length
-    card.statuses = card.statuses.filter(s => {
-      if (s.type === 'poison') { removed.push('poison'); return false }
-      return true
-    })
-  } else if (filter === 'all_negative') {
-    card.statuses = card.statuses.filter(s => {
-      if (NEGATIVE_TYPES.includes(s.type)) { removed.push(s.type); return false }
-      return true
-    })
-  } else if (filter === 'one_random') {
-    const negatives = card.statuses.filter(s => NEGATIVE_TYPES.includes(s.type))
-    if (negatives.length > 0) {
-      const pick = negatives[Math.floor(Math.random() * negatives.length)]
-      const idx = card.statuses.indexOf(pick)
-      if (idx >= 0) {
-        card.statuses.splice(idx, 1)
-        removed.push(pick.type)
-      }
-    }
+  for (const s of matches) {
+    if (s.type === 'atk_boost') card.atk -= s.amount
+    if (s.type === 'event_debuff' && s.stat === 'atk') card.atk += s.amount || 0
+    if (s.type === 'deep_pressure') card.atk += s.amount ?? 500
   }
-
-  return removed
+  card.statuses = card.statuses.filter(s => !matches.includes(s))
+  return matches.map(s => s.type)
 }
 
 /**
@@ -233,16 +235,16 @@ export function removeNegativeStatuses(card, filter) {
  */
 export function applyShieldAbsorb(card, incomingDamage) {
   if (!card.statuses) return incomingDamage
-  const shieldIdx = card.statuses.findIndex(s => s.type === 'shield')
-  if (shieldIdx === -1) return incomingDamage
-
-  const shield = card.statuses[shieldIdx]
-  if (shield.amount >= incomingDamage) {
-    shield.amount -= incomingDamage
-    return 0 // 完全吸收
-  } else {
-    const remaining = incomingDamage - shield.amount
-    card.statuses.splice(shieldIdx, 1) // 护盾打碎
-    return remaining
-  }
+  let remaining = incomingDamage
+  card.statuses = card.statuses.filter(status => {
+    if (status.type !== 'shield' || remaining <= 0) return true
+    if (status.amount >= remaining) {
+      status.amount -= remaining
+      remaining = 0
+      return true
+    }
+    remaining -= status.amount
+    return false
+  })
+  return remaining
 }

@@ -1,0 +1,1019 @@
+{
+  "date": "2026-11-26",
+  "branch": "codex/bio-theme-preview",
+  "baselineCommit": "55dda1e",
+  "previewSha256": "f54cd7c6f881c5af0dcc9eb4ec6e4ea26db28d064c26cfa93956ba8e38946bec",
+  "protocolVersion": 6,
+  "focusedChecks": 61,
+  "focusedPassed": 61,
+  "allChecks": 325,
+  "allPassed": 322,
+  "resolvedOriginalChecks": [
+    "antibiotic_ultimate.end",
+    "sp_ancient_virus.end",
+    "sp_bone_titan.death.hp"
+  ],
+  "remainingOriginalChecks": [
+    "common_cold_virus.death",
+    "heart_engine.death",
+    "moss_pioneer.death"
+  ],
+  "browserErrors": [],
+  "uiTrials": {
+    "battleScreenFixture": [
+      {
+        "theme": "watercolor",
+        "gained": {
+          "badge": "护盾 5,000",
+          "panel": "敌方主将 护盾 5,000 生命 30,000 / 30,000 护盾"
+        },
+        "blocked": {
+          "badge": "护盾 2,600",
+          "panel": "敌方主将 护盾 2,600 生命 30,000 / 30,000 护盾"
+        },
+        "broken": {
+          "badge": null,
+          "panel": "敌方主将 生命 29,400 / 30,000 护盾 格挡 -600"
+        },
+        "errors": []
+      },
+      {
+        "theme": "classic",
+        "gained": {
+          "badge": "护盾 5,000",
+          "panel": "👹 对手 护盾 5,000 30,000 / 30,000"
+        },
+        "blocked": {
+          "badge": "护盾 2,600",
+          "panel": "👹 对手 护盾 2,600 30,000 / 30,000"
+        },
+        "broken": {
+          "badge": null,
+          "panel": "👹 对手 29,400 / 30,000 -600"
+        },
+        "errors": []
+      }
+    ],
+    "offlineTestArena": {
+      "viewport": "390x844",
+      "from": "离线试玩首页 → 更多 → 测试场",
+      "before": [
+        "攻击 6000",
+        "攻击 6000"
+      ],
+      "after": [
+        "攻击 5000",
+        "攻击 6000"
+      ],
+      "errors": []
+    }
+  },
+  "cases": [
+    {
+      "id": "turn-shield.player.alive",
+      "expected": [
+        700,
+        30000,
+        0
+      ],
+      "actual": [
+        700,
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.killed-full",
+      "expected": [
+        null,
+        30000,
+        5000,
+        30000,
+        0,
+        true
+      ],
+      "actual": [
+        null,
+        30000,
+        5000,
+        30000,
+        0,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.full-block",
+      "expected": [
+        30000,
+        2600,
+        2400,
+        0,
+        null
+      ],
+      "actual": [
+        30000,
+        2600,
+        2400,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.guest-perspective",
+      "expected": [
+        2600,
+        0
+      ],
+      "actual": [
+        2600,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.resume-spent-shield",
+      "expected": [
+        30000,
+        2600
+      ],
+      "actual": [
+        30000,
+        2600
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.exact-block",
+      "expected": [
+        30000,
+        0,
+        2600,
+        0,
+        null
+      ],
+      "actual": [
+        30000,
+        0,
+        2600,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.after-break",
+      "expected": [
+        28200,
+        0,
+        0,
+        1800,
+        null
+      ],
+      "actual": [
+        28200,
+        0,
+        0,
+        1800,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.wounded-no-heal",
+      "expected": [
+        1000,
+        5000
+      ],
+      "actual": [
+        1000,
+        5000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.partial-block-survives",
+      "expected": [
+        400,
+        0,
+        5000,
+        600,
+        null
+      ],
+      "actual": [
+        400,
+        0,
+        5000,
+        600,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.lethal-after-break",
+      "expected": [
+        0,
+        0,
+        0,
+        400,
+        "enemy"
+      ],
+      "actual": [
+        0,
+        0,
+        0,
+        400,
+        "enemy"
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.overflow-absorbed",
+      "expected": [
+        500,
+        2000,
+        null
+      ],
+      "actual": [
+        500,
+        2000,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.entry-damage-absorbed",
+      "expected": [
+        500,
+        0,
+        null
+      ],
+      "actual": [
+        500,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.removed-skill",
+      "expected": [
+        null,
+        30000,
+        0
+      ],
+      "actual": [
+        null,
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.replaced-alive",
+      "expected": [
+        "red_blood_cell",
+        0
+      ],
+      "actual": [
+        "red_blood_cell",
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.two-deaths-stack-once",
+      "expected": [
+        null,
+        null,
+        30000,
+        10000
+      ],
+      "actual": [
+        null,
+        null,
+        30000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.repeated-handoff",
+      "expected": [
+        30000,
+        10000
+      ],
+      "actual": [
+        30000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.new-game-clears-shield",
+      "expected": [
+        30000,
+        0
+      ],
+      "actual": [
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.own-turn-attack-and-floor",
+      "expected": [
+        5000,
+        2000,
+        2000,
+        1400,
+        6000,
+        6000,
+        6000
+      ],
+      "actual": [
+        5000,
+        2000,
+        2000,
+        1400,
+        6000,
+        6000,
+        6000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.opposing-turn",
+      "expected": [
+        5000,
+        5000
+      ],
+      "actual": [
+        5000,
+        5000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.two-own-ends",
+      "expected": [
+        4000,
+        2000,
+        2000,
+        1400
+      ],
+      "actual": [
+        4000,
+        2000,
+        2000,
+        1400
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.plague-real-slots-and-defenses",
+      "expected": [
+        null,
+        7000,
+        null,
+        14300,
+        1,
+        null
+      ],
+      "actual": [
+        null,
+        7000,
+        null,
+        14300,
+        1,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.plague-no-friendly-or-leader-damage",
+      "expected": [
+        6000,
+        5000,
+        30000,
+        0,
+        30000,
+        0
+      ],
+      "actual": [
+        6000,
+        5000,
+        30000,
+        0,
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.plague-reported-damage",
+      "expected": [
+        [
+          1,
+          1000
+        ],
+        [
+          3,
+          700
+        ],
+        [
+          4,
+          499
+        ],
+        [
+          5,
+          1000
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          1000
+        ],
+        [
+          3,
+          700
+        ],
+        [
+          4,
+          499
+        ],
+        [
+          5,
+          1000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.plague-wrong-turn",
+      "expected": 8000,
+      "actual": 8000,
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.plague-no-skill",
+      "expected": 8000,
+      "actual": 8000,
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.plague-empty-field",
+      "expected": [
+        30000,
+        0,
+        0
+      ],
+      "actual": [
+        30000,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.two-sources",
+      "expected": [
+        6000,
+        null,
+        3
+      ],
+      "actual": [
+        6000,
+        null,
+        3
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.lethal-before-next-start",
+      "expected": [
+        null,
+        0
+      ],
+      "actual": [
+        null,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.player.dead-sources",
+      "expected": [
+        null,
+        null,
+        0
+      ],
+      "actual": [
+        null,
+        null,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.alive",
+      "expected": [
+        700,
+        30000,
+        0
+      ],
+      "actual": [
+        700,
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.killed-full",
+      "expected": [
+        null,
+        30000,
+        5000,
+        30000,
+        0,
+        true
+      ],
+      "actual": [
+        null,
+        30000,
+        5000,
+        30000,
+        0,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.full-block",
+      "expected": [
+        30000,
+        2600,
+        2400,
+        0,
+        null
+      ],
+      "actual": [
+        30000,
+        2600,
+        2400,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.guest-perspective",
+      "expected": [
+        2600,
+        0
+      ],
+      "actual": [
+        2600,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.resume-spent-shield",
+      "expected": [
+        30000,
+        2600
+      ],
+      "actual": [
+        30000,
+        2600
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.exact-block",
+      "expected": [
+        30000,
+        0,
+        2600,
+        0,
+        null
+      ],
+      "actual": [
+        30000,
+        0,
+        2600,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.after-break",
+      "expected": [
+        28200,
+        0,
+        0,
+        1800,
+        null
+      ],
+      "actual": [
+        28200,
+        0,
+        0,
+        1800,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.wounded-no-heal",
+      "expected": [
+        1000,
+        5000
+      ],
+      "actual": [
+        1000,
+        5000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.partial-block-survives",
+      "expected": [
+        400,
+        0,
+        5000,
+        600,
+        null
+      ],
+      "actual": [
+        400,
+        0,
+        5000,
+        600,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.lethal-after-break",
+      "expected": [
+        0,
+        0,
+        0,
+        400,
+        "player"
+      ],
+      "actual": [
+        0,
+        0,
+        0,
+        400,
+        "player"
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.overflow-absorbed",
+      "expected": [
+        500,
+        2000,
+        null
+      ],
+      "actual": [
+        500,
+        2000,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.entry-damage-absorbed",
+      "expected": [
+        500,
+        0,
+        null
+      ],
+      "actual": [
+        500,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.removed-skill",
+      "expected": [
+        null,
+        30000,
+        0
+      ],
+      "actual": [
+        null,
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.replaced-alive",
+      "expected": [
+        "red_blood_cell",
+        0
+      ],
+      "actual": [
+        "red_blood_cell",
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.two-deaths-stack-once",
+      "expected": [
+        null,
+        null,
+        30000,
+        10000
+      ],
+      "actual": [
+        null,
+        null,
+        30000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.repeated-handoff",
+      "expected": [
+        30000,
+        10000
+      ],
+      "actual": [
+        30000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.new-game-clears-shield",
+      "expected": [
+        30000,
+        0
+      ],
+      "actual": [
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.own-turn-attack-and-floor",
+      "expected": [
+        5000,
+        2000,
+        2000,
+        1400,
+        6000,
+        6000,
+        6000
+      ],
+      "actual": [
+        5000,
+        2000,
+        2000,
+        1400,
+        6000,
+        6000,
+        6000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.opposing-turn",
+      "expected": [
+        5000,
+        5000
+      ],
+      "actual": [
+        5000,
+        5000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.two-own-ends",
+      "expected": [
+        4000,
+        2000,
+        2000,
+        1400
+      ],
+      "actual": [
+        4000,
+        2000,
+        2000,
+        1400
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.plague-real-slots-and-defenses",
+      "expected": [
+        null,
+        7000,
+        null,
+        14300,
+        1,
+        null
+      ],
+      "actual": [
+        null,
+        7000,
+        null,
+        14300,
+        1,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.plague-no-friendly-or-leader-damage",
+      "expected": [
+        6000,
+        5000,
+        30000,
+        0,
+        30000,
+        0
+      ],
+      "actual": [
+        6000,
+        5000,
+        30000,
+        0,
+        30000,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.plague-reported-damage",
+      "expected": [
+        [
+          1,
+          1000
+        ],
+        [
+          3,
+          700
+        ],
+        [
+          4,
+          499
+        ],
+        [
+          5,
+          1000
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          1000
+        ],
+        [
+          3,
+          700
+        ],
+        [
+          4,
+          499
+        ],
+        [
+          5,
+          1000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.plague-wrong-turn",
+      "expected": 8000,
+      "actual": 8000,
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.plague-no-skill",
+      "expected": 8000,
+      "actual": 8000,
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.plague-empty-field",
+      "expected": [
+        30000,
+        0,
+        0
+      ],
+      "actual": [
+        30000,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.two-sources",
+      "expected": [
+        6000,
+        null,
+        3
+      ],
+      "actual": [
+        6000,
+        null,
+        3
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.lethal-before-next-start",
+      "expected": [
+        null,
+        0
+      ],
+      "actual": [
+        null,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.enemy.dead-sources",
+      "expected": [
+        null,
+        null,
+        0
+      ],
+      "actual": [
+        null,
+        null,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.guest.pending-attack-before-summon",
+      "expected": [
+        30000,
+        0,
+        null
+      ],
+      "actual": [
+        30000,
+        0,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.guest.pending-summon-before-handoff",
+      "expected": [
+        "player",
+        true,
+        7000
+      ],
+      "actual": [
+        "player",
+        true,
+        7000
+      ],
+      "passed": true
+    },
+    {
+      "id": "turn-shield.guest.sync",
+      "expected": [
+        true,
+        1,
+        30000,
+        0,
+        7000
+      ],
+      "actual": [
+        true,
+        1,
+        30000,
+        0,
+        7000
+      ],
+      "passed": true
+    }
+  ]
+}

@@ -108,8 +108,8 @@ export const LEVEL_1 = {
     {
       id: 'show_hand',
       highlight: 'hand',
-      text: '这是你的手牌！点击一张卡把它放到战场上',
-      textEn: 'These are your cards! Tap one to play it onto the field',
+      text: '下方是你的手牌。先看看蚂蚁和蜜蜂，再点「继续」。',
+      textEn: 'Your hand is below. Look at Ant and Bee, then tap Continue.',
       waitFor: 'acknowledge',
     },
     {
@@ -223,8 +223,8 @@ export const LEVEL_2 = {
     {
       id: 'play_second',
       highlight: 'hand',
-      text: '如果还有能量，再出一张！能量不够就结束回合',
-      textEn: 'If you have energy left, play another! Otherwise end your turn',
+      text: '还有能量，点一张付得起的卡出牌。',
+      textEn: 'You still have energy. Play another card you can afford.',
       waitFor: 'play_card',
     },
     {
@@ -445,8 +445,8 @@ export const LEVEL_4 = {
     {
       id: 'show_pb',
       highlight: 'power_bank',
-      text: '每回合没花完的能量会自动存进 Power Bank。看到那个电池图标了吗？',
-      textEn: 'Unused energy each turn is saved into the Power Bank automatically. See that battery icon?',
+      text: '看看蓄能槽里的数字。结束回合时，没花完的能量会存进这里。',
+      textEn: 'Look at the number in your bank. Unspent energy goes here when you end your turn.',
       waitFor: 'acknowledge',
     },
     {
@@ -459,8 +459,8 @@ export const LEVEL_4 = {
     {
       id: 'end_turn_3a',
       highlight: 'end_turn_btn',
-      text: '结束回合！剩余能量存入 Power Bank 了！看到数字在涨吗？',
-      textEn: 'End your turn! Leftover energy was saved. See the number going up?',
+      text: '点「结束回合」，把剩下的能量存进蓄能槽。',
+      textEn: 'Tap End Turn to save the energy you have left.',
       waitFor: 'end_turn',
     },
     {
@@ -480,7 +480,7 @@ export const LEVEL_4 = {
     },
     {
       id: 'enemy_turn_3b',
-      highlight: 'none',
+      highlight: 'power_bank',
       text: 'Power Bank 越来越满了…',
       textEn: 'The Power Bank is filling up…',
       waitFor: 'acknowledge',
@@ -617,15 +617,15 @@ export const LEVEL_5 = {
     {
       id: 'play_creature_1',
       highlight: 'hand_card_0',
-      text: '先出 2 张生物卡到场上，让事件卡的增益更有效果！',
-      textEn: 'First play 2 creature cards — the event card buff will be more effective!',
+      text: '先点蚂蚁出牌。等两张生物卡都上场，再打出事件卡。',
+      textEn: 'Play Ant first. Save the event until both creatures are on the field.',
       waitFor: 'play_card',
     },
     {
       id: 'play_creature_2',
-      highlight: 'hand',
-      text: '再出一张生物卡！',
-      textEn: 'Play one more creature card!',
+      highlight: 'hand_card_0',
+      text: '现在点蜜蜂出牌，和蚂蚁一起接受增益。',
+      textEn: 'Now play Bee so both creatures can receive the bonus.',
       waitFor: 'play_card',
     },
     {
@@ -637,16 +637,16 @@ export const LEVEL_5 = {
     },
     {
       id: 'event_effect',
-      highlight: 'player_field',
-      text: '效果生效了！你的自然系生物攻击力大幅提升！事件卡还触发了 SP 召唤！',
-      textEn: 'Effect activated! Your Nature creatures got a huge ATK boost! The event card also triggered an SP summon!',
+      highlight: 'discard_area',
+      text: '蚂蚁和蜜蜂各加了 1500 攻击。事件卡进了弃牌堆，留下 1 个自然系标记。',
+      textEn: 'Ant and Bee each gained 1500 attack. The event went to the discard pile, adding one Nature marker.',
       waitFor: 'acknowledge',
     },
     {
       id: 'summon_sp',
       highlight: 'sp_area',
-      text: '💥 选择激活 SP·霸王龙·远古霸主！',
-      textEn: '💥 Choose to activate SP T-Rex: Ancient Overlord!',
+      text: '「食物链爆发」触发了召唤。现在点 SP 区，让霸王龙上场！',
+      textEn: 'Food Chain Burst unlocked a summon. Tap the SP reserve to bring out T-Rex!',
       waitFor: 'summon_sp',
     },
     {

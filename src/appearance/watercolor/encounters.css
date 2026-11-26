@@ -1,0 +1,50 @@
+[data-ui-theme=watercolor] .campaign-atlas { max-width: 52rem; margin-inline: auto; background: var(--paper); }
+[data-ui-theme=watercolor] .chapter-intro { text-align: start; padding-block: 8px 14px; }
+[data-ui-theme=watercolor] .chapter-panorama {
+  display: block; height: clamp(110px, 23vw, 196px); object-position: center; margin-block: 4px 8px;
+}
+[data-ui-theme=watercolor] .chapter-intro p { font-size: 13px; }
+[data-ui-theme=watercolor] .campaign-atlas [role=dialog] { max-height: 90dvh; overflow-y: auto; }
+.stage-panorama, .intro-panorama { width: 100%; border-radius: 9px; object-fit: cover; margin-bottom: 12px; }
+.stage-panorama { height: clamp(54px, 12dvh, 104px); }
+.intro-panorama { height: 85px; }
+.graduation-panorama { width: min(100%,26rem); height: 118px; margin: 0 auto 18px; object-fit: cover; border-radius: 10px; }
+.encounter-preview { margin-bottom: 12px; }
+.encounter-preview h3, .daily-feature p {
+  color: var(--muted); font: 550 12px/1.5 var(--field-symbols, system-ui),system-ui,sans-serif; margin: 0 0 5px;
+}
+.encounter-preview ul { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.encounter-preview li { min-width: 0; font: 500 11px/1.45 var(--field-symbols, system-ui),system-ui,sans-serif; color: var(--ink); }
+.encounter-preview .card-portrait { display: block; width: 100%; height: 50px; margin-bottom: 4px; }
+.daily-feature {
+  display: grid; grid-template-columns: minmax(95px,37%) 1fr; align-items: center; gap: clamp(12px,3vw,25px);
+  margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel);
+}
+.daily-feature > img { width: 100%; height: 100%; max-height: 230px; min-height: 128px; object-fit: cover; }
+.daily-feature > div { padding: 12px 14px 12px 0; color: var(--ink); font-size: 14px; line-height: 1.65; }
+.daily-feature h2 { margin-bottom: 5px; font: 550 clamp(20px,4vw,30px)/1.3 var(--field-symbols, system-ui),"Songti SC",Georgia,serif; }
+.daily-reward-art { width: 130px; height: 98px; object-fit: contain; margin: 0 auto 10px; border-radius: 8px; }
+[data-ui-theme=watercolor] [data-preset] {
+  overflow: hidden; padding: 0 0 8px; color: var(--ink); background: var(--panel) !important;
+  border: 1px solid var(--line) !important; box-shadow: none; font-weight: 550;
+}
+[data-ui-theme=watercolor] [data-preset] .card-portrait {
+  display: block; width: 100%; height: clamp(48px,9dvh,86px); margin-bottom: 5px; object-position: center 42%; border-radius: 0;
+}
+[data-ui-theme=watercolor] [data-preset][aria-pressed=true] {
+  outline: 2px solid var(--action); outline-offset: -2px; background: #e1ecdc !important;
+}
+[data-ui-theme=watercolor] :is(.opening-modal,.sp-choice-panel) {
+  background: var(--panel); border: 1px solid var(--line);
+}
+[data-ui-theme=watercolor] .opening-modal [data-cq-card] { text-align: start; }
+[data-ui-theme=watercolor] .opening-modal .mulligan-expensive {
+  top: auto; bottom: 34%; right: 2px; font-size: 9px; width: auto; min-width: 17px; height: 16px;
+}
+[data-ui-theme=watercolor] :is(.encounter-scrim, .fixed.bg-black\/85) { background-color: #283c33b8; }
+[data-ui-theme=watercolor] .encounter-scrim [role=dialog],
+[data-ui-theme=watercolor] [data-dialogue-speaker] { background: var(--panel); border-color: var(--line); }
+[data-ui-theme=watercolor] .dilemma-ornament { display: none; }
+[data-ui-theme=watercolor] [data-dialogue-speaker] { border-inline-start: 5px solid #879b84; }
+[data-ui-theme=watercolor] [data-dialogue-speaker=enemy] { border-inline-start-color: #b98576; }
+[data-ui-theme=watercolor] [data-dialogue-speaker] button { min-height: 40px; font-size: 13px; }

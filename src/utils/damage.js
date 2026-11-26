@@ -2,6 +2,7 @@
 // 攻击卡牌：双方互扣 ATK（含克制加成）
 // 直攻主人：ATK 直接扣主人 HP（主人不反击）
 
+import { countFieldAuras, applyFieldAura } from '../engine/fieldAuras.js'
 import { FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS, AWAKEN_FULL, AWAKEN_PARTIAL } from '../data/deckRules.js'
 
 /**
@@ -51,6 +52,10 @@ export function applyFactionAdvantage(attacker, defender, baseDmg) {
 //    这两张的「反弹/守护/日志」那半有实现，造成「看着免疫、照样被科技系打满血」的假象。
 const TECH_IMMUNE_SKILLS = new Set(['Drug Immunity', 'Antibiotic Resistance', 'Biofilm Shield'])
 
+export function isImmuneToTech(card) {
+  return Boolean(card.statuses?.some(s => s.type === 'immune_tech') || card.skills?.some(s => TECH_IMMUNE_SKILLS.has(s.nameEn)))
+}
+
 /**
  * 检查卡牌是否免疫该次攻击
  * - immune: 完全免疫所有伤害
@@ -60,8 +65,7 @@ const TECH_IMMUNE_SKILLS = new Set(['Drug Immunity', 'Antibiotic Resistance', 'B
 function isImmune(defender, attacker) {
   const statuses = defender.statuses || [] // 不因缺 statuses 数组而漏掉下方技能判定
   if (statuses.some(s => s.type === 'immune')) return true
-  if (statuses.some(s => s.type === 'immune_tech') && attacker?.faction === 'tech') return true
-  if (attacker?.faction === 'tech' && defender.skills?.some(s => TECH_IMMUNE_SKILLS.has(s.nameEn))) return true
+  if (attacker?.faction === 'tech' && isImmuneToTech(defender)) return true
   return false
 }
 
@@ -71,10 +75,38 @@ function isImmune(defender, attacker) {
  * @returns {boolean} true 如果应该消耗一次 herd_immunity
  */
 export function checkHerdImmunity(card, incomingDamage) {
-  if (!card?.statuses) return false
+  if (!card?.statuses || card.currentHp <= 0 || incomingDamage <= 0) return false
   const hi = card.statuses.find(s => s.type === 'herd_immunity' && s.uses > 0)
   if (!hi) return false
   return card.currentHp - incomingDamage <= 0
+}
+
+// 扣除实际伤害。护盾由调用方先结算，消灭、交换属性等规则不经过此处。
+export function damageAfterArmor(card, damage) {
+  return card?.skills?.some(s => s.nameEn === 'Calcified Armor') ? Math.floor(damage * 7 / 10) : damage
+}
+
+export function applyCardDamage(card, incoming) {
+  return applyHpLoss(card, damageAfterArmor(card, incoming))
+}
+
+// For damage whose armor and (if applicable) shield have already been settled.
+export function applyHpLoss(card, damage) {
+  if (!card || card.currentHp <= 0 || damage <= 0) return card
+  if (!checkHerdImmunity(card, damage)) {
+    return { ...card, currentHp: Math.max(0, card.currentHp - damage) }
+  }
+  const charge = card.statuses.find(s => s.type === 'herd_immunity' && s.uses > 0)
+  const statuses = charge.uses === 1
+    ? card.statuses.filter(s => s !== charge)
+    : card.statuses.map(s => s === charge ? { ...s, uses: s.uses - 1 } : s)
+  return { ...card, currentHp: 1, statuses }
+}
+
+export function damageTargetSlot(field, event) {
+  return event.targetUid != null
+    ? field.findIndex(card => card && card.uid === event.targetUid)
+    : event.targetSlot
 }
 
 /**
@@ -84,31 +116,30 @@ export function checkHerdImmunity(card, incomingDamage) {
  * 返回 { atkDmg, defDmg, atkFactionBonus, defFactionBonus, defImmune, markBonus, auraEffects }
  */
 export function calcCardBattle(attacker, defender, opts = {}) {
+  // Standalone combat previews may pass raw cards. On a live board these stats
+  // already include the exact same field auras.
+  if (opts.defenderField) attacker = applyFieldAura(attacker, countFieldAuras(opts.defenderField))
+  if (opts.attackerField) defender = applyFieldAura(defender, countFieldAuras(opts.attackerField))
+  const atkImmune = defender.atk > 0 && isImmune(attacker, defender)
+  const rawDefDmg = atkImmune ? 0 : defender.atk
+  const defResult = applyFactionAdvantage(defender, attacker, rawDefDmg)
   // 防守方免疫检查
   if (isImmune(defender, attacker)) {
-    const rawDefDmg = isImmune(attacker, defender) ? 0 : defender.atk
-    const defResult = applyFactionAdvantage(defender, attacker, rawDefDmg)
     return {
       atkDmg: 0,
       defDmg: defResult.dmg,
       atkFactionBonus: false,
       defFactionBonus: defResult.factionBonus,
       defImmune: true,
+      atkImmune,
     }
   }
 
-  // 光环效果（Sprint 23 Phase 3）— attackerField/defenderField 可选
-  const aura = (opts.attackerField || opts.defenderField)
-    ? calcAuraEffects(attacker, defender, opts.attackerField || [], opts.defenderField || [])
-    : { atkModifier: 0, dmgReduction: 0 }
-
-  // 攻击方 ATK = 基础 + 觉醒 + 光环修饰
-  const effectiveAtk = Math.max(0, getEffectiveAtk(attacker.atk, opts) + aura.atkModifier)
-  const rawDefDmg = defender.atk // 反击不受觉醒加成
+  const aura = calcAuraEffects(attacker, defender, opts.attackerField, opts.defenderField)
+  const effectiveAtk = Math.max(0, getEffectiveAtk(attacker.atk, opts))
 
   // 阵营克制加成
   const atkResult = applyFactionAdvantage(attacker, defender, effectiveAtk)
-  const defResult = applyFactionAdvantage(defender, attacker, rawDefDmg)
 
   // 光环减伤（防守方光环生效）
   let auraReducedAtk = atkResult.dmg
@@ -135,8 +166,9 @@ export function calcCardBattle(attacker, defender, opts = {}) {
     atkFactionBonus: atkResult.factionBonus,
     defFactionBonus: defResult.factionBonus,
     defImmune: false,
+    atkImmune,
     markBonus: markBonus > 0,
-    auraApplied: aura.atkModifier !== 0 || aura.dmgReduction > 0,
+    auraApplied: Boolean(attacker.fieldAura || defender.fieldAura || aura.dmgReduction),
   }
 }
 
@@ -149,7 +181,6 @@ export function calcCardBattle(attacker, defender, opts = {}) {
  * @param {Array} defenderAllyField - 防守方友方场（用于检查防守方光环卡）
  */
 export function calcAuraEffects(attacker, defender, attackerAllyField = [], defenderAllyField = []) {
-  let atkModifier = 0
   let dmgReduction = 0
 
   // 检查防守方友方场上的光环卡
@@ -163,22 +194,7 @@ export function calcAuraEffects(attacker, defender, attackerAllyField = [], defe
     }
   }
 
-  // 检查攻击方友方场上的光环卡（影响敌方属性）
-  for (const card of attackerAllyField) {
-    if (!card || card.currentHp <= 0 || !card.skills) continue
-    for (const skill of card.skills) {
-      // Droplet Filter: 敌方病原系 ATK -500
-      if (skill.nameEn === 'Droplet Filter' && defender?.faction === 'pathogen') {
-        atkModifier -= 500
-      }
-      // Immune Collapse: 敌方人体系 ATK/HP -20% (对 ATK 生效)
-      if (skill.nameEn === 'Immune Collapse' && defender?.faction === 'body') {
-        atkModifier -= Math.floor(defender.atk * 0.2)
-      }
-    }
-  }
-
-  return { atkModifier, dmgReduction }
+  return { atkModifier: 0, dmgReduction }
 }
 
 /**

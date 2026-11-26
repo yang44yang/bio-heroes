@@ -115,7 +115,7 @@ export function canAttackFrom(state, side, atkSlot, marks) {
  *   打卡那条多一个 `!isGuardCard(defCard)` —— 守护卡自己**永远可以**被打（否则有守护卡时
  *   谁都打不了）。直攻主人那条给 attackerBypassesGuard 传 null 作为 defender。
  *
- * 「守护优先」是 CLAUDE.md 速查里的核心规则，而 aiAttack 从第一天起就在无视它
+ * 「守护优先」是 游戏的基本规则，而 aiAttack 从第一天起就在无视它
  * （对应位置一行都没有）—— 这个函数为两侧服务，就是在还那笔债。
  *
  * @returns {{ok:boolean, reason:null|'empty'|'guard'}}

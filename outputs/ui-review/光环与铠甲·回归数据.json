@@ -1,0 +1,1244 @@
+{
+  "date": "2026-11-26",
+  "branch": "codex/bio-theme-preview",
+  "previewSha256": "828a9803eb0b859adc15b719bf286d6bc38c31b4d1be7472df8a597a29422690",
+  "focusedChecks": 90,
+  "focusedPassed": 90,
+  "baselineCommit": "efcb60c",
+  "baselineFocusedMismatches": 60,
+  "allChecks": 264,
+  "allPassed": 258,
+  "resolvedOriginalChecks": [
+    "Droplet Filter.incoming",
+    "Immune Collapse.incoming",
+    "sp_bone_titan.reduction"
+  ],
+  "remainingOriginalChecks": [
+    "antibiotic_ultimate.end",
+    "common_cold_virus.death",
+    "heart_engine.death",
+    "moss_pioneer.death",
+    "sp_ancient_virus.end",
+    "sp_bone_titan.death.hp"
+  ],
+  "browserErrors": [],
+  "uiTrials": [
+    {
+      "removed": "hiv_hunter",
+      "viewport": "390x844",
+      "before": {
+        "enemyPathogen": [
+          "攻击 1500",
+          "生命 1500/1500"
+        ],
+        "enemyBody": [
+          "攻击 800",
+          "生命 2000/2000"
+        ],
+        "alliedBody": [
+          "攻击 1000",
+          "生命 2500/2500"
+        ]
+      },
+      "after": {
+        "enemyPathogen": [
+          "攻击 1500",
+          "生命 1500/1500"
+        ],
+        "enemyBody": [
+          "攻击 1000",
+          "生命 2500/2500"
+        ],
+        "alliedBody": [
+          "攻击 1000",
+          "生命 2500/2500"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "removed": "surgical_mask",
+      "viewport": "390x844",
+      "before": {
+        "enemyPathogen": [
+          "攻击 1500",
+          "生命 1500/1500"
+        ],
+        "enemyBody": [
+          "攻击 800",
+          "生命 2000/2000"
+        ],
+        "alliedBody": [
+          "攻击 1000",
+          "生命 2500/2500"
+        ]
+      },
+      "after": {
+        "enemyPathogen": [
+          "攻击 2000",
+          "生命 1500/1500"
+        ],
+        "enemyBody": [
+          "攻击 800",
+          "生命 2000/2000"
+        ],
+        "alliedBody": [
+          "攻击 1000",
+          "生命 2500/2500"
+        ]
+      },
+      "errors": []
+    }
+  ],
+  "statTuple": "[攻击, 当前生命, 生命上限]",
+  "cases": [
+    {
+      "id": "surgical_mask.player.source-enters",
+      "expected": [
+        [
+          1500,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        [
+          1500,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.weakening-cue",
+      "expected": [
+        "weaken"
+      ],
+      "actual": [
+        "weaken"
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.new-unit",
+      "expected": [
+        500,
+        2500,
+        2500
+      ],
+      "actual": [
+        500,
+        2500,
+        2500
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.guest-sees-stats",
+      "expected": [
+        1500,
+        8000,
+        10000
+      ],
+      "actual": [
+        1500,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.resume",
+      "expected": [
+        1500,
+        8000,
+        10000
+      ],
+      "actual": [
+        1500,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.counter",
+      "expected": [
+        1500,
+        6000,
+        6500
+      ],
+      "actual": [
+        1500,
+        6000,
+        6500
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.leave-after-damage",
+      "expected": [
+        2000,
+        6000,
+        10000
+      ],
+      "actual": [
+        2000,
+        6000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.new-unit-restored",
+      "expected": [
+        1000,
+        2500,
+        2500
+      ],
+      "actual": [
+        1000,
+        2500,
+        2500
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.unit-aura",
+      "expected": 1500,
+      "actual": 1500,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.leader-aura",
+      "expected": 1500,
+      "actual": 1500,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.unit-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.leader-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.two-sources",
+      "expected": [
+        1000,
+        8000,
+        10000
+      ],
+      "actual": [
+        1000,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.one-source-left",
+      "expected": [
+        1500,
+        8000,
+        10000
+      ],
+      "actual": [
+        1500,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.last-source-left",
+      "expected": [
+        2000,
+        8000,
+        10000
+      ],
+      "actual": [
+        2000,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.player.source-killed",
+      "expected": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.source-enters",
+      "expected": [
+        [
+          1600,
+          6400,
+          8000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        [
+          1600,
+          6400,
+          8000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.weakening-cue",
+      "expected": [
+        "weaken"
+      ],
+      "actual": [
+        "weaken"
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.new-unit",
+      "expected": [
+        800,
+        2000,
+        2000
+      ],
+      "actual": [
+        800,
+        2000,
+        2000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.guest-sees-stats",
+      "expected": [
+        1600,
+        6400,
+        8000
+      ],
+      "actual": [
+        1600,
+        6400,
+        8000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.resume",
+      "expected": [
+        1600,
+        6400,
+        8000
+      ],
+      "actual": [
+        1600,
+        6400,
+        8000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.counter",
+      "expected": [
+        1600,
+        4400,
+        6400
+      ],
+      "actual": [
+        1600,
+        4400,
+        6400
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.leave-after-damage",
+      "expected": [
+        2000,
+        6000,
+        10000
+      ],
+      "actual": [
+        2000,
+        6000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.new-unit-restored",
+      "expected": [
+        1000,
+        2500,
+        2500
+      ],
+      "actual": [
+        1000,
+        2500,
+        2500
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.unit-aura",
+      "expected": 1600,
+      "actual": 1600,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.leader-aura",
+      "expected": 1600,
+      "actual": 1600,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.unit-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.leader-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.two-sources",
+      "expected": [
+        1280,
+        5120,
+        6400
+      ],
+      "actual": [
+        1280,
+        5120,
+        6400
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.one-source-left",
+      "expected": [
+        1600,
+        6400,
+        8000
+      ],
+      "actual": [
+        1600,
+        6400,
+        8000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.last-source-left",
+      "expected": [
+        2000,
+        8000,
+        10000
+      ],
+      "actual": [
+        2000,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.player.source-killed",
+      "expected": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.hit",
+      "expected": [
+        1400,
+        1400
+      ],
+      "actual": [
+        1400,
+        1400
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.no-skill",
+      "expected": [
+        2000,
+        2000
+      ],
+      "actual": [
+        2000,
+        2000
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.counter",
+      "expected": [
+        1400,
+        1400
+      ],
+      "actual": [
+        1400,
+        1400
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.shield",
+      "expected": [
+        900,
+        900
+      ],
+      "actual": [
+        900,
+        900
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.advantage",
+      "expected": [
+        1680,
+        1680
+      ],
+      "actual": [
+        1680,
+        1680
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.awakened",
+      "expected": [
+        2800,
+        2800
+      ],
+      "actual": [
+        2800,
+        2800
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.zero",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.event-and-neighbor",
+      "expected": [
+        13600,
+        6000
+      ],
+      "actual": [
+        13600,
+        6000
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.skill-and-neighbor",
+      "expected": [
+        11500,
+        3000
+      ],
+      "actual": [
+        11500,
+        3000
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.player.replacement-no-armor",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "id": "armor.player.poison",
+      "expected": 14650,
+      "actual": 14650,
+      "passed": true
+    },
+    {
+      "id": "armor.player.direct-destruction",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "id": "armor.player.simultaneous-death",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.source-enters",
+      "expected": [
+        [
+          1500,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        [
+          1500,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.weakening-cue",
+      "expected": [
+        "weaken"
+      ],
+      "actual": [
+        "weaken"
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.new-unit",
+      "expected": [
+        500,
+        2500,
+        2500
+      ],
+      "actual": [
+        500,
+        2500,
+        2500
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.guest-sees-stats",
+      "expected": [
+        1500,
+        8000,
+        10000
+      ],
+      "actual": [
+        1500,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.resume",
+      "expected": [
+        1500,
+        8000,
+        10000
+      ],
+      "actual": [
+        1500,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.counter",
+      "expected": [
+        1500,
+        6000,
+        6500
+      ],
+      "actual": [
+        1500,
+        6000,
+        6500
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.leave-after-damage",
+      "expected": [
+        2000,
+        6000,
+        10000
+      ],
+      "actual": [
+        2000,
+        6000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.new-unit-restored",
+      "expected": [
+        1000,
+        2500,
+        2500
+      ],
+      "actual": [
+        1000,
+        2500,
+        2500
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.unit-aura",
+      "expected": 1500,
+      "actual": 1500,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.leader-aura",
+      "expected": 1500,
+      "actual": 1500,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.unit-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.leader-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.two-sources",
+      "expected": [
+        1000,
+        8000,
+        10000
+      ],
+      "actual": [
+        1000,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.one-source-left",
+      "expected": [
+        1500,
+        8000,
+        10000
+      ],
+      "actual": [
+        1500,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.last-source-left",
+      "expected": [
+        2000,
+        8000,
+        10000
+      ],
+      "actual": [
+        2000,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "surgical_mask.enemy.source-killed",
+      "expected": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.source-enters",
+      "expected": [
+        [
+          1600,
+          6400,
+          8000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        [
+          1600,
+          6400,
+          8000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ],
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.weakening-cue",
+      "expected": [
+        "weaken"
+      ],
+      "actual": [
+        "weaken"
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.new-unit",
+      "expected": [
+        800,
+        2000,
+        2000
+      ],
+      "actual": [
+        800,
+        2000,
+        2000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.guest-sees-stats",
+      "expected": [
+        1600,
+        6400,
+        8000
+      ],
+      "actual": [
+        1600,
+        6400,
+        8000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.resume",
+      "expected": [
+        1600,
+        6400,
+        8000
+      ],
+      "actual": [
+        1600,
+        6400,
+        8000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.counter",
+      "expected": [
+        1600,
+        4400,
+        6400
+      ],
+      "actual": [
+        1600,
+        4400,
+        6400
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.leave-after-damage",
+      "expected": [
+        2000,
+        6000,
+        10000
+      ],
+      "actual": [
+        2000,
+        6000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.new-unit-restored",
+      "expected": [
+        1000,
+        2500,
+        2500
+      ],
+      "actual": [
+        1000,
+        2500,
+        2500
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.unit-aura",
+      "expected": 1600,
+      "actual": 1600,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.leader-aura",
+      "expected": 1600,
+      "actual": 1600,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.unit-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.leader-control",
+      "expected": 2000,
+      "actual": 2000,
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.two-sources",
+      "expected": [
+        1280,
+        5120,
+        6400
+      ],
+      "actual": [
+        1280,
+        5120,
+        6400
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.one-source-left",
+      "expected": [
+        1600,
+        6400,
+        8000
+      ],
+      "actual": [
+        1600,
+        6400,
+        8000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.last-source-left",
+      "expected": [
+        2000,
+        8000,
+        10000
+      ],
+      "actual": [
+        2000,
+        8000,
+        10000
+      ],
+      "passed": true
+    },
+    {
+      "id": "hiv_hunter.enemy.source-killed",
+      "expected": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "actual": [
+        null,
+        [
+          2000,
+          8000,
+          10000
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.hit",
+      "expected": [
+        1400,
+        1400
+      ],
+      "actual": [
+        1400,
+        1400
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.no-skill",
+      "expected": [
+        2000,
+        2000
+      ],
+      "actual": [
+        2000,
+        2000
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.counter",
+      "expected": [
+        1400,
+        1400
+      ],
+      "actual": [
+        1400,
+        1400
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.shield",
+      "expected": [
+        900,
+        900
+      ],
+      "actual": [
+        900,
+        900
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.advantage",
+      "expected": [
+        1680,
+        1680
+      ],
+      "actual": [
+        1680,
+        1680
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.awakened",
+      "expected": [
+        2800,
+        2800
+      ],
+      "actual": [
+        2800,
+        2800
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.zero",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.event-and-neighbor",
+      "expected": [
+        13600,
+        6000
+      ],
+      "actual": [
+        13600,
+        6000
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.skill-and-neighbor",
+      "expected": [
+        11500,
+        3000
+      ],
+      "actual": [
+        11500,
+        3000
+      ],
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.replacement-no-armor",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.poison",
+      "expected": 14650,
+      "actual": 14650,
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.direct-destruction",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "id": "armor.enemy.simultaneous-death",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "passed": true
+    }
+  ]
+}

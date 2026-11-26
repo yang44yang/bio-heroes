@@ -134,7 +134,7 @@ function stripComments(src) {
 {
   const ub = stripComments(read('src/hooks/useBattle.js'))
   for (const [fn, sig] of [
-    ['playToField', /const playToField = useCallback\(\(card, slotIdx, side = 'player'\)/],
+    ['playToField', /const playToField = useCallback\(\(card, slotIdx, side = 'player', rallyUid\)/],
     ['attack', /const attack = useCallback\(\(atkSlot, defSlot, awakenOpts = \{\}, side = 'player'\)/],
     ['playEventCard', /const playEventCard = useCallback\(\(card, opts = \{\}, side = 'player'\)/],
     ['endMainPhase', /const endMainPhase = useCallback\(\(side = 'player'\)/],

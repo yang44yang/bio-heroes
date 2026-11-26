@@ -473,7 +473,7 @@ const spCards = [
   {
     id: "sp_zombie_plague",
     unlockMode: "gacha",
-    name: "SP·��尸瘟疫·末日病原",
+    name: "SP·僵尸瘟疫·末日病原",
     nameEn: "SP: Zombie Plague - Doomsday Pathogen",
     type: "sp",
     faction: "pathogen",
@@ -582,11 +582,11 @@ const spCards = [
                 "nameEn": "Herd Immunity",
                 "type": "unique",
                 "timing": "onPlay",
-                "description": "出场时所有己��卡获得'免疫护盾'���每张卡可以抵消一次致死伤害（保留 1 HP）",
+                "description": "登场时，场上每张己方卡获得一次免死保护。受到致死伤害时，消耗这次保护并保留 1 HP。",
                 "scienceNote": "当群体中足够多的人有免疫力时，病原体无法传播"
           }
     ],
-    scienceCard: "群体免疫是疫��最伟大的成就！当95%以上的人接种了麻疹疫苗，剩下5%没接种的人也不会感染。",
+    scienceCard: "群体免疫是疫苗最伟大的成就！当95%以上的人接种了麻疹疫苗，剩下5%没接种的人也不会感染。",
     evolutionFrom: null,
     evolutionTo: null,
     tags: ["vaccine","public_health"],

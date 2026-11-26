@@ -1,3 +1,5 @@
+import { applyCardDamage, damageAfterArmor } from '../utils/damage.js'
+
 /**
  * Boss 机制系统 — Sprint 16
  *
@@ -118,15 +120,15 @@ const whaleBoss = {
     //   BOSS_AOE 每卡伤害浮字事件从 playerField 快照同步收集；血量扣减仍走 updater。
     const events = []
     playerField.forEach((c, i) => {
-      if (c && c.currentHp > 0) events.push({ type: 'BOSS_AOE', slot: i, damage: 2500 })
+      if (c && c.currentHp > 0) events.push({ type: 'BOSS_AOE', slot: i, damage: damageAfterArmor(c, 2500) })
     })
     setPlayerField(prev =>
       prev.map(c => {
         if (!c || c.currentHp <= 0) return c
-        return { ...c, currentHp: Math.max(0, c.currentHp - 2500) }
+        return applyCardDamage(c, 2500)
       })
     )
-    addLog('🐋 声纳震荡！对所有玩家卡造成 2500 伤害！')
+    addLog('🐋 声纳震荡！对所有玩家卡发动 2500 点群攻！')
     return [{ type: 'BOSS_EVENT', text: '🐋 声纳震荡！', color: 'text-blue-400' }, ...events]
   },
 

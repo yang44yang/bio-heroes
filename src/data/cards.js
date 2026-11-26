@@ -955,7 +955,7 @@ const cards = [
         name: "紧急包扎",
         nameEn: "Emergency Bandage",
         type: "unique",
-        description: "出场为一张友方卡回1500HP并获守护1回合",
+        description: "出场时为一名队友回复最多1500点生命，并给予500点护盾。",
         scienceNote: "创可贴通过隔绝外界细菌、保持伤口湿润来加速愈合"
       }
     ],

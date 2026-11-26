@@ -123,8 +123,8 @@ ok('⑦ field 写全走 dispatch（FIELD_UPDATE），setPlayerField/setEnemyFiel
 ok('⑦ field 状态镜像 ref 已退役（无 player/enemyFieldRef）', !/(player|enemy)FieldRef/.test(ub))
 ok('⑦ field 派生自 reducer（battleState.<side>.field）', /battleState\.player\.field/.test(ub) && /battleState\.enemy\.field/.test(ub))
 ok('⑦ 击杀判定确定性算（不再 updater 闭包 defKilled=true 读回）',
-  /const defKilled = Math\.max\(0, defCard\.currentHp - defActualDmg\)/.test(ub) &&
-  /const atkKilled = Math\.max\(0, atkCard\.currentHp - atkActualDmg\)/.test(ub))
+  /const defKilled = defender\.card\.currentHp <= 0/.test(ub) &&
+  /const atkKilled = attacker\.card\.currentHp <= 0/.test(ub))
 ok('⑦ FIELD_UPDATE 有引用相等 bailout（next === cur）',
   /case 'FIELD_UPDATE'[\s\S]{0,200}if \(next === cur\) return state/.test(readFileSync(join(ROOT, 'src/engine/battleReducer.js'), 'utf8')))
 

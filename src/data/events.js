@@ -1,3 +1,5 @@
+import { applyCardDamage } from '../utils/damage.js'
+
 // Bio Heroes 生物英雄传 — 环境事件数据
 // 每 3 回合随机触发一个，不重复最近 2 个
 // 设计原则：调味料而非决定因素，不让任何一方直接获胜或必败
@@ -68,7 +70,7 @@ const environmentEvents = [
       const process = (field) => field.map(c => {
         if (!c || c.currentHp <= 0 || c.faction !== 'nature') return c
         affected.push(c.name)
-        return { ...c, currentHp: Math.max(0, c.currentHp - 1500) }
+        return applyCardDamage(c, 1500)
       })
       return { playerField: process(playerField), enemyField: process(enemyField), affected }
     },

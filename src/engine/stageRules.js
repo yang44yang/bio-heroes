@@ -1,3 +1,5 @@
+import { applyCardDamage, damageAfterArmor } from '../utils/damage.js'
+
 /**
  * 闯关特殊规则系统 — Sprint 19 补充
  *
@@ -51,17 +53,18 @@ const mosquitoRule = {
 
     const targetIdx = alive[Math.floor(Math.random() * alive.length)]
     const targetName = playerField[targetIdx].name
+    const damage = damageAfterArmor(playerField[targetIdx], 1000)
 
     setPlayerField(prev => {
       const next = [...prev]
       if (next[targetIdx] && next[targetIdx].currentHp > 0) {
-        next[targetIdx] = { ...next[targetIdx], currentHp: Math.max(0, next[targetIdx].currentHp - 1000) }
+        next[targetIdx] = applyCardDamage(next[targetIdx], 1000)
       }
       return next
     })
 
-    addLog(`🦟 蚊虫侵扰！${targetName} 被叮咬，受到 1000 伤害！`)
-    return [{ type: 'STAGE_RULE', text: `🦟 蚊虫侵扰！${targetName} -1000HP`, color: 'text-yellow-400' }]
+    addLog(`🦟 蚊虫侵扰！${targetName} 被叮咬，受到 ${damage} 伤害！`)
+    return [{ type: 'STAGE_RULE', text: `🦟 蚊虫侵扰！${targetName} -${damage}HP`, color: 'text-yellow-400' }]
   },
 }
 
@@ -86,7 +89,7 @@ const deepSeaRule = {
         return {
           ...c,
           atk: Math.max(0, c.atk - 500),
-          statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99 }],
+          statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99, amount: Math.min(c.atk, 500) }],
         }
       })
     )
@@ -145,17 +148,17 @@ const sporePlagueRule = {
 // ================================================================
 const bioAlertRule = {
   id: 'bio_alert',
-  onTurnStart({ enemyField, playerLeaderHp, setPlayerLeaderHp, addLog }) {
+  onTurnStart({ enemyField, damagePlayerLeader, addLog }) {
     const srSsrCount = enemyField.filter(
       c => c && c.currentHp > 0 && (c.rarity === 'SR' || c.rarity === 'SSR')
     ).length
     if (srSsrCount === 0) return []
 
     const damage = srSsrCount * 500
-    setPlayerLeaderHp(prev => Math.max(0, prev - damage))
+    damagePlayerLeader(damage)
 
-    addLog(`☣️ 生物安全警报！敌方 ${srSsrCount} 张高级卡在场，主人 -${damage} HP！`)
-    return [{ type: 'STAGE_RULE', text: `☣️ 警报！主人 -${damage}HP`, color: 'text-red-400' }]
+    addLog(`☣️ 生物安全警报！敌方 ${srSsrCount} 张高级卡在场，主将受到 ${damage} 伤害！`)
+    return [{ type: 'STAGE_RULE', text: `☣️ 警报！主将受到 ${damage} 伤害`, color: 'text-red-400' }]
   },
 }
 

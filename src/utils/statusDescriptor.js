@@ -1,3 +1,5 @@
+import { isResistanceProtection } from '../engine/statusEffects.js'
+
 // 统一描述战斗 status 的人话化模块。
 // CardDetailModal 的"当前状态"区 + Card.jsx 战斗小卡角标都从这里读，避免两处重写不一致。
 //
@@ -36,7 +38,7 @@ export function describeStatus(s) {
       }
       return { emoji: '⬇️', label: 'ATK 减益', detail: `${s.amount}${t ? '（' + t + '）' : ''}${s.source ? '【来自 ' + s.source + '】' : ''}`, kind: 'debuff' }
     case 'immune_tech':
-      return { emoji: '🛡️', label: '免疫科技伤害', detail: t || '永久', kind: 'buff' }
+      return { emoji: '🛡️', label: '免疫科技伤害', detail: isResistanceProtection(s) ? '直到己方下回合开始' : t || '永久', kind: 'buff' }
     case 'swift_boost':
       return { emoji: '⚡', label: '迅击', detail: `出场即可攻击${t ? '（' + t + '）' : ''}`, kind: 'buff' }
     case 'herd_immunity':

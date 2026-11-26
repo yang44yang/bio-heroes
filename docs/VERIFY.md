@@ -27,7 +27,7 @@
 - 无头 tab 是 `hidden` 的：rAF 不触发、Framer 动画冻在半途，截图会拍到假 bug。先查 `document.visibilityState`；
   注入 `*{opacity:1 !important}` 破掉 framer 冻在 `initial:{opacity:0}` 的元素，再用 JS `.click()` 驱动（React 合成事件收得到）。
 - 量布局别信截图，读 `getBoundingClientRect()`：一次 JS 调用就能把容器/卡槽/比例/溢出/滚动条全测完。
-- 走查教学和战斗时，从游戏入口开始，按屏幕上的按钮名称、对话框或已有的格位标记定位。实战中打开详情再关闭，确认原来的选靶仍可继续；教学另从关卡入口检查高亮和步骤推进。这样更换渲染框架后，同一套操作仍能验收。
+- 走查教学和战斗时，从游戏入口开始，按屏幕上的按钮名称、对话框或已有的格位标记定位。打开详情再关闭，确认教学仍在原步骤、原选靶仍可继续。这样更换渲染框架后，同一套操作仍能验收。
 - 教学的 hook（`bubbleRef`/`arrow`/`useLayoutEffect`）必须在所有早期 return 之前，放错是 React #310，只有 preview 走查能发现。
 - 验「随视口重排」的东西（教学气泡跟着高亮目标走）：Browser 面板的 `resize_window` 改视口**不派发 `resize` / `orientationchange`**，
   靠它们重量的逻辑会看起来"没动"（气泡改横屏后压住手牌就是这样，不是接线错）。先 `window.dispatchEvent(new Event('resize'))` 再量；

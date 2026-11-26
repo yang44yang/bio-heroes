@@ -17,7 +17,7 @@ export default function AchievementModal({ achievement, onClose }) {
       onClick={onClose}
     >
       <motion.div
-        className="bg-gradient-to-br from-yellow-600 to-amber-700 rounded-3xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto text-center shadow-2xl"
+        className="reward-panel bg-gradient-to-br from-yellow-600 to-amber-700 rounded-3xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto text-center shadow-2xl"
         initial={{ scale: 0.5, y: 30, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', damping: 14 }}

@@ -306,7 +306,7 @@ const eventCards = [
     hp: null,
     factionRequirement: null,
     effectType: "buff",
-    effectDescription: "一张己方病原系卡获得\"免疫\"状态：1回合内不受科技系卡伤害",
+    effectDescription: "随机一张己方病原系卡免疫科技系卡的伤害，直到己方下回合开始。",
     effectValue: 1,
     effectTarget: "one_ally_pathogen_immune_tech",
     spSummonRule: {

@@ -1,3 +1,4 @@
+import CardPortrait from '../appearance/CardPortrait'
 import React, { useState, useMemo } from 'react'
 import cards from '../data/cards'
 import { MAX_FIELD_SLOTS } from '../data/deckRules'
@@ -103,7 +104,7 @@ export default function TestArena({ onBack, onStart }) {
             {hasGuard(card) && <span title="守护">🛡</span>}
             {STATUS_DEFS.filter((d) => hasStatus(card, d.key)).map((d) => <span key={d.key} title={d.label}>{d.badge}</span>)}
           </div>
-          <span className="text-lg leading-none">{FACTION_ICON[card.faction] || '🎴'}</span>
+          <span className="text-lg leading-none"><CardPortrait card={card}>{FACTION_ICON[card.faction] || '🎴'}</CardPortrait></span>
           <span className="text-[9px] sm:text-[10px] leading-tight px-0.5 line-clamp-2">{card.name}</span>
           <span className="text-[9px] text-orange-300">⚔{card.atk}</span>
           <span className="text-[9px] text-green-300">❤{card.hp}</span>
@@ -160,7 +161,7 @@ export default function TestArena({ onBack, onStart }) {
           <input type="checkbox" checked={fullEnergy} onChange={(e) => setFullEnergy(e.target.checked)} />满能量开局（10）
         </label>
         <button onClick={() => { setPlayerField(EMPTY); setEnemyField(EMPTY); setEditing(null) }} className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700">🗑️ 清空战场</button>
-        <span className="ml-auto text-slate-400">画笔：{brush ? <span className="text-emerald-300 font-bold">{FACTION_ICON[brush.faction]} {brush.name}</span> : <span className="text-slate-500">未选</span>}</span>
+        <span className="ml-auto text-slate-400">画笔：{brush ? <span className="text-emerald-300 font-bold"><CardPortrait card={brush}>{FACTION_ICON[brush.faction]}</CardPortrait> {brush.name}</span> : <span className="text-slate-500">未选</span>}</span>
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap mb-2">
@@ -177,7 +178,7 @@ export default function TestArena({ onBack, onStart }) {
           <button key={c.id} onClick={() => setBrush(c)}
             className={`flex flex-col items-start rounded border p-1.5 text-left transition ${brush?.id === c.id ? 'border-emerald-400 bg-slate-700' : 'border-slate-700 bg-slate-800 hover:bg-slate-700'}`}>
             <div className="flex items-center gap-1 w-full">
-              <span>{FACTION_ICON[c.faction] || '🎴'}</span>
+              <span><CardPortrait card={c}>{FACTION_ICON[c.faction] || '🎴'}</CardPortrait></span>
               <span className="text-[11px] font-bold truncate flex-1">{c.name}</span>
               <span className="text-[9px] text-sky-300 shrink-0">{c.cost}💧</span>
             </div>

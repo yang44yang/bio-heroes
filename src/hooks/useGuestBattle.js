@@ -87,16 +87,20 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
         lastGRef.current = rd.g
         if (rd.render.length > 0) {
           const logs = []
+          const cues = []
           for (const evt of rd.render) {
             if (evt.kind === 'float') {
               floatBridgeRef?.current?.showFloat(evt.side, evt.slot, evt.text, TONE_CLASS[evt.tone] || 'text-red-400')
+            } else if (evt.kind === 'fx') {
+              cues.push(evt)
             } else if (evt.kind === 'log') {
               // 观看者视角前缀：side 已翻 → player=我 🔵、enemy=对方 🔴、null=中立
               const prefix = evt.side === ENEMY ? '🔴 ' : evt.side === PLAYER ? '🔵 ' : ''
               logs.push(prefix + evt.text)
             }
-            // fx / reveal / boss：里程碑暂不渲染
+            // reveal / boss：里程碑暂不渲染
           }
+          if (cues.length) floatBridgeRef?.current?.showFeedback?.(cues)
           if (logs.length > 0) setGuestLog((p) => [...p, ...logs])
         }
       } catch (err) {
@@ -126,6 +130,8 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
       enemyEnergy: s.enemy.energy,
       playerLeaderHp: s.player.leaderHp,
       enemyLeaderHp: s.enemy.leaderHp,
+      playerLeaderShield: s.player.leaderShield, enemyLeaderShield: s.enemy.leaderShield,
+      remoteFeedback: true,
       playerField: s.player.field,
       enemyField: s.enemy.field,
       battleLog: guestLog,
@@ -184,7 +190,7 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
       // host 的权威题槽不动（下一道题 qid 不同会自然覆盖），guest 不需要发任何 intent。
       clearQuiz: () => { const q = decRef.current?.state?.player?.quiz; if (q?.qid) setDismissedQid(q.qid) },
 
-      playToField: (card, slotIdx) => { send('play', { uid: card.uid, slot: slotIdx }); return { ok: true } },
+      playToField: (card, slotIdx, _side, rallyUid) => { send('play', { uid: card.uid, slot: slotIdx, rallyUid }); return { ok: true } },
       playEventCard: (card) => { send('playEvent', { uid: card.uid }); return { ok: true } },
       endMainPhase: () => { send('endMain', {}) },
       endBattlePhase: () => { send('endTurn', {}) },
@@ -201,6 +207,7 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
         get battleStats() { return EMPTY_STATS },
         get playerField() { return decRef.current?.state.player.field ?? EMPTY },
         get enemyField() { return decRef.current?.state.enemy.field ?? EMPTY },
+        get playerLeaderShield() { return decRef.current?.state.player.leaderShield ?? 0 },
         get playerLeaderHp() { return decRef.current?.state.player.leaderHp ?? 0 },
         get enemyLeaderHp() { return decRef.current?.state.enemy.leaderHp ?? 0 },
         get enemyEnergy() { return decRef.current?.state.enemy.energy ?? 0 },

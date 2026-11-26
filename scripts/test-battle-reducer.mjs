@@ -8,6 +8,7 @@
 //   ③ FIELD_UPDATE 的 next===cur 引用相等 bailout
 import { battleReducer, initialBattleState, derivePhase } from '../src/engine/battleReducer.js'
 import { MAX_FIELD_SLOTS } from '../src/data/deckRules.js'
+import { getStageRule } from '../src/engine/stageRules.js'
 
 let pass = 0, fail = 0
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.error(`❌ ${name}`) } }
@@ -93,6 +94,29 @@ ok('② ENERGY_SPEND 同 tick 累减', (() => {
 // ============ 主人 HP leaderHp（E5c-3）============
 ok('LEADER_DAMAGE 扣血、下限 0', battleReducer(fresh(), { type: 'LEADER_DAMAGE', side: 'enemy', amount: 3000 }).enemy.leaderHp === 27000)
 ok('LEADER_DAMAGE 不下溢（clamp 0）', (() => { let s = fresh(); s.player.leaderHp = 500; return battleReducer(s, { type: 'LEADER_DAMAGE', side: 'player', amount: 9999 }).player.leaderHp === 0 })())
+for (const side of ['player', 'enemy']) {
+  let s = fresh()
+  delete s[side].leaderShield
+  s = battleReducer(fresh(), { type: 'HYDRATE', state: s })
+  ok(side + ' 旧主机快照默认无盾', s[side].leaderShield === 0)
+  s = battleReducer(s, { type: 'LEADER_SHIELD_ADD', side, amount: 5000 })
+  s = battleReducer(s, { type: 'LEADER_HEAL', side, amount: 1000, cap: 30000 })
+  s = battleReducer(s, { type: 'LEADER_DAMAGE', side, amount: 1 })
+  ok(side + ' 满血治疗保留盾，下一击先扣盾', s[side].leaderHp === 30000 && s[side].leaderShield === 4999)
+  s = battleReducer(s, { type: 'LEADER_DAMAGE', side, amount: 5000 })
+  ok(side + ' 只扣超过余盾的生命', s[side].leaderShield === 0 && s[side].leaderHp === 29999)
+}
+{
+  let s = fresh()
+  s.player.leaderHp = 100
+  s = battleReducer(s, { type: 'LEADER_SHIELD_ADD', side: 'player', amount: 1000 })
+  getStageRule('bio_alert').onTurnStart({
+    enemyField: [{ currentHp: 1, rarity: 'SSR' }],
+    damagePlayerLeader: amount => { s = battleReducer(s, { type: 'LEADER_DAMAGE', side: 'player', amount }) },
+    addLog: () => {},
+  })
+  ok('警报伤害高于主将剩余生命时仍完整扣盾', s.player.leaderHp === 100 && s.player.leaderShield === 500)
+}
 ok('LEADER_HEAL 带 cap 封顶', (() => { let s = fresh(); s.player.leaderHp = 29500; return battleReducer(s, { type: 'LEADER_HEAL', side: 'player', amount: 2000, cap: 30000 }).player.leaderHp === 30000 })())
 ok('LEADER_SET 直接设', battleReducer(fresh(), { type: 'LEADER_SET', side: 'enemy', value: 12345 }).enemy.leaderHp === 12345)
 ok('LEADER_APPLY updater 对当前态跑', (() => { let s = fresh(); s.player.leaderHp = 10000; return battleReducer(s, { type: 'LEADER_APPLY', side: 'player', updater: (hp) => hp - 3000 }).player.leaderHp === 7000 })())

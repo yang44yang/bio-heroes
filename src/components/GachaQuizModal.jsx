@@ -28,7 +28,7 @@ export function selectQuizForPull(pulledCards) {
   return easyOnes[Math.floor(Math.random() * easyOnes.length)]
 }
 
-export default function GachaQuizModal({ quiz, onComplete }) {
+export default function GachaQuizModal({ quiz, onComplete, continueLabel }) {
   const { t } = useLanguage()
   const [selected, setSelected] = useState(null)
   const answered = selected !== null
@@ -104,7 +104,7 @@ export default function GachaQuizModal({ quiz, onComplete }) {
             onClick={() => onComplete(isCorrect)}
             className="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 rounded-lg"
           >
-            {t('gachaQuiz.continue')}
+            {continueLabel || t('gachaQuiz.continue')}
           </button>
         )}
       </motion.div>

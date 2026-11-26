@@ -29,11 +29,12 @@ export default function ConundrumModal({ conundrum, lang = 'zh', onComplete }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[150] flex items-center justify-center bg-black/85 p-4"
+      className="encounter-scrim fixed inset-0 z-[150] flex items-center justify-center bg-black/85 p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
       <motion.div
+        role="dialog" aria-modal="true" aria-labelledby="dilemma-title"
         className="bg-gray-900 border border-cyan-500/50 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
         initial={{ scale: 0.9, y: 20 }}
         animate={{ scale: 1, y: 0 }}
@@ -46,8 +47,8 @@ export default function ConundrumModal({ conundrum, lang = 'zh', onComplete }) {
               animate={{ opacity: 1 }}
             >
               <div className="text-center mb-6">
-                <div className="text-5xl mb-3">🤔</div>
-                <h2 className="text-xl font-bold text-white mb-3">
+                <div className="dilemma-ornament text-5xl mb-3" aria-hidden="true">🤔</div>
+                <h2 id="dilemma-title" className="text-xl font-bold text-white mb-3">
                   {t(conundrum.question, conundrum.questionEn)}
                 </h2>
                 <p className="text-gray-300 text-sm leading-relaxed">
@@ -81,7 +82,7 @@ export default function ConundrumModal({ conundrum, lang = 'zh', onComplete }) {
             >
               <div className="mb-4">
                 <div className="text-xs text-gray-400 mb-1">{lang === 'en' ? 'Your choice' : '你的选择'}</div>
-                <div className="text-lg text-white font-bold">
+                <div id="dilemma-title" className="text-lg text-white font-bold">
                   {selected.id}. {t(selected.label, selected.labelEn)}
                 </div>
               </div>

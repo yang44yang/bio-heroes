@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import BattleCard from './Card'
 import { playSound } from '../audio/soundManager'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -78,6 +78,7 @@ const effectFor = (card) => {
 
 export default function GachaAnimation({ cards, onDone, paused = false, onMidpointReached, midpointAt = 5 }) {
   const { t } = useLanguage()
+  const reducedMotion = useReducedMotion()
   const [phase, setPhase] = useState('capsule')
   const [revealedCount, setRevealedCount] = useState(0)
   const [activeBlast, setActiveBlast] = useState(null) // 当前正在闪的高稀有卡 effect
@@ -135,13 +136,13 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
   }, [phase, revealedCount, cards, onDone])
 
   // 震屏（基于当前 blast 的强度）
-  const shakeIntensity = activeBlast?.effect.shake || 0
+  const shakeIntensity = reducedMotion ? 0 : activeBlast?.effect.shake || 0
 
   return (
     <motion.div
       ref={containerRef}
-      className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden"
-      style={{ background: 'radial-gradient(circle at center, #1e1b4b 0%, #020617 80%)' }}
+      className="gacha-opening fixed inset-0 z-[120] flex items-center justify-center overflow-hidden"
+      style={{ background: 'var(--reveal-wash, radial-gradient(circle at center, #1e1b4b 0%, #020617 80%))' }}
       initial={{ opacity: 0 }}
       animate={{
         opacity: 1,
@@ -152,7 +153,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
     >
       {/* 全屏闪 — 仅 SP */}
       <AnimatePresence>
-        {activeBlast?.effect.fullScreenFlash && (
+        {!reducedMotion && activeBlast?.effect.fullScreenFlash && (
           <motion.div
             key={`flash-${activeBlast.key}`}
             className="absolute inset-0 bg-white pointer-events-none z-[5]"
@@ -165,7 +166,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
 
       {/* SP 紫红脉冲背景 */}
       <AnimatePresence>
-        {activeBlast?.effect.fullScreenFlash && (
+        {!reducedMotion && activeBlast?.effect.fullScreenFlash && (
           <motion.div
             key={`pulse-${activeBlast.key}`}
             className="absolute inset-0 pointer-events-none z-[3]"
@@ -179,7 +180,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
 
       {/* 粒子爆发 */}
       <AnimatePresence>
-        {activeBlast && activeBlast.effect.particleCount > 0 && (
+        {!reducedMotion && activeBlast && activeBlast.effect.particleCount > 0 && (
           <ParticleBurst
             key={`burst-${activeBlast.key}`}
             count={activeBlast.effect.particleCount}
@@ -226,7 +227,7 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
             exit={{ opacity: 0 }}
             transition={{ duration: phase === 'capsule' ? 0.7 : 0.3, ease: 'easeOut' }}
           >
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-300 via-blue-500 to-purple-700 shadow-2xl shadow-cyan-400/60 flex items-center justify-center text-3xl border-4 border-white/40">
+            <div className="gacha-capsule w-24 h-24 rounded-full bg-gradient-to-br from-cyan-300 via-blue-500 to-purple-700 shadow-2xl shadow-cyan-400/60 flex items-center justify-center text-3xl border-4 border-white/40">
               🧬
             </div>
           </motion.div>
@@ -307,13 +308,14 @@ function CardFlip({ card, flipped, effect }) {
 
       <motion.div
         className={`relative w-[88px] h-[120px] rounded-xl ${flipped ? effect.glowRing : ''}`}
+        data-flipped={flipped} data-flip-card={card.id}
         style={{ transformStyle: 'preserve-3d' }}
         animate={{ rotateY: flipped ? 180 : 0 }}
         transition={{ duration: effect.flipDuration / 1000, ease: 'easeInOut' }}
       >
         {/* 卡背 */}
         <div
-          className="absolute inset-0 rounded-xl border-2 border-cyan-400/60 bg-gradient-to-br from-blue-700 via-purple-800 to-blue-900 flex items-center justify-center text-2xl"
+          className="gacha-cardback absolute inset-0 rounded-xl border-2 border-cyan-400/60 bg-gradient-to-br from-blue-700 via-purple-800 to-blue-900 flex items-center justify-center text-2xl"
           style={{ backfaceVisibility: 'hidden' }}
         >
           ✨
@@ -323,7 +325,7 @@ function CardFlip({ card, flipped, effect }) {
           className="absolute inset-0 rounded-xl overflow-hidden"
           style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
         >
-          <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+          <BattleCard catalogFace="mini" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
         </div>
       </motion.div>
     </div>

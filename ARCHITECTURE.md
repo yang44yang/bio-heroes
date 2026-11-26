@@ -34,7 +34,7 @@ App.jsx  (screen state + 全局经济/存档/成就编排)
 
 迁移界面框架时，`src/data/` 的卡牌 ID、`src/engine/` 的纯规则与联机消息格式可独立复用。回合编排、选择 SP 与结算后的死亡清理还有一部分在 `useBattle` 内，替换组件前要覆盖这些时序。用同一份旧存档、同一局技能触发与未触发的场面、同一组联机双方可见信息比较迁移前后的结果。
 
-主线教学在 `TutorialScreen` 内渲染迷你卡，实战走 `BattleScreen`。改卡面时从教学、实战与抽卡分别进入验收。预览分支 `codex/bio-theme-preview` 另有主题注册入口 `src/appearance/themes.js`。
+经典教学在 `TutorialScreen` 内渲染迷你卡。浅色水彩主题通过 `src/appearance/themes.js` 注册组件，实战采用 `watercolor/BattleLayout.jsx`，教学采用 `watercolor/LessonBoard.jsx`。两处共用 `BattleCardInfo` 详情纸签及守护反馈。改卡面时从教学、实战与抽卡分别进入验收。
 
 ---
 
@@ -140,7 +140,7 @@ hooks/useBattle.js  applySkillEvents(events, friendlySetter, enemySetter, side)
 ## 6. 测试
 
 - `npm test` 统一执行 `scripts/test-*.mjs`。CI 对推送到 `main` 和以 `main` 为目标的 PR 执行 lint、test、build。
-- 行为测试导入真实数据与结算逻辑。源码检查覆盖文案和结构约束。交互与布局仍要在本分支的可玩构建中验证。
+- 行为测试导入真实数据与结算逻辑。源码检查覆盖文案和结构约束。交互、布局、主题切换仍要在可玩的构建中验证。
 - ⚠️ **eslint 只开了 `no-undef`**（`eslint.config.js` 的注释说明了为什么）—— **没有** react-hooks 插件、**没有** `exhaustive-deps`。别以为「lint 干净」证明了 deps 正确（也证明不了「import 了但没用」，见 §2 的 `BattleCard`）。
 - 规则与镜像双方看 `test-rules-gates`、`test-side-symmetry`、`test-combat-resolve`；联机看 `test-wire-*`、`test-pvp-quiz`；手册里的数值看 `test-docs-truth`、`test-power-curve`。
 - ☠️ **假绿铁律**：engine 测试的 ctx 必须与生产调用点**逐字段一致**；fixture 一律从**真的** `initialBattleState` + **真的** `cards.js` 改，**绝不手搓「长得像」的对象**。本项目已被假绿烧过四次（`partialAwaken` 档 / `test-leader-damage` 初版多传 `friendlyField` 凭空造出假 bug / `test-sw-api-bypass` 初版漏 `location.origin` 导致全部因错误原因通过 / `MARKS_CLEAR` 的 no-op bailout）。新守卫**务必配变异测试**证明它咬得住。
@@ -152,7 +152,7 @@ hooks/useBattle.js  applySkillEvents(events, friendlySetter, enemySetter, side)
 
 ## 7. 动画（性能相关）
 
-Framer Motion 处理页面转场、卡牌翻面和交互动画。在水彩预览分支，战斗反馈还使用 `src/appearance/watercolor/feedback.css` 中的 CSS 动画。视觉反馈消费已结算的事件，减少动态效果时仍须看得到结果。
+Framer Motion 处理页面转场、卡牌翻面和交互动画。水彩战斗反馈还使用 `src/appearance/watercolor/feedback.css` 中的 CSS 动画。视觉反馈消费已结算的事件，减少动态效果时仍须看得到结果。
 
 低端设备（iPad/齐齐实测目标）的「精简模式」降级是目标，**尚未实现**。
 
@@ -168,7 +168,7 @@ guest 浏览器 ──intent──▶ relay/（Node + ws，盲转字节）──
 ```
 
 - **`relay/`**：`server.js` + `lib/{rooms,routing,control,roomCode}.js` + `smoke/run.mjs`。零游戏逻辑、零 `src/` import、一次都不 `JSON.parse` 对端消息体（smoke 用非法 JSON 探针帧证明）。只听 127.0.0.1，生产由 Caddy 反代 `/api/relay`；**单独部署** `npm run deploy:api`（与前端 `npm run deploy` 分开）。不变量：中继永远不懂规则 · PvP 零持久化收益（host 是别人家小孩的浏览器）· 不校验卡牌所有权。
-- **`src/engine/wire.js`**：协议。`PROTOCOL_VERSION`（现 4）· `MSG` sync/intent/resume · `SHAPES` 公开树定形 · `PRIVATE_KEYS` 剥掉隐藏信息（手牌 / SP 卡组内容 / 答案卡，只留 `handCount` 等计数）· `viewFor`/`toViewSide` 按座位镜像（guest 收到的 `player` 就是自己 → BattleScreen 几十处 `battle.player*` 零改动）· 事件环 `EVENT_RING_CAP`（浮字/特效/日志随快照带过去）。**改公开树形状必须 bump `PROTOCOL_VERSION`**，且两台都要强刷（旧版按版本拒收新快照、中继盲转不报错 → 表现为「连不上」不弹错）。
+- **`src/engine/wire.js`**：协议。`PROTOCOL_VERSION`（v6，公开双方主将的剩余护盾；出牌意图可带同伴 UID 或跳过召集）· `MSG` sync/intent/resume · `SHAPES` 公开树定形 · `PRIVATE_KEYS` 剥掉隐藏信息（手牌 / SP 卡组内容 / 答案卡，只留 `handCount` 等计数）· `viewFor`/`toViewSide` 按座位镜像（guest 收到的 `player` 就是自己 → BattleScreen 几十处 `battle.player*` 零改动）· 事件环 `EVENT_RING_CAP`（浮字/特效/日志随快照带过去）。**改公开树形状必须 bump `PROTOCOL_VERSION`**，且两台都要强刷（旧版按版本拒收新快照、中继盲转不报错 → 表现为「连不上」不弹错）。
 - **`src/engine/quizGate.js`**：问答纯核心 —— 每侧节流（`QUIZ_COOLDOWN_TURNS`）· `publicQuiz` 脱敏投影 · `gradeAnswer` host 判卷。答案只活在 `useBattle` 的 `quizKeyRef`，**永不上 wire**；`QuizModal` 因此是两阶段（`rightIdx` 到达才揭晓），别改回本地即时揭晓。
 - **`src/engine/matchSnapshot.js` + `src/utils/matchStore.js`**：host 自恢复（刷新 / 切网 / iOS 回收标签页后接回同一间房）。前者是纯核心：`packMatch/readSnapshot/isResumable`，`RESTORED`/`NOT_RESTORED` 两张清单是「必须恢复什么」的单一真相源，`SNAPSHOT_TTL_MS` 6 小时；后者只管 localStorage IO + 写入节流。☠️ 这份数据登记在 `saveManager` 的 `NON_SAVE_KEYS`，**绝不进存档**（装着中继 token 与双方手牌）。中继侧本来就允许同 (room, token) 的 host 接回，零改动。
 - **`src/net/`**：`relayClient.js`（`createRelayClient` / `STATUS`）· `lobbyProtocol.js`（大厅阶段的卡组帧）。

@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import { FACTIONS, RARITIES, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
 import { smallBadgesFor } from '../utils/statusDescriptor'
+import { getCardArt } from '../appearance/cardArt'
+import { useAppearance } from '../appearance/Appearance'
 import { cardHasGuard } from '../utils/guardSkill'
 
 const rarityColors = {
@@ -31,10 +33,19 @@ const eventBorder = 'border-emerald-400'
 const spBg = 'from-amber-500 via-yellow-400 to-orange-500'
 const spBorder = 'border-yellow-300'
 
-const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick }, ref) => {
+const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, battleFace, catalogFace, energyGap = 0 }, ref) => {
   const { t, cardName, skillName, lang, localName } = useLanguage()
+  const { theme } = useAppearance()
   if (!card) return null
+  const art = getCardArt(theme, card)
 
+  const face = theme.battleLayout && battleFace
+  const displayName = cardName(card)
+  const nameParts = displayName.split(/[·:]/)
+  const shortName = nameParts[0] === 'SP' ? nameParts[1]?.trim() || displayName : nameParts[0]
+  if (catalogFace && art && theme.CatalogCard) {
+    return <theme.CatalogCard card={card} art={art} size={catalogFace} shortName={shortName} name={displayName} hp={hp} cardRef={ref}/>
+  }
   const isEvent = card.type === 'event'
   const isSp = card.type === 'sp'
   const hpPercent = Math.max(0, (hp / maxHp) * 100)
@@ -42,6 +53,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
   // 事件卡没有 HP 概念，永远不算"死亡"。否则展示场景(showcase/图鉴/卡组/抽卡)
   // 传 hp={card.hp || 0}=0 → 误判 isDead → 整张卡变灰。战斗里生物/SP 仍按 hp<=0 判死。
   const isDead = !isEvent && hp <= 0
+  const fieldGuard = face === 'field' && !isDead && cardHasGuard(card)
   const faction = FACTIONS[card.faction]
 
   const bgClass = isSp ? spBg : isEvent ? eventBg : rarityColors[card.rarity]
@@ -59,6 +71,10 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
   return (
     <div
       ref={ref}
+      data-card-id={card.id}
+      data-faction={card.faction}
+      data-illustrated={art ? true : undefined}
+      data-battle-face={face || undefined}
       className={`
         relative w-full h-full rounded-lg sm:rounded-xl border-2 p-1 sm:p-2 select-none
         ${borderClass} ${glowClass}
@@ -111,7 +127,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
       {/* 状态效果：沉睡 Zzz */}
       {isSleeping && !isDead && (
         <motion.div
-          className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
+          data-status-motion className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
           animate={{ y: [-2, -6, -2], opacity: [0.6, 1, 0.6] }}
           transition={{ duration: 1.5, repeat: Infinity }}
         >
@@ -122,7 +138,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
       {/* Sprint 26: 混乱状态（弓形虫心智操控） */}
       {isConfused && !isDead && (
         <motion.div
-          className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
+          data-status-motion className="absolute -top-1 -right-1 text-sm pointer-events-none z-10"
           animate={{ rotate: [-10, 10, -10], opacity: [0.6, 1, 0.6] }}
           transition={{ duration: 1, repeat: Infinity }}
         >
@@ -133,7 +149,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
       {/* 守护卡视效：顶部正中漂浮 🛡️ + "守护中"小标签。
           位置避开左角 ☠️/🛡️ 角标和右角 💤/🧠 摆动图标，与 SSR 金色边框/SP 金光晕分层不冲突。
           识别 Guard / Shell Defense / Physical Barrier 三种 nameEn(走 utils/guardSkill)。 */}
-      {!isEvent && !isDead && cardHasGuard(card) && (
+      {!face && !isEvent && !isDead && cardHasGuard(card) && (
         <motion.div
           className="absolute -top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-none z-10"
           animate={{ y: [-2, -5, -2] }}
@@ -155,7 +171,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
 
       {/* 护盾数值 — 移到顶部正中，避开左角 cost 徽章 / ☠️ 中毒角标的重叠（齐齐实测：护甲数值与左上角重叠） */}
       {hasShield && !isDead && (
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[10px] bg-blue-900/80 text-blue-300 px-1 rounded-b z-10">
+        <div data-shield-value className="absolute top-0 left-1/2 -translate-x-1/2 text-[10px] bg-blue-900/80 text-blue-300 px-1 rounded-b z-10">
           🛡️{shieldAmount}
         </div>
       )}
@@ -177,14 +193,14 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
       })()}
 
       {/* 费用（左上） */}
-      <div className={`absolute -top-1.5 -left-1.5 sm:-top-2 sm:-left-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full border flex items-center justify-center text-[10px] sm:text-xs font-black text-white shadow z-20
+      <div data-cq="cost" className={`absolute -top-1.5 -left-1.5 sm:-top-2 sm:-left-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full border flex items-center justify-center text-[10px] sm:text-xs font-black text-white shadow z-20
         ${isSp ? 'bg-amber-500 border-amber-300' : isEvent ? 'bg-emerald-500 border-emerald-300' : 'bg-blue-500 border-blue-300'}
       `}>
         {isSp ? card.spCost : card.cost}
       </div>
 
       {/* 稀有度（右上） */}
-      <div className={`absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[9px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded z-20
+      <div data-cq="rarity" className={`absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[9px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded z-20
         ${card.rarity === 'SSR' ? 'bg-yellow-500/80 text-black' : 'bg-black/60 text-white'}
       `}>
         {isSp ? 'SP' : card.rarity}
@@ -192,17 +208,22 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
 
       {/* 类型标签（事件卡） */}
       {isEvent && (
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white z-20">
+        <div data-event-label className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white z-20">
           {t('card.event')}
         </div>
       )}
 
       {/* 阵营标记 —— data-cq 是给「战场卡容器查询排版」(P1 A) 的惰性钩子，只被
           index.css 里 `[data-field-area]` 作用域的 cqh 规则消费；其它 7 个用 Card 的界面无此祖先，零影响。 */}
-      <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">{faction?.icon}</div>
+      <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">
+        {art ? <img src={art.src} alt="" style={{ objectPosition: art.focus }} /> : faction?.icon}
+        {fieldGuard && <span className="guard-seal" data-guard-active><i aria-hidden="true">🛡</i>{lang === 'en' ? 'Guard' : '守护'}</span>}
+      </div>
 
       {/* 名称 */}
-      <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1">{cardName(card)}</div>
+      <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1" title={displayName}>
+        {art || face ? <><span className="card-full-name">{displayName}</span><span className="card-short-name hidden">{shortName}</span></> : displayName}
+      </div>
 
       {/* 阵营名 */}
       <div data-cq="faction" className="text-center text-[8px] sm:text-[10px] text-white/50 hidden sm:block">{lang === 'en' ? (faction?.nameEn || faction?.name) : faction?.name}</div>
@@ -216,6 +237,16 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
         <div data-cq="eventdesc" className="mt-1 mb-0.5 sm:mt-1.5 sm:mb-1 text-[7px] sm:text-[9px] text-emerald-200 text-center leading-tight px-0.5 sm:px-1 min-h-[16px] sm:min-h-[24px]">
           {card.effectDescription}
         </div>
+      ) : face ? (
+        <>
+          <div className="field-card-numbers">
+            <span aria-label={`${lang === 'en' ? 'Attack' : '攻击'} ${card.atk}`}>⚔︎ {card.atk}</span>
+            <span aria-label={`${lang === 'en' ? 'HP' : '生命'} ${hp}/${maxHp}`} title={`${hp}/${maxHp}`}>♡ {hp}</span>
+          </div>
+          {face === 'hand' && <div className="field-card-skill" data-shortfall={energyGap || undefined}>
+            {energyGap ? (lang === 'en' ? `Need ${energyGap} more` : `差 ${energyGap} 能量`) : card.skills?.length ? skillName(card.skills[0]) : null}
+          </div>}
+        </>
       ) : (
         <>
           <div data-cq="hpbar" className="relative h-2 sm:h-3 bg-gray-800 rounded-full overflow-hidden mt-1 mb-0.5 sm:mt-1.5 sm:mb-1">

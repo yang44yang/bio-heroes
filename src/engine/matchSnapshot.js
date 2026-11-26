@@ -95,7 +95,6 @@ export const NOT_RESTORED = {
   attackedThisTurn: '☠️ 死代码：同上，真相源是 battleState[side].attacked',
   // 函数 / 每次挂载自动重接
   handsRef: '装的全是函数（drawCards 等），由 BattleScreen 的 setHandRefs 每次挂载重灌',
-  fireOnDeathRef: '函数引用，挂载时重新接线',
   // PvP 下恒为空
   globalEffectsRef: 'PvP 不走 Conundrum，恒 []',
   campaignConfigRef: 'PvP 无闯关配置，恒 null',

@@ -1,0 +1,93 @@
+import React from 'react'
+import { useLanguage } from '../../i18n/LanguageContext'
+import LessonBoard, { LessonIllustration } from './LessonBoard'
+import './battle-layout.css'
+
+function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRestart, onExit }) {
+  const { lang, t } = useLanguage()
+  const en = lang === 'en'
+  const phases = { main: en ? 'Play' : '出牌阶段', battle: en ? 'Attack' : '攻击阶段',
+    enemyTurn: t('battle.enemyTurn'), mulligan: en ? 'Opening hand' : '换卡阶段' }
+  return <div data-top-bar="true" className="field-toolbar">
+    <strong>{en ? `Round ${turn}` : `第 ${turn} 回合`}</strong>
+    <span>{phases[phase]}</span>
+    {streak > 0 && <span>🧠 ×{streak}</span>}
+    <details className="field-menu">
+      <summary aria-label={en ? 'Battle menu' : '战斗菜单'}>•••</summary>
+      <div onClick={e => { e.currentTarget.parentElement.open = false }}>
+        <small>{t('battle.enemyHand')} {enemyHand}</small>
+        <button onClick={onLog}>{t('battle.viewLog')}</button>
+        <button onClick={onSound}>{muted ? (en ? 'Sound on' : '开启声音') : (en ? 'Mute' : '静音')}</button>
+        {onRestart && <button onClick={onRestart}>{t('battle.restart.confirm')}</button>}
+        <button onClick={onExit}>{en ? 'Leave battle' : '退出战斗'}</button>
+      </div>
+    </details>
+  </div>
+}
+
+function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, guideId }) {
+  const { lang } = useLanguage()
+  const en = lang === 'en'
+  const side = isEnemy ? (en ? 'Enemy' : '敌方') : (en ? 'Ally' : '我方')
+  return <div className="field-leader" data-side={isEnemy ? 'enemy' : 'player'}>
+    <div className="leader-heading"><strong>{title || (en ? side + ' leader' : side + '主将')}</strong>
+      {shieldLabel}
+      {targetable && <button data-lesson-action={guideId ? true : undefined} aria-describedby={guideId}
+        onClick={e => { e.stopPropagation(); onAttack() }}>{en ? 'Target leader' : '攻击主将'}</button>}
+    </div>
+    <div className="leader-health"><span>{en ? 'Health' : '生命'}</span>
+      <span className="field-vital">{hp.toLocaleString()} <small>/ {maxHp.toLocaleString()}</small></span>
+    </div>
+    <progress aria-label={side+(en ? ' HP' : '生命')} value={Math.max(0,hp)} max={maxHp}/>
+  </div>
+}
+
+function Resources({ side, energy, bank, onRelease }) {
+  const { lang } = useLanguage()
+  const en = lang === 'en'
+  return <div className="field-resources" data-resources={side}>
+    <span className="turn-energy"><i aria-hidden="true">⚡</i>{en ? 'Available' : '可用能量'} <b>{energy}</b></span>
+    <span className="stored-energy" data-bank-state={!bank.intact ? 'broken' : bank.stored ? 'stored' : 'empty'}>
+      <i aria-hidden="true">🔋</i>{en ? 'Stored' : '蓄能槽'} <b>{bank.intact ? bank.stored : (en ? 'Broken' : '已破')}</b>
+    </span>
+    {onRelease && bank.intact && bank.stored > 0 && <button type="button" onClick={onRelease}
+      title={en ? 'Break the bank and add its charge to available energy' : '打破蓄能槽，将储存点数转为本回合可用能量'}>
+      {en ? 'Break bank' : '破槽取能'} +{bank.stored}
+    </button>}
+  </div>
+}
+
+function Actions({ phase, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
+  const { lang, t, cardName } = useLanguage()
+  const en = lang === 'en'
+  let hint
+  if (phase === 'main') {
+    if (selectedHand?.type === 'event') hint = t('battle.useEvent')
+    else if (selectedHand) {
+      const name = cardName(selectedHand).split(/[·:]/)[0]
+      hint = en ? `Place ${name} in an ally slot.` : `已选${name}，点我方阵位。`
+    } else if (!canPlay) hint = en ? 'No playable cards. Move to attack.' : '暂无可出的手牌，可以进入攻击。'
+    else hint = en ? 'Choose a card from your hand.' : '选一张手牌出场。'
+  } else if (phase === 'battle') {
+    if (selectedAttacker && guardTargeting) {
+      const messages = {
+        forced: ['先攻击带盾标记的守护单位。', 'Target a guarding unit first.'],
+        marked: ['可攻击守护单位，也可绕过守护攻击已标记目标。', 'Target a guard or a marked unit.'],
+        bypass: ['精准切除可绕过守护，直接选择目标。', 'Precision Excision can bypass guards.'],
+      }
+      hint = messages[guardTargeting][en ? 1 : 0]
+    } else if (selectedAttacker) hint = en ? 'Choose an enemy target.' : '点选敌方攻击目标。'
+    else if (canAttack) hint = en ? 'Choose an ally to attack.' : '点一张己方卡发起攻击。'
+    else hint = en ? 'No attacks left this turn.' : '本回合没有可攻击的卡。'
+  } else return null
+  return <div className="field-actions"><span role="status">{hint}</span>
+    <button onClick={onNext}>{phase === 'main' ? (en ? 'Attack →' : '进入攻击 →') : t('battle.endTurn')}</button>
+  </div>
+}
+
+function fieldColumns(player, enemy) {
+  return player.map((unit, i) => unit?.currentHp > 0 || enemy[i]?.currentHp > 0
+    ? 'minmax(44px, 1.7fr)' : 'minmax(44px, .8fr)').join(' ')
+}
+
+export const fieldGuideLayout = { id: 'field-guide', rarityTags: true, Toolbar, Leader, Resources, Actions, LessonBoard, LessonIllustration, fieldColumns }

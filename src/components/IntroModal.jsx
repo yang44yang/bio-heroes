@@ -1,6 +1,7 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useAppearance } from '../appearance/Appearance'
 // ☠️ 这两个数字曾经写死在文案里（「60张卡牌」「17个关卡」），而真实是 157 张 / 29 关 ——
 //    孩子读到的第一屏就是错的。手写数字必然随内容漂移，所以一律**从真相源现算**
 //    （守卫 test-copy-truth ② 钉死：文案里不许再出现写死的数字）。
@@ -9,6 +10,7 @@ import { campaignData } from '../data/campaignData'
 
 export default function IntroModal({ onStartTutorial, onSkip }) {
   const { t } = useLanguage()
+  const { theme } = useAppearance()
   const stageCount = campaignData.chapters.reduce((n, ch) => n + ch.stages.length, 0)
 
   const FEATURES = [
@@ -36,19 +38,20 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
         transition={{ duration: 0.3, ease: 'easeOut' }}
         style={{
           width: 'min(90vw, 380px)', maxHeight: '85vh', overflowY: 'auto',
-          background: '#0f1729', borderRadius: 16, padding: 24,
-          border: '2px solid #9b59b6',
+          background: 'var(--modal-sheet, #0f1729)', borderRadius: 16, padding: 24,
+          border: '2px solid var(--modal-line, #9b59b6)',
         }}
       >
         {/* 标题区 */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 48, marginBottom: 8 }}>🧬⚔️🦠</div>
-          <div style={{ color: '#f1c40f', fontSize: 22, fontWeight: 500, marginBottom: 6 }}>Bio Heroes</div>
-          <div style={{ color: '#8899bb', fontSize: 15 }}>{t('intro.tagline')}</div>
+          {theme.chapterArt?.ch1 ? <img className="intro-panorama" alt="" src={theme.chapterArt.ch1} /> :
+            <div style={{ fontSize: 48, marginBottom: 8 }}>🧬⚔️🦠</div>}
+          <div style={{ color: 'var(--modal-title, #f1c40f)', fontSize: 22, fontWeight: 500, marginBottom: 6 }}>Bio Heroes</div>
+          <div style={{ color: 'var(--modal-quiet, #8899bb)', fontSize: 15 }}>{t('intro.tagline')}</div>
         </div>
 
         {/* 故事引入 */}
-        <div style={{ color: '#bbb', fontSize: 14, lineHeight: 1.9, marginBottom: 20, textAlign: 'center' }}>
+        <div style={{ color: 'var(--modal-copy, #bbb)', fontSize: 14, lineHeight: 1.9, marginBottom: 20, textAlign: 'center' }}>
           <p style={{ margin: '0 0 8px' }}>{t('intro.story1')}<br />{t('intro.story1b')}</p>
           <p style={{ margin: 0 }}>{t('intro.story2')}<br />{t('intro.story2b')}</p>
         </div>
@@ -58,13 +61,13 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
           {FEATURES.map(f => (
             <div key={f.title} style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
               <div style={{
-                width: 40, height: 40, borderRadius: 10, background: f.bg,
+                width: 40, height: 40, borderRadius: 10, background: `var(--modal-well, ${f.bg})`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 20, flexShrink: 0,
               }}>{f.icon}</div>
               <div>
-                <p style={{ color: f.color, fontSize: 14, fontWeight: 500, margin: '0 0 3px' }}>{f.title}</p>
-                <p style={{ color: '#999', fontSize: 13, margin: 0 }}>{f.desc}</p>
+                <p style={{ color: `var(--modal-title, ${f.color})`, fontSize: 14, fontWeight: 500, margin: '0 0 3px' }}>{f.title}</p>
+                <p style={{ color: 'var(--modal-quiet, #999)', fontSize: 13, margin: 0 }}>{f.desc}</p>
               </div>
             </div>
           ))}
@@ -74,11 +77,11 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 20 }}>
           {FACTIONS.map(f => (
             <div key={f.name} style={{
-              background: f.bg, border: `1px solid ${f.border}`,
+              background: `var(--modal-well, ${f.bg})`, border: `1px solid var(--modal-line, ${f.border})`,
               borderRadius: 8, padding: '6px 10px', textAlign: 'center',
             }}>
               <div style={{ fontSize: 16 }}>{f.emoji}</div>
-              <div style={{ color: f.color, fontSize: 11 }}>{f.name}</div>
+              <div style={{ color: `var(--modal-title, ${f.color})`, fontSize: 11 }}>{f.name}</div>
             </div>
           ))}
         </div>
@@ -87,7 +90,7 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
         <button
           onClick={onStartTutorial}
           style={{
-            width: '100%', padding: '14px 0', background: '#f1c40f', color: '#1a1e2e',
+            width: '100%', padding: '14px 0', background: 'var(--modal-button, #f1c40f)', color: 'var(--modal-on-button, #1a1e2e)',
             border: 'none', borderRadius: 10, fontSize: 16, fontWeight: 500,
             cursor: 'pointer', marginBottom: 8,
           }}
@@ -97,7 +100,7 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
         <button
           onClick={onSkip}
           style={{
-            width: '100%', padding: '10px 0', background: 'transparent', color: '#666',
+            width: '100%', padding: '10px 0', background: 'transparent', color: 'var(--modal-quiet, #666)',
             border: '1px solid #333', borderRadius: 10, fontSize: 13, cursor: 'pointer',
           }}
         >

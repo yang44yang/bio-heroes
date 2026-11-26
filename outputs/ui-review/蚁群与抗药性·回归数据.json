@@ -1,0 +1,1543 @@
+{
+  "date": "2026-11-26",
+  "branch": "codex/bio-theme-preview",
+  "previewSha256": "47a2729a6258814b5eb312258b86239ca45141c250a7182be48b5b99c01b0456",
+  "focusedChecks": 68,
+  "focusedPassed": 68,
+  "allChecks": 174,
+  "allPassed": 165,
+  "resolvedOriginalChecks": [
+    "ant_queen_colony.start",
+    "ant_soldier.rally",
+    "event_drug_resistance"
+  ],
+  "remainingOriginalChecks": [
+    "Droplet Filter.incoming",
+    "Immune Collapse.incoming",
+    "antibiotic_ultimate.end",
+    "common_cold_virus.death",
+    "heart_engine.death",
+    "moss_pioneer.death",
+    "sp_ancient_virus.end",
+    "sp_bone_titan.death.hp",
+    "sp_bone_titan.reduction"
+  ],
+  "browserErrors": [],
+  "slotIndex": "Arrays describe six slots from left to right. Numeric slot indices in checks start at zero.",
+  "uiTrials": [
+    {
+      "mode": "choose",
+      "options": [
+        "蚁后·殖民女王",
+        "不召集"
+      ],
+      "before": {
+        "board": [
+          "ant_soldier",
+          "ant_queen_colony",
+          null,
+          null,
+          null,
+          null
+        ],
+        "hand": [
+          "ant_soldier",
+          "ant_queen_colony"
+        ]
+      },
+      "after": {
+        "board": [
+          "ant_soldier",
+          "ant_queen_colony",
+          "ant_queen_colony",
+          null,
+          null,
+          "ant_soldier"
+        ],
+        "hand": []
+      },
+      "errors": []
+    },
+    {
+      "mode": "skip",
+      "options": [
+        "蚁后·殖民女王",
+        "不召集"
+      ],
+      "before": {
+        "board": [
+          "ant_soldier",
+          "ant_queen_colony",
+          null,
+          null,
+          null,
+          null
+        ],
+        "hand": [
+          "ant_soldier",
+          "ant_queen_colony"
+        ]
+      },
+      "after": {
+        "board": [
+          "ant_soldier",
+          "ant_queen_colony",
+          null,
+          null,
+          null,
+          "ant_soldier"
+        ],
+        "hand": [
+          "ant_queen_colony"
+        ]
+      },
+      "errors": []
+    }
+  ],
+  "checks": [
+    {
+      "id": "rally.player.auto",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.choose",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_queen_colony",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "queen",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_queen_colony",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "queen",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.skip",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.invalid",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.self-only",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.non-ant",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.last-slot",
+      "expected": [
+        [
+          "red_blood_cell",
+          "red_blood_cell",
+          "red_blood_cell",
+          "ant_soldier",
+          "red_blood_cell",
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "red_blood_cell",
+          "red_blood_cell",
+          "ant_soldier",
+          "red_blood_cell",
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.replace",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.preplace",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        1,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        1,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.player.silent-preplace",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        1,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.player.left",
+      "expected": [
+        [
+          1
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "actual": [
+        [
+          1
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.player.right",
+      "expected": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "actual": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.player.two",
+      "expected": [
+        [
+          1,
+          4
+        ],
+        2,
+        true,
+        2,
+        0
+      ],
+      "actual": [
+        [
+          1,
+          4
+        ],
+        2,
+        true,
+        2,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.player.last",
+      "expected": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "actual": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.player.full",
+      "expected": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.player.absent",
+      "expected": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.one",
+      "expected": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.multiple",
+      "expected": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.wrong-faction",
+      "expected": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.empty",
+      "expected": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.short-energy",
+      "expected": [
+        false,
+        4,
+        0,
+        [],
+        false
+      ],
+      "actual": [
+        false,
+        4,
+        0,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.wrong-phase",
+      "expected": [
+        false,
+        5,
+        0,
+        [],
+        false
+      ],
+      "actual": [
+        false,
+        5,
+        0,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.sp-eligible",
+      "expected": [
+        [
+          "six"
+        ],
+        1
+      ],
+      "actual": [
+        [
+          "six"
+        ],
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.sp-too-early",
+      "expected": [
+        [],
+        1
+      ],
+      "actual": [
+        [],
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.sp-full",
+      "expected": [
+        [],
+        1
+      ],
+      "actual": [
+        [],
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.tech-counter",
+      "expected": [
+        8000,
+        true,
+        true
+      ],
+      "actual": [
+        8000,
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.tech-skill",
+      "expected": [
+        8000,
+        true,
+        true
+      ],
+      "actual": [
+        8000,
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.tech-attack",
+      "expected": [
+        8000,
+        true
+      ],
+      "actual": [
+        8000,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.other-faction",
+      "expected": [
+        true,
+        false
+      ],
+      "actual": [
+        true,
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.expired",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "id": "resistance.player.damage-after-expiry",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "resistance.player.refresh",
+      "expected": [
+        "innate",
+        "event_drug_resistance"
+      ],
+      "actual": [
+        "innate",
+        "event_drug_resistance"
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.independent-protection",
+      "expected": [
+        "innate"
+      ],
+      "actual": [
+        "innate"
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.player.direct-removal",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.auto",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.choose",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_queen_colony",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "queen",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_queen_colony",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "queen",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.skip",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.invalid",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.self-only",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.non-ant",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.last-slot",
+      "expected": [
+        [
+          "red_blood_cell",
+          "red_blood_cell",
+          "red_blood_cell",
+          "ant_soldier",
+          "red_blood_cell",
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "red_blood_cell",
+          "red_blood_cell",
+          "ant_soldier",
+          "red_blood_cell",
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.replace",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.preplace",
+      "expected": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        1,
+        1
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          "ant_soldier",
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "other",
+          "played"
+        ],
+        1,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "rally.enemy.silent-preplace",
+      "expected": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        1,
+        0
+      ],
+      "actual": [
+        [
+          "red_blood_cell",
+          null,
+          null,
+          "ant_soldier",
+          null,
+          "red_blood_cell"
+        ],
+        [
+          "played"
+        ],
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.enemy.left",
+      "expected": [
+        [
+          1
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "actual": [
+        [
+          1
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.enemy.right",
+      "expected": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "actual": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.enemy.two",
+      "expected": [
+        [
+          1,
+          4
+        ],
+        2,
+        true,
+        2,
+        0
+      ],
+      "actual": [
+        [
+          1,
+          4
+        ],
+        2,
+        true,
+        2,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.enemy.last",
+      "expected": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "actual": [
+        [
+          4
+        ],
+        1,
+        true,
+        1,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.enemy.full",
+      "expected": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "colony.enemy.absent",
+      "expected": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "actual": [
+        [],
+        0,
+        true,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.one",
+      "expected": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.multiple",
+      "expected": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [
+          "eligible"
+        ],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.wrong-faction",
+      "expected": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.empty",
+      "expected": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "actual": [
+        true,
+        0,
+        1,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.short-energy",
+      "expected": [
+        false,
+        4,
+        0,
+        [],
+        false
+      ],
+      "actual": [
+        false,
+        4,
+        0,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.wrong-phase",
+      "expected": [
+        false,
+        5,
+        0,
+        [],
+        false
+      ],
+      "actual": [
+        false,
+        5,
+        0,
+        [],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.sp-eligible",
+      "expected": [
+        [
+          "six"
+        ],
+        1
+      ],
+      "actual": [
+        [
+          "six"
+        ],
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.sp-too-early",
+      "expected": [
+        [],
+        1
+      ],
+      "actual": [
+        [],
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.sp-full",
+      "expected": [
+        [],
+        1
+      ],
+      "actual": [
+        [],
+        1
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.tech-counter",
+      "expected": [
+        8000,
+        true,
+        true
+      ],
+      "actual": [
+        8000,
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.tech-skill",
+      "expected": [
+        8000,
+        true,
+        true
+      ],
+      "actual": [
+        8000,
+        true,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.tech-attack",
+      "expected": [
+        8000,
+        true
+      ],
+      "actual": [
+        8000,
+        true
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.other-faction",
+      "expected": [
+        true,
+        false
+      ],
+      "actual": [
+        true,
+        false
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.expired",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.damage-after-expiry",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.refresh",
+      "expected": [
+        "innate",
+        "event_drug_resistance"
+      ],
+      "actual": [
+        "innate",
+        "event_drug_resistance"
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.independent-protection",
+      "expected": [
+        "innate"
+      ],
+      "actual": [
+        "innate"
+      ],
+      "passed": true
+    },
+    {
+      "id": "resistance.enemy.direct-removal",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    }
+  ]
+}

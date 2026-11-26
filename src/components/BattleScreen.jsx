@@ -1,7 +1,13 @@
+import { rallyCandidates } from '../engine/skillTemplates.js'
+import { damageTargetSlot } from '../utils/damage.js'
+import { ALL_DEX_CARDS } from '../data/dexSets'
+import CardPortrait from '../appearance/CardPortrait'
+import { SlotFeedback, useBattleFeedback } from '../appearance/BattleFeedback'
 import React, { useCallback, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import BattleCardInfo from './BattleCardInfo'
 import CardDetailModal from './CardDetailModal'
 import QuizModal from './QuizModal'
 // ★ PvP 第 4b 步：useBattle / useHand 上移到 HostBattleScreen wrapper，battle/playerHand/enemyHand
@@ -20,6 +26,7 @@ import BattleLogPanel from './BattleLogPanel'
 import ConundrumModal from './ConundrumModal'
 import { useBattleHints, BattleHintOverlay } from './BattleHints'
 import cards from '../data/cards'
+import { useAppearance } from '../appearance/Appearance'
 import { useLanguage } from '../i18n/LanguageContext'
 
 /**
@@ -31,6 +38,9 @@ import { useLanguage } from '../i18n/LanguageContext'
  */
 export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, onExit, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
   const { t, lang, cardName, localName } = useLanguage()
+  const { theme } = useAppearance()
+  const layout = theme.battleLayout
+  const feedback = useBattleFeedback(battle, !!layout)
   // ★ 4b：battle / playerHand / enemyHand 现从 prop 收（HostBattleScreen 供）。playerDeckCards /
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
 
@@ -89,6 +99,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }, [])
 
   // 选中状态
+  const [rallyChoice, setRallyChoice] = useState(null)
   const [selectedHandIdx, setSelectedHandIdx] = useState(null)  // 手牌中选中的卡
   const [selectedAtkSlot, setSelectedAtkSlot] = useState(null)  // 战场中选中的攻击者
   const [awakenOpts, setAwakenOpts] = useState({})
@@ -134,9 +145,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   //   单机不传该 prop → 整段惰性。同 gameFrameRef 的稳定 ref 中转模式。
   useEffect(() => {
     if (!floatBridgeRef) return
-    floatBridgeRef.current = { showFloat }
+    floatBridgeRef.current = { showFloat, showFeedback: feedback.show }
     return () => { floatBridgeRef.current = null }
-  }, [floatBridgeRef, showFloat])
+  }, [floatBridgeRef, showFloat, feedback.show])
 
   /**
    * 显示技能事件浮字
@@ -160,13 +171,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           break
         }
         case 'BUFF': {
-          const slot = findSlot(side === 'player' ? pField : eField, evt.targetUid)
-          if (slot >= 0) showFloat(side, slot, `ATK+${evt.amount}`, 'text-yellow-300')
+          const targetSide = evt._side === 'enemy' ? (side === 'player' ? 'enemy' : 'player') : side
+          const slot = findSlot(targetSide === 'player' ? pField : eField, evt.targetUid)
+          if (slot >= 0) showFloat(targetSide, slot, `${evt.stat?.toUpperCase() || 'ATK'} ${evt.amount > 0 ? '+' : ''}${evt.amount}`, 'text-yellow-300')
           break
         }
         case 'AOE_DAMAGE': {
-          const targetSide = side === 'player' ? 'enemy' : 'player'
-          if (evt.targetSlot !== undefined) showFloat(targetSide, evt.targetSlot, `-${evt.damage}`, 'text-orange-400')
+          const targetSide = evt._side === 'attacker' ? side : (side === 'player' ? 'enemy' : 'player')
+          const field = targetSide === 'player' ? pField : eField
+          const slot = damageTargetSlot(field, evt)
+          if (field[slot]) showFloat(targetSide, slot, `-${evt.damage}`, 'text-orange-400')
           break
         }
         case 'OVERFLOW_DAMAGE':
@@ -294,38 +308,29 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // === 闯关对话 ===
   const [dialoguePhase, setDialoguePhase] = useState(campaignConfig?.dialogue?.before ? 'before' : null)
   const [dialogueIdx, setDialogueIdx] = useState(0)
-  const currentDialogues = dialoguePhase === 'before' ? campaignConfig?.dialogue?.before
-    : dialoguePhase === 'after' ? campaignConfig?.dialogue?.after
+  const [endingRead, setEndingRead] = useState(false)
+  const [endingIdx, setEndingIdx] = useState(0)
+  const showEnding = battle.winner === 'player' && campaignConfig?.dialogue?.after?.length > 0 && !endingRead
+  const currentDialogues = showEnding ? campaignConfig.dialogue.after
+    : dialoguePhase === 'before' ? campaignConfig?.dialogue?.before
     : dialoguePhase === 'bossHalfHP' ? campaignConfig?.dialogue?.bossHalfHP
     : null
 
-  const handleDialogueNext = useCallback(() => {
-    if (!currentDialogues) return
-    if (dialogueIdx + 1 < currentDialogues.length) {
-      setDialogueIdx(i => i + 1)
-    } else {
-      setDialoguePhase(null)
-      setDialogueIdx(0)
-    }
-  }, [currentDialogues, dialogueIdx])
-
   const handleDialogueSkip = useCallback(() => {
+    if (showEnding) setEndingRead(true)
     setDialoguePhase(null)
     setDialogueIdx(0)
-  }, [])
+  }, [showEnding])
 
-  // 战后对话触发
-  const postDialogueTriggered = useRef(false)
-  useEffect(() => {
-    if (battle.winner && !postDialogueTriggered.current && campaignConfig?.dialogue?.after) {
-      postDialogueTriggered.current = true
-      // 延迟一下让胜利画面先渲染
-      setTimeout(() => {
-        setDialoguePhase('after')
-        setDialogueIdx(0)
-      }, 1500)
+  const handleDialogueNext = useCallback(() => {
+    if (!currentDialogues) return
+    if ((showEnding ? endingIdx : dialogueIdx) + 1 < currentDialogues.length) {
+      if (showEnding) setEndingIdx(i => i + 1)
+      else setDialogueIdx(i => i + 1)
+    } else {
+      handleDialogueSkip()
     }
-  }, [battle.winner, campaignConfig])
+  }, [currentDialogues, dialogueIdx, endingIdx, showEnding, handleDialogueSkip])
 
   // === 重新开始 ===
   const handleRestart = useCallback(() => {
@@ -337,7 +342,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     setAwakenText(null)
     floatIdRef.current = 0
     enemyPlaced.current = false
-    postDialogueTriggered.current = false
+    setEndingRead(false)
+    setEndingIdx(0)
     playerHand.initHand()
     enemyHand.initHand()
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
@@ -468,7 +474,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     }
 
     // Character card: place on field
-    const result = battle.playToField(card, slotIdx)
+    const rallyUid = rallyChoice?.cardUid === card.uid ? rallyChoice.targetUid : undefined
+    const result = battle.playToField(card, slotIdx, 'player', rallyUid)
     if (result.ok) {
       playSound('cardPlay')
       playerHand.playCard(card.uid)
@@ -479,7 +486,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         showSkillFloats(result.skillEvents, 'player')
       }
     }
-  }, [battle, playerHand, selectedHandIdx, showSkillFloats])
+  }, [battle, playerHand, selectedHandIdx, rallyChoice, showSkillFloats])
 
   // === 选择攻击者 ===
   const handleSelectAttacker = useCallback((slotIdx) => {
@@ -499,11 +506,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (!result) return
     if (result.leaderHit) {
       playSound('leaderHit')
-      showDamageFloat('enemy', -1, result.atkDmg)
+      if (result.defActualDmg > 0) showDamageFloat('enemy', -1, result.defActualDmg)
     } else {
       playSound('attack')
-      showDamageFloat('enemy', defSlot, result.atkDmg)
-      if (result.defDmg > 0) showDamageFloat('player', atkSlot, result.defDmg)
+      if (result.defActualDmg > 0) showDamageFloat('enemy', defSlot, result.defActualDmg)
+      if (result.atkActualDmg > 0) showDamageFloat('player', atkSlot, result.atkActualDmg)
       if (result.atkFactionBonus) setTimeout(() => showFloat('enemy', defSlot, t('battle.float.superEffective'), 'text-green-400'), 200)
       if (result.defFactionBonus) setTimeout(() => showFloat('player', atkSlot, t('battle.float.resisted'), 'text-red-400'), 200)
       if (result.defKilled) setTimeout(() => playSound('cardKill'), 200)
@@ -626,6 +633,29 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   //   单机直接读 enemyHand.hand.length（AI 手牌对 host 可见，且不同步 handCount）。
   const enemyHandCount = remoteEnemy ? (battle.battleState?.enemy?.handCount ?? 0) : enemyHand.hand.length
 
+  function toggleSound() {
+    ensureAudio()
+    setSoundMuted(toggleMute())
+  }
+
+  function advancePhase() {
+    if (isMainPhase) {
+      setSelectedHandIdx(null)
+      battle.endMainPhase()
+      playSound('phaseChange')
+    } else if (isBattlePhase) {
+      setSelectedAtkSlot(null)
+      battle.endBattlePhase()
+    }
+  }
+
+  // A column has one width for both sides. Selection never changes its width.
+  const columns = layout?.fieldColumns(battle.playerField, battle.enemyField)
+  const selectedHand = playerHand.hand[selectedHandIdx]
+  const companions = isMainPhase && selectedHand?.skills?.some(s => s.nameEn === 'Pheromone Rally')
+    && battle.playerField.some(c => !c || c.currentHp <= 0) ? rallyCandidates(playerHand.hand, selectedHand) : []
+  const placingUnit = isMainPhase && selectedHand && selectedHand.type !== 'event'
+
   // === 即时提示触发（Sprint 21）===
   const hintTurnRef = useRef(0)
   useEffect(() => {
@@ -668,6 +698,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         : battle.enemyField.map((c, i) => c && c.currentHp > 0 && !c.statuses?.some(s => s.type === 'stealth') ? i : -1).filter(i => i >= 0))
     : []
 
+  const releaseBank = () => {
+    const released = battle.breakPowerBank('player')
+    if (released > 0) {
+      playSound('bankBreak')
+      showFloat('player', -1, `💥+${released}⚡`, 'text-yellow-400')
+    }
+  }
+
   // Power Bank 能量条组件
   const PowerBankBar = ({ powerBank, side, canBreak }) => {
     const { stored, intact } = powerBank
@@ -685,9 +723,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
     return (
       <div className="flex items-center gap-1 sm:gap-2">
-        <span className="text-[9px] sm:text-[11px] text-gray-500 w-10 sm:w-16 shrink-0">
+        {!layout && <span className="text-[9px] sm:text-[11px] text-gray-500 w-10 sm:w-16 shrink-0">
           {side === 'player' ? t('battle.pb.player') : t('battle.pb.enemy')}
-        </span>
+        </span>}
         <div className="flex-1 h-4 sm:h-5 rounded-full overflow-hidden relative" data-pb-bar
           style={{ background: '#222', border: '1px solid #444' }}>
           <div
@@ -714,13 +752,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             animate={stored >= 20 ? { scale: [1, 1.08, 1] } : {}}
             transition={stored >= 20 ? { repeat: Infinity, duration: 1 } : {}}
             whileTap={{ scale: 0.9 }}
-            onClick={() => {
-              const released = battle.breakPowerBank('player')
-              if (released > 0) {
-                playSound('bankBreak')
-                showFloat('player', -1, `💥+${released}⚡`, 'text-yellow-400')
-              }
-            }}
+            onClick={releaseBank}
           >
             {t('battle.pb.break')}
           </motion.button>
@@ -732,6 +764,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 主人面板组件（替代原 HpBar，可点击直攻）
   const LeaderPanel = ({ isEnemy, currentHP, maxHP, isAttackTarget, dimmed, onClick, floats, style: extraStyle }) => {
     const pct = Math.max(0, (currentHP / maxHP) * 100)
+    const shield = isEnemy ? battle.enemyLeaderShield : battle.playerLeaderShield
+    const shieldLabel = shield > 0 && <span data-leader-shield className="leader-shield">{lang === 'en' ? 'Shield' : '护盾'} {shield.toLocaleString()}</span>
     const barColor = isEnemy ? 'bg-red-500' : 'bg-blue-500'
     const avatarBg = isEnemy ? 'bg-red-900/60 border-red-700' : 'bg-blue-900/60 border-blue-700'
     const nameColor = isEnemy ? 'text-red-400' : 'text-blue-400'
@@ -740,13 +774,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
     return (
       <div
-        className={`flex-none relative ${isAttackTarget ? 'cursor-pointer' : ''} ${dimmed ? 'opacity-50' : ''}`}
+        className={`flex-none relative ${isAttackTarget ? 'cursor-pointer' : ''} ${dimmed && !layout ? 'opacity-50' : ''}`}
         style={extraStyle || {}}
         data-hp-bar-area="true"
         data-leader-panel="true"
         {...(isAttackTarget ? { 'data-attack-target': 'true' } : {})}
         onClick={() => isAttackTarget && onClick?.()}
       >
+        {layout ? <layout.Leader isEnemy={isEnemy} hp={currentHP} maxHp={maxHP} shieldLabel={shieldLabel}
+          title={isEnemy && (lang === 'en' ? campaignConfig?.opponentNameEn : campaignConfig?.opponentName)}
+          targetable={isAttackTarget} onAttack={onClick}/> :
         <div className={`flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl border-[1.5px] ${panelBg} ${panelBorder} ${
           isAttackTarget ? 'border-red-500 bg-[#2a1515]' : ''
         }`}>
@@ -758,6 +795,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between mb-0.5">
               <span className={`text-xs sm:text-sm font-medium ${nameColor}`}>{isEnemy ? t('battle.enemy') : t('battle.you')}</span>
+              {shieldLabel}
               <span className="text-xs sm:text-sm text-white font-medium font-mono">
                 {currentHP.toLocaleString()}
                 <span className="text-gray-500 text-[10px] sm:text-xs"> / {maxHP.toLocaleString()}</span>
@@ -780,7 +818,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               transition={{ duration: 1, repeat: Infinity }}
             >TAP</motion.span>
           )}
-        </div>
+        </div>}
+        {layout && <SlotFeedback cues={feedback.visible} side={isEnemy ? 'enemy' : 'player'} slot={-1} lang={lang}/>}
         {/* 浮字伤害 */}
         <AnimatePresence>
           {floats?.map(f => (
@@ -801,11 +840,25 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     )
   }
 
-  return (
-    <div className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true">
+  const playerBank = (
+    <div className="flex-none py-1"><PowerBankBar powerBank={battle.playerPowerBank} side="player" canBreak={isMainPhase} /></div>
+  )
+  const playerLeader = (
+    <LeaderPanel
+      isEnemy={false}
+      currentHP={battle.playerLeaderHp}
+      maxHP={LEADER_HP + Math.max(0, conundrumEffect?.playerLeaderHpBonus || 0)}
+      isAttackTarget={false}
+      dimmed={false}
+      onClick={null}
+      floats={floatingDmgs.filter(f => f.side === 'player' && f.slot === -1)}
+      style={!layout && isBattlePhase && selectedAtkSlot !== null ? { opacity: 0.8 } : {}}
+    />
+  )
 
-      {/* 即时提示 (Sprint 21) */}
-      <BattleHintOverlay hint={activeHint} onDismiss={dismissHint} />
+  return (
+    <div className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true" data-board-layout={layout?.id}
+      style={layout ? { '--field-columns': columns } : undefined}>
 
       {/* Sprint 27 / 28: 揭示手牌浮窗 — 玩家触发需点击确认，AI 触发 3 秒自动消失 */}
       <AnimatePresence>
@@ -827,7 +880,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               <div className="flex gap-2 flex-wrap justify-center mb-3">
                 {revealedCards.cards.map((card, i) => (
                   <div key={i} className="bg-gray-800 rounded-lg px-2.5 py-1.5 border border-gray-600 text-center min-w-[72px]">
-                    <div className="text-lg">{FACTIONS[card.faction]?.icon || '❓'}</div>
+                    <div className="text-lg"><CardPortrait card={card.id ? card : ALL_DEX_CARDS.find(c => c.name === card.name)}>{FACTIONS[card.faction]?.icon || '❓'}</CardPortrait></div>
                     <div className="text-[11px] text-white font-bold truncate max-w-[96px]">
                       {lang === 'en' && card.nameEn ? card.nameEn : (card.name || '?')}
                     </div>
@@ -875,6 +928,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 回合 & 能量 — 顶部信息栏 */}
+      {layout ? <layout.Toolbar turn={battle.turn} phase={battle.phase} streak={battle.quizStreak}
+        enemyHand={enemyHandCount} muted={soundMuted} onSound={toggleSound} onLog={() => setShowBattleLog(true)}
+        onRestart={remoteEnemy ? null : () => setShowRestartConfirm(true)} onExit={() => setShowExitConfirm(true)}/> :
       <div className="flex-none flex items-center justify-between py-1 sm:py-1.5" data-top-bar="true">
         <div className="flex items-center gap-1 sm:gap-2">
           <span className="text-[10px] sm:text-sm text-gray-400">R{battle.turn}</span>
@@ -893,11 +949,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           )}
           <button
             className="text-[10px] sm:text-base px-1.5 sm:px-2 py-0.5 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded inline-flex items-center justify-center min-h-[28px] [@media(min-height:600px)]:min-h-[44px] [@media(min-height:600px)]:min-w-[44px]"
-            onClick={() => {
-              ensureAudio()
-              const m = toggleMute()
-              setSoundMuted(m)
-            }}
+            onClick={toggleSound}
           >
             {soundMuted ? '🔇' : '🔊'}
           </button>
@@ -925,7 +977,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           {isBattlePhase && <span className="text-red-400 font-bold animate-pulse text-[10px] sm:text-sm">{t('battle.battlePhase')}</span>}
           {battle.phase === 'enemyTurn' && <span className="text-orange-400 font-bold animate-pulse text-[10px] sm:text-sm">{t('battle.enemyTurn')}</span>}
         </div>
-      </div>
+      </div>}
 
       {/* PvP：非自己回合的等待横幅（board 仍可见 → guest 能看着对方出牌，不阻断） */}
       <AnimatePresence>
@@ -992,16 +1044,18 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         currentHP={battle.enemyLeaderHp}
         maxHP={(campaignConfig?.leaderHP || LEADER_HP) + Math.max(0, conundrumEffect?.enemyLeaderHpBonus || 0)}
         isAttackTarget={enemyLeaderTargetable}
-        dimmed={isBattlePhase && selectedAtkSlot !== null && hasEnemyGuard}
+        dimmed={isBattlePhase && selectedAtkSlot !== null && !enemyLeaderTargetable}
         onClick={handleAttackLeader}
         floats={floatingDmgs.filter(f => f.side === 'enemy' && f.slot === -1)}
       />
 
       {/* 敌方 Power Bank */}
-      <div className="flex-none py-1"><PowerBankBar powerBank={battle.enemyPowerBank} side="enemy" canBreak={false} /></div>
+      {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={battle.enemyPowerBank} /> : (
+        <div className="flex-none py-1"><PowerBankBar powerBank={battle.enemyPowerBank} side="enemy" canBreak={false} /></div>
+      )}
 
       {/* 敌方战场 */}
-      <div className="flex-1 min-h-0 max-h-[25vh] flex items-end justify-center gap-1 sm:gap-2 px-1 py-2" data-field-area="true">
+      <div className="flex-1 min-h-0 max-h-[25vh] flex items-end justify-center gap-1 sm:gap-2 px-1 py-2" data-field-area="true" data-side="enemy">
         {battle.enemyField.map((card, i) => {
           const isValid = validEnemyTargets.includes(i)
           const isTargeting = isBattlePhase && selectedAtkSlot !== null
@@ -1014,31 +1068,33 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 ? 'border-red-400 cursor-pointer hover:border-red-300'
                 : card && card.currentHp > 0 ? 'border-gray-600' : 'border-gray-700'
               } ${isDimmedTarget ? 'opacity-50' : ''}`}
+            data-guard-target={layout && isTargeting && isValid && cardHasGuard(card) || undefined}
             {...(isTargeting && isValid && card && card.currentHp > 0 ? { 'data-attack-target': 'true' } : {})}
-            onClick={() => isTargeting && isValid && card && card.currentHp > 0 && handleSelectTarget(i)}
+            onClick={() => {
+              if (!card || card.currentHp <= 0) return
+              if (isTargeting && isValid) handleSelectTarget(i)
+              else if (layout && !isTargeting) setDetailCard(card)
+            }}
           >
+            {layout && card?.currentHp > 0 && (!isTargeting || isValid) &&
+              <button type="button" data-face-action aria-label={`${isTargeting ? t('battle.selectTarget') : t('common.details')} · ${cardName(card)} · ${i + 1}`}/>}
             {card && card.currentHp > 0 ? (
               <>
-                <BattleCard card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={false} isActive={false} />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
-                  className="absolute top-0.5 right-0.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  aria-label={t('common.details')}
-                >
-                  ⓘ
-                </button>
+                <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={false} isActive={false} />
+                <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
-              <span className="text-gray-700 text-[9px] sm:text-xs">{t('battle.empty')}</span>
+              <span className="text-gray-700 text-[9px] sm:text-xs">{layout ? i + 1 : t('battle.empty')}</span>
             )}
+            {layout && <SlotFeedback cues={feedback.visible} side="enemy" slot={i} lang={lang}/>}
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'enemy' && f.slot === i).map(f => (
                 <motion.div
-                  key={f.id}
+                  key={f.id} data-slot-float
                   className={`absolute top-0 left-1/2 -translate-x-1/2 text-lg sm:text-2xl font-black pointer-events-none z-50 ${f.color || 'text-red-400'}`}
                   style={{ textShadow: '0 0 8px rgba(0,0,0,0.8)' }}
                   initial={{ opacity: 1, y: 0, scale: 1.2 }}
-                  animate={{ opacity: 0, y: -30, scale: 0.8 }}
+                  animate={{ opacity: 0, y: layout ? -10 : -30, scale: 0.8 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1 }}
                 >
@@ -1053,8 +1109,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       {/* VS 分隔 */}
       <div className="flex-none text-center text-sm sm:text-2xl font-black text-red-500 py-1.5" data-vs-divider="true">⚔️</div>
 
+      {layout && playerLeader}
+      {layout && <layout.Resources side="player" energy={battle.playerEnergy} bank={battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
       {/* 玩家战场 */}
-      <div className="flex-1 min-h-0 max-h-[25vh] flex items-start justify-center gap-1 sm:gap-2 px-1 py-2" data-field-area="true">
+      <div className="flex-1 min-h-0 max-h-[25vh] flex items-start justify-center gap-1 sm:gap-2 px-1 py-2" data-field-area="true" data-side="player">
         {battle.playerField.map((card, i) => {
           const isAttacker = selectedAtkSlot === i
           const isTargeting = isBattlePhase && selectedAtkSlot !== null
@@ -1073,7 +1131,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 : isBattlePhase && canAtk ? 'border-blue-400 cursor-pointer hover:border-blue-300'
                 : 'border-gray-600'
               } ${playerDimmed ? 'opacity-60' : ''} ${hasSummonFatigue ? 'opacity-50' : ''}`}
-            style={isAttacker ? {
+            data-placeable={layout && placingUnit ? true : undefined}
+            data-attacker={isAttacker || undefined}
+            data-ready={isWaitingForAttacker && canAtk || undefined}
+            style={layout ? undefined : isAttacker ? {
               transform: 'translateY(-10px)',
               boxShadow: '0 0 0 3px #f1c40f, 0 0 15px rgba(241, 196, 15, 0.5)',
               borderRadius: '12px',
@@ -1084,39 +1145,38 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             onClick={() => {
               if (isMainPhase && selectedHandIdx !== null) {
                 handlePlayCard(i)
-              } else if (isBattlePhase) {
+              } else if (isBattlePhase && (!layout || canAtk)) {
                 handleSelectAttacker(i)
+              } else if (layout && card?.currentHp > 0) {
+                setDetailCard(card)
               }
             }}
           >
+            {layout && (placingUnit || card?.currentHp > 0) &&
+              <button type="button" data-face-action aria-label={`${card?.currentHp > 0 ? cardName(card) : t('battle.empty')} · ${i + 1}`}/>}
             {/* ATK 标签（选中攻击者时） */}
             {isAttacker && (
-              <span className="absolute -top-2 -right-1 z-10 text-[9px] sm:text-[10px] font-bold bg-yellow-500 text-gray-900 px-1.5 py-0.5 rounded-full leading-none">
-                ATK
+              <span data-attack-marker className="absolute -top-2 -right-1 z-10 text-[9px] sm:text-[10px] font-bold bg-yellow-500 text-gray-900 px-1.5 py-0.5 rounded-full leading-none">
+                {layout && lang !== 'en' ? '攻击者' : 'ATK'}
               </span>
             )}
             {card && card.currentHp > 0 ? (
               <>
-                <BattleCard card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={true} isActive={isAttacker} />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
-                  className="absolute top-0.5 right-0.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  aria-label={t('common.details')}
-                >
-                  ⓘ
-                </button>
+                <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={true} isActive={isAttacker} />
+                <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
-              <span className="text-gray-700 text-[9px] sm:text-xs">{i + 1}</span>
+              <span className="text-gray-700 text-[9px] sm:text-xs">{layout && placingUnit ? `＋ ${i + 1}` : i + 1}</span>
             )}
+            {layout && <SlotFeedback cues={feedback.visible} side="player" slot={i} lang={lang}/>}
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'player' && f.slot === i).map(f => (
                 <motion.div
-                  key={f.id}
+                  key={f.id} data-slot-float
                   className={`absolute top-0 left-1/2 -translate-x-1/2 text-lg sm:text-2xl font-black pointer-events-none z-50 ${f.color || 'text-red-400'}`}
                   style={{ textShadow: '0 0 8px rgba(0,0,0,0.8)' }}
                   initial={{ opacity: 1, y: 0, scale: 1.2 }}
-                  animate={{ opacity: 0, y: -30, scale: 0.8 }}
+                  animate={{ opacity: 0, y: layout ? -10 : -30, scale: 0.8 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1 }}
                 >
@@ -1129,7 +1189,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {/* 玩家 Power Bank */}
-      <div className="flex-none py-1"><PowerBankBar powerBank={battle.playerPowerBank} side="player" canBreak={isMainPhase} /></div>
+      {!layout && playerBank}
 
       {/* 弃牌堆阵营标记 */}
       {(() => {
@@ -1148,16 +1208,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       })()}
 
       {/* 玩家主人面板 */}
-      <LeaderPanel
-        isEnemy={false}
-        currentHP={battle.playerLeaderHp}
-        maxHP={LEADER_HP + Math.max(0, conundrumEffect?.playerLeaderHpBonus || 0)}
-        isAttackTarget={false}
-        dimmed={false}
-        onClick={null}
-        floats={floatingDmgs.filter(f => f.side === 'player' && f.slot === -1)}
-        style={isBattlePhase && selectedAtkSlot !== null ? { opacity: 0.8 } : {}}
-      />
+      {!layout && playerLeader}
 
       {/* SP 卡区域 */}
       {(battle.playerSpDeck.length > 0 || battle.enemySpDeck.length > 0) && (
@@ -1181,16 +1232,21 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               {t('battle.useEvent')}
             </motion.button>
           )}
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          {companions.length > 0 && <label className="flex items-center gap-1 text-xs">
+            {t('battle.rally')}
+            <select className="max-w-36 min-h-8 rounded border px-1 bg-inherit" aria-label={t('battle.rally')}
+              value={rallyChoice?.cardUid === selectedHand.uid ? rallyChoice.targetUid ?? '' : companions[0].uid}
+              onChange={e => setRallyChoice({ cardUid: selectedHand.uid, targetUid: e.target.value || null })}>
+              {companions.map(c => <option key={c.uid} value={c.uid}>{cardName(c)}</option>)}
+              <option value="">{t('battle.rallySkip')}</option>
+            </select>
+          </label>}
+          {!layout && <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {isMainPhase && (
               <motion.button
                 className="px-2 sm:px-4 py-0.5 sm:py-1 bg-orange-600 hover:bg-orange-500 text-white rounded-lg font-bold text-[10px] sm:text-xs min-h-[28px] [@media(min-height:600px)]:min-h-[44px]"
                 whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  setSelectedHandIdx(null)
-                  battle.endMainPhase()
-                  playSound('phaseChange')
-                }}
+                onClick={advancePhase}
               >
                 {t('battle.endPlay')}
               </motion.button>
@@ -1199,10 +1255,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               <motion.button
                 className="px-2 sm:px-4 py-0.5 sm:py-1 bg-gray-600 hover:bg-gray-500 text-white rounded-lg font-bold text-[10px] sm:text-xs min-h-[28px] [@media(min-height:600px)]:min-h-[44px]"
                 whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  setSelectedAtkSlot(null)
-                  battle.endBattlePhase()
-                }}
+                onClick={advancePhase}
               >
                 {t('battle.endTurn')}
               </motion.button>
@@ -1210,7 +1263,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             {isBattlePhase && selectedAtkSlot !== null && (
               <span className="text-[10px] text-yellow-300">{t('battle.selectTarget')}</span>
             )}
-          </div>
+          </div>}
         </div>
         <AnimatePresence>
           {lockToast && (
@@ -1259,21 +1312,18 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   setSelectedHandIdx(selectedHandIdx === i ? null : i)
                 }}
               >
-                <BattleCard card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
-                <button
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
-                  className="absolute -top-1 -right-1 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  aria-label={t('common.details')}
-                >
-                  ⓘ
-                </button>
+                {layout && <button type="button" data-face-action
+                  aria-label={`${t('battle.hand')} · ${cardName(card)} · ${card.cost}`}
+                  aria-description={isMainPhase && !canAfford ? t('battle.lockNeedEnergy', { cost: card.cost, current: battle.playerEnergy }) : undefined} aria-pressed={selectedHandIdx === i}/>}
+                <BattleCard battleFace={layout && 'hand'} energyGap={isMainPhase ? Math.max(0, card.cost - battle.playerEnergy) : 0} card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
+                <BattleCardInfo card={card} onInspect={setDetailCard} hand />
                 {card.factionRequirement && !canPlayWithMarkers(card, battle.playerDiscard) && (() => {
                   const f = FACTIONS[card.factionRequirement.faction]
                   const have = getFactionMarkers(battle.playerDiscard)[card.factionRequirement.faction] || 0
                   const need = card.factionRequirement.count
                   return (
                     <div
-                      className="absolute top-0.5 right-0.5 text-[9px] bg-black/70 text-yellow-300 px-1 py-0.5 rounded font-bold whitespace-nowrap z-10"
+                      data-faction-lock className="absolute top-0.5 right-0.5 text-[9px] bg-black/70 text-yellow-300 px-1 py-0.5 rounded font-bold whitespace-nowrap z-10"
                       title={t('battle.factionReqTip', { need, name: f?.name, have })}
                     >
                       🔒{f?.icon}{have}/{need}
@@ -1289,6 +1339,12 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         </div>
       </div>
 
+      {layout && <layout.Actions phase={battle.phase} selectedHand={selectedHand}
+        selectedAttacker={selectedAttacker}
+        guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
+          validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
+        canPlay={playerHand.hand.some(c => c.cost <= battle.playerEnergy && (c.type === 'event' || canPlayWithMarkers(c, battle.playerDiscard)))}
+        canAttack={isBattlePhase && battle.playerField.some((c, i) => c && battle.canAttack(i))} onNext={advancePhase}/>}
       {/* 底部战斗日志 */}
       {/* 战斗日志（紧凑：只在桌面显示，最多2行） */}
       <div className="flex-none hidden sm:block py-0.5" data-control-bar="true">
@@ -1311,6 +1367,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         document.body
       )}
 
+      <BattleHintOverlay hint={activeHint} onDismiss={dismissHint} />
+
       {/* SP 召唤选择弹窗 —— **只为玩家自己弹**。
           ⚠️ `pendingSpSummon` 的形状本来就是 `{ side, candidates }`（useBattle 的注释写着），
              但这里此前**没读 side**。今天无害（引擎的两个写入点都硬编码 side:'player'），
@@ -1324,7 +1382,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           animate={{ opacity: 1 }}
         >
           <motion.div
-            className="bg-gray-900 rounded-2xl p-3 sm:p-6 mx-2 sm:mx-4 max-w-lg w-[95%] sm:w-full border border-yellow-500/50"
+            className="sp-choice-panel bg-gray-900 rounded-2xl p-3 sm:p-6 mx-2 sm:mx-4 max-w-lg w-[95%] sm:w-full border border-yellow-500/50"
             initial={{ scale: 0.8, y: 40 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', damping: 15 }}
@@ -1335,8 +1393,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             </p>
             <div className="flex gap-3 justify-center flex-wrap mb-4">
               {battle.pendingSpSummon.candidates.map((sp) => (
-                <motion.div
-                  key={sp.uid}
+                <motion.button type="button" aria-label={cardName(sp)}
+                  key={sp.uid || sp.id}
                   className="cursor-pointer"
                   whileHover={{ scale: 1.08 }}
                   whileTap={{ scale: 0.95 }}
@@ -1345,8 +1403,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     playSound('spSummon')
                   }}
                 >
-                  <BattleCard card={sp} hp={sp.hp} maxHp={sp.hp} isPlayer={true} isActive={false} />
-                </motion.div>
+                  <BattleCard catalogFace="shelf" card={sp} hp={sp.hp} maxHp={sp.hp} isPlayer={true} isActive={false} />
+                </motion.button>
               ))}
             </div>
             <div className="text-center">
@@ -1405,14 +1463,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 换卡界面 */}
-      {isMulliganPhase && createPortal(
+      {isMulliganPhase && !conundrumPending && !currentDialogues?.length && createPortal(
         <motion.div
           className="fixed inset-0 z-[150] flex items-center justify-center bg-black/85"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
           <motion.div
-            className="bg-gray-900 rounded-2xl p-6 mx-4 max-w-lg w-full border border-gray-700"
+            className="opening-modal bg-gray-900 rounded-2xl p-6 mx-4 max-w-lg w-full border border-gray-700"
             initial={{ scale: 0.8, y: 40 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', damping: 15 }}
@@ -1427,8 +1485,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               {playerHand.hand.map((card) => {
                 const isSelected = mulliganSelected.has(card.uid)
                 return (
-                  <motion.div
+                  <motion.button
                     key={card.uid}
+                    type="button" aria-label={cardName(card)} aria-pressed={isSelected}
                     data-cq-card="true"
                     /* ☠️ 这里原本**没有任何尺寸约束** —— 卡有多大全看内容，于是事件卡被长文案
                        撑成 251×105（比例 2.39 的横条），而生物卡是 81×96。每局开场第一屏就不统一。
@@ -1442,18 +1501,18 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     whileTap={{ scale: 0.9 }}
                     onClick={() => toggleMulliganCard(card.uid)}
                   >
-                    <BattleCard card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
+                    <BattleCard catalogFace="mini" card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
                     {isSelected && (
                       <div className="absolute inset-0 flex items-center justify-center bg-red-900/40 rounded-xl">
                         <span className="text-2xl">❌</span>
                       </div>
                     )}
                     {card.cost > 2 && !isSelected && (
-                      <div className="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                      <div className="mulligan-expensive absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
                         {t('mulligan.expensive')}
                       </div>
                     )}
-                  </motion.div>
+                  </motion.button>
                 )
               })}
             </div>
@@ -1498,9 +1557,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 胜负结果 */}
-      {battle.winner && (() => {
+      {battle.winner && !showEnding && (() => {
         const stats = battle.latest.battleStats
         const won = battle.winner === 'player'
+        const dailyBattle = campaignConfig?.stageId?.startsWith('daily_')
         const reward = { coins: won ? 100 + stats.quizCorrect * 10 : 40 + stats.quizCorrect * 5 }
         return createPortal(
           <motion.div
@@ -1509,7 +1569,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             animate={{ opacity: 1 }}
           >
             <motion.div
-              className="text-center max-w-sm mx-4"
+              className="battle-result text-center max-w-sm mx-4"
               initial={{ scale: 0, rotate: -10 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', damping: 10 }}
@@ -1551,8 +1611,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 </div>
               </div>
 
-              {/* Reward */}
-              <motion.div
+              {/* Free battles pay the general coin reward. Campaign and daily rewards have their own settlement. */}
+              {!remoteEnemy && !testArenaConfig && !campaignConfig && <motion.div
                 className="bg-yellow-900/30 border border-yellow-500/30 rounded-xl px-4 py-2 mb-3"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1562,20 +1622,17 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 {stats.quizCorrect > 0 && (
                   <span className="text-gray-500 text-xs ml-2">{t('battle.reward.quizBonus', { n: stats.quizCorrect * (won ? 10 : 5) })}</span>
                 )}
-              </motion.div>
+              </motion.div>}
 
               {/* 章节奖励（Boss战首通） */}
-              {won && campaignConfig?.stageType === 'boss' && (() => {
+              {won && campaignConfig?.firstChapterClear && (() => {
                 const chapterRewards = {
                   'stage_2_8': t('battle.chapterReward.2-4'),
                   'stage_3_8': t('battle.chapterReward.3-4'),
                   'stage_4_8': t('battle.chapterReward.4-4'),
                 }
-                // 从 campaignConfig 中提取 stageId（通过 stageName 匹配 Boss 名）
-                const stageId = Object.keys(chapterRewards).find(
-                  id => campaignConfig?.stageName === { 'stage_2_8': '新冠病毒', 'stage_3_8': '蓝鲸巨灵', 'stage_4_8': '超级细菌' }[id]
-                )
-                if (!stageId) return null
+                const stageId = campaignConfig.stageId
+                if (!chapterRewards[stageId]) return null
                 return (
                   <motion.div
                     className="bg-purple-900/30 border border-purple-500/30 rounded-xl px-4 py-2 mb-5"
@@ -1590,14 +1647,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
               {/* Buttons */}
               <div className="flex gap-3 justify-center">
-                <motion.button
+                {!remoteEnemy && <motion.button
                   className="px-5 py-2.5 bg-green-600 hover:bg-green-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={handleRestart}
                 >
                   {t('battle.rematch')}
-                </motion.button>
+                </motion.button>}
                 <motion.button
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
@@ -1610,7 +1667,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     leaderHPPercent: Math.round((battle.playerLeaderHp / LEADER_HP) * 100),
                   })}
                 >
-                  {campaignConfig ? t('battle.backCampaign') : t('battle.backMenu')}
+                  {t(remoteEnemy ? 'battle.backRoom' : dailyBattle ? 'battle.backDaily' :
+                    campaignConfig ? 'battle.backCampaign' : 'battle.backMenu')}
                 </motion.button>
               </div>
             </motion.div>
@@ -1621,10 +1679,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 闯关对话框 */}
       <AnimatePresence>
-        {dialoguePhase && currentDialogues && (
+        {!conundrumPending && currentDialogues?.length > 0 && (
           <DialogueBox
             dialogues={currentDialogues}
-            currentIdx={dialogueIdx}
+            currentIdx={showEnding ? endingIdx : dialogueIdx}
             onNext={handleDialogueNext}
             onSkip={handleDialogueSkip}
           />

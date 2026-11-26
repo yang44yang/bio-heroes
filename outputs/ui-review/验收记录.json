@@ -1,0 +1,2127 @@
+{
+  "code": "f2b3d68",
+  "date": "2026-11-26",
+  "browser": "Chrome, isolated profiles; tablet dimensions emulated",
+  "tests": {
+    "nodeSuites": "80/80",
+    "lint": "passed",
+    "viteProductionBuild": "passed",
+    "portableFileStorageIsolation": "passed",
+    "pvpLocalRelay": "Two real clients completed the match, saw their respective win and loss, and returned to the room."
+  },
+  "viewports": {
+    "phone": [
+      390,
+      844
+    ],
+    "tablet-tall": [
+      768,
+      1024
+    ],
+    "tablet-wide": [
+      1024,
+      768
+    ],
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "screenSamples": {
+    "phone-home": {
+      "route": "title",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-collection": {
+      "route": "collection",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-detail": {
+      "route": "collection",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-arena": {
+      "route": "testArena",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-battle": {
+      "route": "battle",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-target": {
+      "route": "battle",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-quiz": {
+      "route": "battle",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "phone-campaign": {
+      "route": "campaign",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-stage": {
+      "route": "campaign",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-daily": {
+      "route": "daily",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-deck": {
+      "route": "deckBuilder",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-editor": {
+      "route": "deckBuilder",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-tutorial": {
+      "route": "tutorial",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-lesson": {
+      "route": "tutorial",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-pvp": {
+      "route": "pvp",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-gacha": {
+      "route": "gacha",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-showcase": {
+      "route": "gacha",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-pull": {
+      "route": "gacha",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "tablet-tall-home": {
+      "route": "title",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-collection": {
+      "route": "collection",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-detail": {
+      "route": "collection",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-arena": {
+      "route": "testArena",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-battle": {
+      "route": "battle",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-target": {
+      "route": "battle",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-quiz": {
+      "route": "battle",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "tablet-wide-home": {
+      "route": "title",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-collection": {
+      "route": "collection",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-detail": {
+      "route": "collection",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-arena": {
+      "route": "testArena",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-battle": {
+      "route": "battle",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-target": {
+      "route": "battle",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-quiz": {
+      "route": "battle",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "desktop-home": {
+      "route": "title",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-collection": {
+      "route": "collection",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-detail": {
+      "route": "collection",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-arena": {
+      "route": "testArena",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-battle": {
+      "route": "battle",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-target": {
+      "route": "battle",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-quiz": {
+      "route": "battle",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "desktop-campaign": {
+      "route": "campaign",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-stage": {
+      "route": "campaign",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-daily": {
+      "route": "daily",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-deck": {
+      "route": "deckBuilder",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-editor": {
+      "route": "deckBuilder",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-tutorial": {
+      "route": "tutorial",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-lesson": {
+      "route": "tutorial",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-pvp": {
+      "route": "pvp",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-gacha": {
+      "route": "gacha",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-showcase": {
+      "route": "gacha",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-pull": {
+      "route": "gacha",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    }
+  },
+  "liveScenarios": {
+    "cases": [
+      [
+        "spread-hit",
+        [
+          [
+            "spread",
+            "enemy",
+            1
+          ],
+          [
+            "strike",
+            "enemy",
+            2
+          ],
+          [
+            "spread",
+            "enemy",
+            3
+          ],
+          [
+            "strike",
+            "player",
+            1
+          ]
+        ]
+      ],
+      [
+        "spread-miss",
+        [
+          [
+            "strike",
+            "enemy",
+            2
+          ],
+          [
+            "strike",
+            "player",
+            1
+          ]
+        ]
+      ],
+      [
+        "fission-hit",
+        [
+          [
+            "fission",
+            "player",
+            0
+          ]
+        ]
+      ],
+      [
+        "fission-full",
+        []
+      ],
+      [
+        "fission-miss",
+        []
+      ],
+      [
+        "acid-miss",
+        [
+          [
+            "strike",
+            "enemy",
+            2
+          ],
+          [
+            "strike",
+            "player",
+            1
+          ]
+        ]
+      ],
+      [
+        "win",
+        []
+      ],
+      [
+        "campaign",
+        "battle"
+      ],
+      [
+        "daily",
+        "battle"
+      ]
+    ],
+    "errors": []
+  },
+  "componentSamples": {
+    "panels": [
+      "achievement",
+      "unlock",
+      "milestone",
+      "choice",
+      "quiz",
+      "dialogue",
+      "log",
+      "hint",
+      "summon",
+      "environment",
+      "loss"
+    ],
+    "errors": []
+  },
+  "pending": [
+    "physical iPad Safari and home-screen PWA"
+  ],
+  "earlierScreenReviewCode": "7d31cb1",
+  "cardPresentationReview": {
+    "method": "Isolated Chrome profiles. File URL for the portable game. Each draw forced only its rarity and pool index for the QA click. All collectible details opened from the game grid in an owned test profile. Ten pulls also checked on the local production preview.",
+    "catalog": {
+      "single": "flip / first acquisition / result / detail use the same norovirus illustration",
+      "sp": "diamond SP draw and first acquisition",
+      "collection": 157,
+      "details": 157,
+      "deckVerified": 140,
+      "field": "norovirus in test arena and active field"
+    },
+    "otherEntryPoints": {
+      "served": "http://127.0.0.1:4187/",
+      "spDeck": 17,
+      "multiResults": 10,
+      "fullIndex": 157,
+      "issues": []
+    },
+    "drawEligibleCount": 154,
+    "missing": [],
+    "cards": [
+      {
+        "id": "ant_soldier",
+        "name": "蚂蚁·微型战士",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "mimosa_timid",
+        "name": "含羞草·胆小勇士",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "bee_worker",
+        "name": "蜜蜂·勤劳酿造师",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "jellyfish_stealth",
+        "name": "水母·透明刺客",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sunflower_charger",
+        "name": "向日葵·阳光充能站",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "electric_eel_battery",
+        "name": "电鳗·活体电池",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cheetah_sprinter",
+        "name": "猎豹·闪电猎手",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "venus_flytrap",
+        "name": "捕蝇草·猎杀陷阱",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "orca_alpha",
+        "name": "虎鲸·深海霸主",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "blue_whale_titan",
+        "name": "蓝鲸·深海巨灵",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "platelet_guardian",
+        "name": "血小板·伤口小卫士",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "red_blood_cell",
+        "name": "红细胞·氧气快递员",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "stomach_acid",
+        "name": "胃·消化熔炉",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "white_blood_cell",
+        "name": "白细胞·免疫尖兵",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "skin_barrier",
+        "name": "皮肤·第一道防线",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "neuron_messenger",
+        "name": "神经元·闪电信使",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "antibody_missile",
+        "name": "抗体·精确制导弹",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "lung_engine",
+        "name": "肺·呼吸引擎",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "skeleton_frame",
+        "name": "骨骼·钢铁支架",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "heart_engine",
+        "name": "心脏·永动引擎",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "flu_virus",
+        "name": "流感病毒·变异入侵者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cavity_bacteria",
+        "name": "蛀牙菌·甜蜜破坏王",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "rabies_virus",
+        "name": "狂犬病毒·神经入侵者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ecoli_thug",
+        "name": "大肠杆菌·肠道暴徒",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "tapeworm_lurker",
+        "name": "绦虫·寄生潜伏者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "bacteriophage_killer",
+        "name": "噬菌体·细菌杀手",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "plasmodium_parasite",
+        "name": "疟原虫·热血寄生王",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "botulinum_chef",
+        "name": "肉毒杆菌·致命厨师",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "hiv_hunter",
+        "name": "艾滋病毒·免疫猎手",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "covid_invader",
+        "name": "新冠病毒·全球入侵者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "bandaid_helper",
+        "name": "创可贴·急救小帮手",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "thermometer_alarm",
+        "name": "体温计·发烧警报器",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "stethoscope_listener",
+        "name": "听诊器·心声聆听者",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "xray_vision",
+        "name": "X光·骨骼透视眼",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "microscope_eye",
+        "name": "显微镜·微观之眼",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "anesthesia_fog",
+        "name": "麻醉剂·沉睡之雾",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "penicillin_pioneer",
+        "name": "青霉素·抗菌先驱",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "vaccine_trainer",
+        "name": "疫苗·免疫训练营",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "scalpel_blade",
+        "name": "手术刀·精准之刃",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "antibiotic_ultimate",
+        "name": "抗生素注射器·终极武器",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "moss_pioneer",
+        "name": "苔藓·绿色先锋",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "amoeba_shapeshifter",
+        "name": "变形虫·千面伪装者",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "spider_trapper",
+        "name": "蜘蛛·织网猎手",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "firefly_signal",
+        "name": "萤火虫·暗夜信号",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sea_turtle_navigator",
+        "name": "海龟·古老航海家",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cactus_guard",
+        "name": "仙人掌·沙漠守卫",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "rafflesia_stink",
+        "name": "大花草·恶臭之花",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "chameleon_stealth",
+        "name": "变色龙·隐匿大师",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "shark_hunter",
+        "name": "鲨鱼·深海追踪者",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "octopus_genius",
+        "name": "章鱼·九脑智者",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "owl_night_hunter",
+        "name": "猫头鹰·暗夜猎手",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "mantis_shrimp_punch",
+        "name": "螳螂虾·超音速拳",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "elephant_elder",
+        "name": "大象·记忆长者",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ant_queen_colony",
+        "name": "蚁后·殖民女王",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "paramecium_swarm",
+        "name": "草履虫·微观军团",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "whale_shark_wall",
+        "name": "鲸鲨·深海巨墙",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "tear_drop_lysozyme",
+        "name": "泪滴·溶菌先锋",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "eyelash_interceptor",
+        "name": "睫毛·灰尘拦截者",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sweat_gland_cooler",
+        "name": "汗腺·温度管家",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "small_intestine_absorber",
+        "name": "小肠·营养吸收站",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "lymph_node_filter",
+        "name": "淋巴结·过滤站",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "kidney_filter",
+        "name": "肾脏·毒素过滤器",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "bone_marrow_forge",
+        "name": "骨髓·造血工坊",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "stem_cell_morph",
+        "name": "干细胞·万能变身者",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "liver_detox",
+        "name": "肝脏·解毒工厂",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "dendrite_scout",
+        "name": "树突细胞·免疫情报员",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "spleen_recycler",
+        "name": "脾脏·血液回收站",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "macrophage_tank",
+        "name": "巨噬细胞·吞噬战车",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "dna_repair_crew",
+        "name": "DNA修复·基因维修队",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "antibody_precision_ssr",
+        "name": "抗体·精确制导弹·觉醒",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "thymus_academy",
+        "name": "胸腺·免疫学院",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "mitochondria_powerhouse",
+        "name": "线粒体·能量发电站",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "common_cold_virus",
+        "name": "普通感冒·低调入侵者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "hookworm_sucker",
+        "name": "钩虫·血液吸取者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "norovirus_storm",
+        "name": "诺如病毒·胃肠风暴",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ringworm_itch",
+        "name": "癣菌·皮肤骚扰者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "salmonella_poison",
+        "name": "沙门氏菌·食物破坏者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "roundworm_thief",
+        "name": "蛔虫·肠道偷食者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cordyceps_zombie",
+        "name": "冬虫夏草·僵尸操控者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "prion_folder",
+        "name": "朊病毒·疯狂折叠者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cholera_wave",
+        "name": "霍乱弧菌·水源污染者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "dengue_mosquito",
+        "name": "登革热·蚊媒杀手",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "anthrax_spore",
+        "name": "炭疽孢子·沉睡死神",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ebola_terror",
+        "name": "埃博拉·出血恐怖",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "toxoplasma_controller",
+        "name": "弓形虫·心智操控者",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "mrsa_superbug",
+        "name": "MRSA·金色无敌菌",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "smallpox_ghost",
+        "name": "天花幽灵·远古瘟神",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "pandemic_ultimate",
+        "name": "大流行病毒·终极瘟疫",
+        "faction": "pathogen",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "hand_sanitizer",
+        "name": "洗手液·速效清洁者",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "surgical_mask",
+        "name": "口罩·空气过滤盾",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "bandage_wrap",
+        "name": "纱布·止血缠绕者",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "aspirin_pill",
+        "name": "阿司匹林·万能小药片",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "blood_test_kit",
+        "name": "血液检测盒·快速诊断",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "probiotics_ally",
+        "name": "益生菌·肠道好帮手",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "pcr_machine",
+        "name": "PCR检测仪·基因放大器",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "robotic_surgery",
+        "name": "机器人手术刀·精准切割",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "defibrillator_restart",
+        "name": "除颤器·心跳重启者",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ct_scanner_reveal",
+        "name": "CT扫描仪·透视全身",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "gene_therapy_fix",
+        "name": "基因治疗·修复密码",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "dialysis_machine",
+        "name": "透析机·血液净化器",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "mrna_vaccine",
+        "name": "mRNA疫苗·适应性免疫",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "nanobot_warrior",
+        "name": "纳米机器人·微型战士",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "crispr_editor",
+        "name": "CRISPR·基因剪刀手",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ai_doctor",
+        "name": "AI医生·智慧诊疗",
+        "faction": "tech",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "tube_worm_vent",
+        "name": "深海管虫·热泉炼金师",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cyanobacteria_oxygen",
+        "name": "蓝细菌·地球第一口氧气",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "chloroplast_solar_forge",
+        "name": "叶绿体·阳光熔炉",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "euglena",
+        "name": "眼虫·两边都占的小机灵",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "anglerfish",
+        "name": "安康鱼·深海钓灯",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sperm_whale",
+        "name": "抹香鲸·深渊潜猎者",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "clownfish_anemone",
+        "name": "小丑鱼·海葵之家",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sea_star",
+        "name": "海星·断肢重生者",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "emperor_penguin",
+        "name": "帝企鹅·极地守护",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "slime_mold",
+        "name": "黏菌·没有脑子的解题高手",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "diatom",
+        "name": "硅藻·玻璃造氧师",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "tardigrade",
+        "name": "水熊虫·隐生不死",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "hermit_crab",
+        "name": "寄居蟹·借壳安家",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "cleaner_shrimp",
+        "name": "清洁虾·海底诊所",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "giant_squid",
+        "name": "大王乌贼·深渊巨怪",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "humpback_whale",
+        "name": "座头鲸·泡泡网猎手",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "blue_ringed_octopus",
+        "name": "蓝环章鱼·剧毒警戒",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "archaea",
+        "name": "古菌·极端分子",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "ribosome",
+        "name": "核糖体·蛋白质打印机",
+        "faction": "body",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "yeast",
+        "name": "酵母·发酵小帮手",
+        "faction": "nature",
+        "type": "character",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_photosynthesis",
+        "name": "光合作用",
+        "faction": "nature",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_food_chain_burst",
+        "name": "食物链爆发",
+        "faction": "nature",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_ecosystem_recovery",
+        "name": "生态恢复",
+        "faction": "nature",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_cambrian_explosion",
+        "name": "物种大爆发",
+        "faction": "nature",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_immune_response",
+        "name": "免疫应答",
+        "faction": "body",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_antigen_presentation",
+        "name": "抗原呈递",
+        "faction": "body",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_fever_response",
+        "name": "发烧反应",
+        "faction": "body",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_stem_cell_diff",
+        "name": "干细胞分化",
+        "faction": "body",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_infection_outbreak",
+        "name": "感染爆发",
+        "faction": "pathogen",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_gene_mutation",
+        "name": "基因突变",
+        "faction": "pathogen",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_drug_resistance",
+        "name": "抗药性进化",
+        "faction": "pathogen",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_global_pandemic",
+        "name": "全球大流行",
+        "faction": "pathogen",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_lab_observation",
+        "name": "实验观察",
+        "faction": "tech",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_clinical_trial",
+        "name": "临床试验",
+        "faction": "tech",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_emergency_surgery",
+        "name": "紧急手术",
+        "faction": "tech",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "event_tech_revolution",
+        "name": "科技革命",
+        "faction": "tech",
+        "type": "event",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_trex",
+        "name": "SP·霸王龙·远古霸主",
+        "faction": "nature",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_world_tree",
+        "name": "SP·世界树·生命之源",
+        "faction": "nature",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_car_t_cell",
+        "name": "SP·CAR-T细胞·基因战士",
+        "faction": "body",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_brain_awakening",
+        "name": "SP·大脑·意识觉醒",
+        "faction": "body",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_super_bacteria",
+        "name": "SP·超级细菌·耐药终结者",
+        "faction": "pathogen",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_ancient_virus",
+        "name": "SP·远古病毒·冰封复苏",
+        "faction": "pathogen",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_nanobot",
+        "name": "SP·纳米机器人·微观军团",
+        "faction": "tech",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_crispr",
+        "name": "SP·基因编辑器·CRISPR之力",
+        "faction": "tech",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_world_tree_ancient",
+        "name": "SP·远古世界树·万灵庇护",
+        "faction": "nature",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_kraken",
+        "name": "SP·大王乌贼·深渊之王",
+        "faction": "nature",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_immune_overdrive",
+        "name": "SP·免疫风暴·全系统协同",
+        "faction": "body",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_bone_titan",
+        "name": "SP·骨骼巨人·钢铁之躯",
+        "faction": "body",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_zombie_plague",
+        "name": "SP·僵尸瘟疫·末日病原",
+        "faction": "pathogen",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_biofilm_fortress",
+        "name": "SP·生物膜·细菌堡垒",
+        "faction": "pathogen",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "flip, first acquisition, result"
+      },
+      {
+        "id": "sp_quantum_healer",
+        "name": "SP·量子医疗·未来之光",
+        "faction": "tech",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "campaign reward only"
+      },
+      {
+        "id": "sp_vaccine_shield",
+        "name": "SP·全民免疫·疫苗之盾",
+        "faction": "tech",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "campaign reward only"
+      },
+      {
+        "id": "sp_gaia_restoration",
+        "name": "SP·盖娅复苏·万物归野",
+        "faction": "nature",
+        "type": "sp",
+        "catalogAndDetail": true,
+        "draw": "campaign reward only"
+      }
+    ]
+  },
+  "tutorialBoardReview": {
+    "evidence": [
+      {
+        "level": 1,
+        "steps": [
+          "show_hand",
+          "play_card_1",
+          "explain_turn",
+          "enemy_turn",
+          "your_attack",
+          "enemy_defeated",
+          "victory"
+        ]
+      },
+      {
+        "level": 2,
+        "steps": [
+          "show_energy",
+          "try_expensive",
+          "energy_used",
+          "play_second",
+          "end_turn_2",
+          "enemy_turn_2",
+          "attack_enemies",
+          "finish",
+          "victory_2"
+        ]
+      },
+      {
+        "level": 3,
+        "steps": [
+          "show_guard",
+          "play_cards",
+          "play_more",
+          "end_turn_3",
+          "enemy_turn_3",
+          "must_attack_guard",
+          "guard_down",
+          "free_attack",
+          "direct_attack_3",
+          "victory_3"
+        ]
+      },
+      {
+        "level": 4,
+        "steps": [
+          "intro_pb",
+          "show_pb",
+          "play_1_low",
+          "end_turn_3a",
+          "enemy_turn_3a",
+          "end_turn_3b",
+          "enemy_turn_3b",
+          "break_pb",
+          "pb_broken",
+          "play_big_cards",
+          "end_and_attack",
+          "enemy_turn_3c",
+          "crush_enemies",
+          "direct_finish",
+          "victory_3"
+        ]
+      },
+      {
+        "level": 5,
+        "steps": [
+          "show_event",
+          "show_sp_area",
+          "explain_sp_trigger",
+          "play_creature_1",
+          "play_creature_2",
+          "play_event",
+          "event_effect",
+          "summon_sp",
+          "sp_entrance",
+          "end_turn_sp",
+          "enemy_turn_4",
+          "direct_sp",
+          "victory_4"
+        ]
+      }
+    ],
+    "sizes": [
+      {
+        "width": 320,
+        "height": 667,
+        "overflow": false,
+        "slotHeight": 91,
+        "coachTop": 584.75,
+        "handBottom": 574.75,
+        "btnBottom": 649.9375
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": false,
+        "slotHeight": 100,
+        "coachTop": 651.75,
+        "handBottom": 641.75,
+        "btnBottom": 716.9375
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "overflow": false,
+        "slotHeight": 137.15625,
+        "coachTop": 577.109375,
+        "handBottom": 752.1875,
+        "btnBottom": 714.484375
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "overflow": false,
+        "slotHeight": 126.71875,
+        "coachTop": 559.9375,
+        "handBottom": 742.9375,
+        "btnBottom": 697.3125
+      }
+    ],
+    "errors": []
+  },
+  "earlierCardReviewCode": "f079f6a",
+  "secondaryScreenReview": {
+    "code": "ae95c15",
+    "method": "Normal screen entry with isolated Chrome profiles. A temporary unlocked save reaches later chapters. Daily dates are controlled in the test profiles.",
+    "chapters": 4,
+    "stageSheets": 29,
+    "campaignBattleEntriesIncludingChoices": 36,
+    "dailyThemes": 10,
+    "menus": "PASS onboarding, settings, export/import, reset cancel, language, parent gate, archive, achievement, evolution, sale cancel, pull detail, deck return",
+    "pvpFinal": [
+      "PASS two real multiplayer settlements and returns to room",
+      "PASS two clients, real relay, ready, mulligan, turn handoff and guest input"
+    ],
+    "catalog": "Passed the norovirus draw and 157 collectible thumbnails and details.",
+    "pullsChecked": 154,
+    "iconFont": {
+      "home": {
+        "checked": 10,
+        "custom": 10,
+        "color": []
+      },
+      "more": {
+        "checked": 22,
+        "custom": 22,
+        "color": []
+      },
+      "gacha": {
+        "checked": 9,
+        "custom": 9,
+        "color": []
+      },
+      "norovirus": {
+        "checked": 7,
+        "custom": 7,
+        "color": []
+      },
+      "detail": {
+        "checked": 9,
+        "custom": 9,
+        "color": []
+      },
+      "dex": {
+        "checked": 37,
+        "custom": 6,
+        "color": []
+      },
+      "archive": {
+        "checked": 37,
+        "custom": 37,
+        "color": []
+      },
+      "daily": {
+        "checked": 10,
+        "custom": 10,
+        "color": []
+      },
+      "tutorial": {
+        "checked": 6,
+        "custom": 6,
+        "color": []
+      },
+      "allSymbols": {
+        "checked": 1,
+        "custom": 1,
+        "color": []
+      }
+    }
+  },
+  "guardAndResourceReview": {
+    "code": "f2b3d68",
+    "method": "Live attacks in an isolated arena, including quiz and damage resolution. Bank tested over an actual turn boundary.",
+    "guardContinuedAfterNonlethalHit": true,
+    "leaderUnlockedAfterFinalGuardDefeated": true,
+    "allCases": {
+      "cases": [
+        [
+          "guard",
+          [
+            [
+              "guard",
+              "enemy",
+              2
+            ],
+            [
+              "strike",
+              "player",
+              0
+            ]
+          ]
+        ],
+        [
+          "bypass-card",
+          [
+            [
+              "bypass",
+              "enemy",
+              0
+            ],
+            [
+              "strike",
+              "player",
+              0
+            ]
+          ]
+        ],
+        [
+          "bypass-leader",
+          [
+            [
+              "bypass",
+              "enemy",
+              -1
+            ]
+          ]
+        ],
+        [
+          "resources",
+          {
+            "stored": 10,
+            "available": 2,
+            "after": 12
+          }
+        ],
+        [
+          "gacha",
+          "400 title / 450 actions / 400 prices"
+        ]
+      ],
+      "errors": []
+    },
+    "tutorial": {
+      "evidence": [
+        {
+          "level": 1,
+          "steps": [
+            "show_hand",
+            "play_card_1",
+            "explain_turn",
+            "enemy_turn",
+            "your_attack",
+            "enemy_defeated",
+            "victory"
+          ]
+        },
+        {
+          "level": 2,
+          "steps": [
+            "show_energy",
+            "try_expensive",
+            "energy_used",
+            "play_second",
+            "end_turn_2",
+            "enemy_turn_2",
+            "attack_enemies",
+            "finish",
+            "victory_2"
+          ]
+        },
+        {
+          "level": 3,
+          "steps": [
+            "show_guard",
+            "play_cards",
+            "play_more",
+            "end_turn_3",
+            "enemy_turn_3",
+            "must_attack_guard",
+            "guard_down",
+            "free_attack",
+            "direct_attack_3",
+            "victory_3"
+          ]
+        },
+        {
+          "level": 4,
+          "steps": [
+            "intro_pb",
+            "show_pb",
+            "play_1_low",
+            "end_turn_3a",
+            "enemy_turn_3a",
+            "end_turn_3b",
+            "enemy_turn_3b",
+            "break_pb",
+            "pb_broken",
+            "play_big_cards",
+            "end_and_attack",
+            "enemy_turn_3c",
+            "crush_enemies",
+            "direct_finish",
+            "victory_3"
+          ]
+        },
+        {
+          "level": 5,
+          "steps": [
+            "show_event",
+            "show_sp_area",
+            "explain_sp_trigger",
+            "play_creature_1",
+            "play_creature_2",
+            "play_event",
+            "event_effect",
+            "summon_sp",
+            "sp_entrance",
+            "end_turn_sp",
+            "enemy_turn_4",
+            "direct_sp",
+            "victory_4"
+          ]
+        }
+      ],
+      "sizes": [
+        {
+          "width": 320,
+          "height": 667,
+          "overflow": false,
+          "slotHeight": 91,
+          "coachTop": 586.75,
+          "handBottom": 576.75,
+          "btnBottom": 651.9375
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "overflow": false,
+          "slotHeight": 100,
+          "coachTop": 649.75,
+          "handBottom": 639.75,
+          "btnBottom": 714.9375
+        },
+        {
+          "width": 768,
+          "height": 1024,
+          "overflow": false,
+          "slotHeight": 137.15625,
+          "coachTop": 575.109375,
+          "handBottom": 750.1875,
+          "btnBottom": 712.484375
+        },
+        {
+          "width": 1024,
+          "height": 768,
+          "overflow": false,
+          "slotHeight": 126.71875,
+          "coachTop": 557.9375,
+          "handBottom": 740.9375,
+          "btnBottom": 695.3125
+        }
+      ],
+      "errors": []
+    },
+    "motion": "守护迎击·实战.webp",
+    "gallery": "二级界面与图标实测.html"
+  },
+  "battleRarityTags": {
+    "ranks": ["R", "SR", "SSR", "SP"],
+    "surfaces": ["实战双方场上卡", "实战手牌", "教学双方场上卡", "教学手牌"],
+    "viewportWidths": [320, 390, 768, 1024],
+    "verified": "纸签与费用和阵营锁标记分开。点纸签可以查看详情，关闭后可继续出牌或选靶。五个教学关共 54 步已走通，包含实测 SR 事件卡和 SP 霸王龙。",
+    "screenshot": "手牌·稀有度纸签.png"
+  },
+  "rulesToConfirm": [],
+  "bandageResolution": {
+    "card": "bandaid_helper",
+    "skill": "紧急包扎",
+    "decision": "保留 500 点护盾，修正卡面、日志及题目解析。",
+    "verified": "离线试玩从手牌出场，满血红细胞获得 500 点护盾，日志显示正确数值。自动测试覆盖受伤队友回血、同一目标加盾、满血加盾及无队友时不触发。"
+  }
+}

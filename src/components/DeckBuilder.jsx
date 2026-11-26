@@ -1,3 +1,4 @@
+import CardPortrait from '../appearance/CardPortrait'
 import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
@@ -432,7 +433,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
 
   // === Deck editor ===
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col">
+    <div className="deck-editor w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-3">
@@ -515,7 +516,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                 title={t('deck.removeTip')}
                 whileTap={{ scale: 0.9 }}
               >
-                <span>{faction?.icon}</span>
+                <CardPortrait card={card}><span>{faction?.icon}</span></CardPortrait>
                 <span className="text-white truncate max-w-[60px]">{card.name.split('·')[0]}</span>
                 <span className="text-gray-400">({card.cost})</span>
               </motion.div>
@@ -538,7 +539,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                   onClick={() => removeCard(i, true)}
                   whileTap={{ scale: 0.9 }}
                 >
-                  <span>🌟</span>
+                  <CardPortrait card={card}><span>🌟</span></CardPortrait>
                   <span className="text-yellow-200 truncate max-w-[70px]">{card.name.split('·')[1] || card.name}</span>
                 </motion.div>
               )
@@ -674,7 +675,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                 {isHighlighted && (
                   <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-30 bg-yellow-400 text-black text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">NEW</div>
                 )}
-                <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                <BattleCard catalogFace="shelf" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
                 {/* ℹ️ 详情按钮 — 右下角，始终可点 */}
                 <button
                   className="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-[10px] text-blue-300 flex items-center justify-center hover:bg-blue-600/80 hover:text-white z-30"

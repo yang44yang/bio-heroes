@@ -10,7 +10,9 @@
  *           RUSH_BOOST, APPLY_POISON, APPLY_SLEEP, SUMMON_CARD
  */
 
+import cards from '../data/cards.js'
 import * as T from './skillTemplates.js'
+import { isNegativeStatus } from './statusEffects.js'
 import { cardHasGuard } from '../utils/guardSkill.js'
 
 // Sprint 27: 揭示卡对象辅助函数 — 只传必要信息到 UI
@@ -21,6 +23,9 @@ const revealObj = (c) => ({
   faction: c?.faction,
   rarity: c?.rarity,
 })
+
+const antSoldier = cards.find(c => c.id === 'ant_soldier')
+let colonySequence = 0
 
 export const skillRegistry = {
 
@@ -270,7 +275,7 @@ export const skillRegistry = {
   // Phase 1 — 模板 2: onPlayHeal（3 新技能）
   // ===========================================
 
-  'Emergency Bandage':  { timing: 'onPlay', execute: (ctx) => T.onPlayHeal(ctx, { effect: 'heal', target: 'one_lowest_hp', amount: 1500, bonus: { type: 'guard', duration: 1 } }) },
+  'Emergency Bandage':  { timing: 'onPlay', execute: (ctx) => T.onPlayHeal(ctx, { effect: 'heal', target: 'one_lowest_hp', amount: 1500, shieldAmount: 500 }) },
   'Hemostasis Wrap':    { timing: 'onPlay', execute: (ctx) => T.onPlayHeal(ctx, { effect: 'heal', target: 'one_lowest_hp', amount: 1500 }) },
   // Sprint 26: Diagnostic Analysis 差异化 — 增强循环/呼吸系统卡
   'Diagnostic Analysis': {
@@ -339,7 +344,7 @@ export const skillRegistry = {
   'Breakbone Fever':    { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'debuff_both', amount: 1000, duration: 2 }) },
   'Neurotoxin':         { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'paralyze', duration: 1 }) },
   'Misfolding':         { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'permanent_debuff', stat: 'atk', amount: 500 }) },
-  'Acid Erosion':       { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'permanent_debuff', stat: 'hp', amount: 500 }) },
+  'Acid Erosion':       { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'permanent_debuff', faction_filter: 'body', stat: 'hp', amount: 500 }) },
   'Blood Drain':        { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'lifesteal', amount: 0.3 }) },
   'Dehydration Strike': { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'leader_damage', amount: 1000 }) },
 
@@ -387,14 +392,11 @@ export const skillRegistry = {
       )
       if (validTargets.length > 0) {
         const target = validTargets[0]
-        const slot = (ctx.enemyField || []).findIndex(c => c && c.uid === target.uid)
         return {
-          type: 'AOE_DAMAGE',
+          type: 'DESTROY_CARD',
           source: ctx.card.name,
-          targetSlot: slot,
           targetName: target.name,
           targetUid: target.uid,
-          damage: target.currentHp + 99999,  // 确保击杀
           message: `🌿 ${ctx.card.name} 夹击陷阱！一口吞掉了 ${target.name}！`,
         }
       }
@@ -426,7 +428,19 @@ export const skillRegistry = {
   'Microbiome Balance':     { timing: 'onTurnEnd', execute: (ctx) => T.passiveHeal(ctx, { scope: 'faction', faction_filter: 'body', amount: 500 }) },
   'Photosynthesis Supply':  { timing: 'onTurnStart', execute: (ctx) => T.passiveEnergy(ctx, { amount: 1 }) },
   'ATP Burst':              { timing: 'onTurnStart', execute: (ctx) => T.passiveEnergy(ctx, { amount: 1 }) },
-  'Colony Summon':          { timing: 'onTurnStart', execute: (ctx) => T.passiveSummon(ctx, { id: 'ant_soldier', name: '蚂蚁·微型战士', nameEn: 'Ant Soldier', atk: 1500, hp: 1000, faction: 'nature' }) },
+  'Colony Summon': {
+    timing: 'onTurnStart',
+    execute: ctx => {
+      if (ctx.card.currentHp <= 0) return null
+      const open = (ctx.friendlyFieldRaw ?? ctx.friendlyField ?? []).flatMap((c, i) => c?.currentHp > 0 ? [] : [i])
+      if (!open.length) return null
+      const slot = open[Math.floor(Math.random() * open.length)]
+      const card = { ...antSoldier, uid: `colony_${ctx.card.uid}_${Date.now()}_${++colonySequence}`,
+        currentHp: antSoldier.hp, maxHp: antSoldier.hp, statuses: [], summonSick: true }
+      return { type: 'SUMMON_CARD', side: 'friendly', slot, card, source: ctx.card.name,
+        message: `蚁群召唤！${card.name} 到了第 ${slot + 1} 格。` }
+    },
+  },
   'Rapid Fission':          { timing: 'onTurnEnd', execute: (ctx) => T.passiveSummon(ctx, { id: 'ecoli_clone', name: '大肠杆菌副本', nameEn: 'E. Coli Clone', atk: 1000, hp: 500, faction: 'pathogen', chance: 0.5 }) },
   'Rapid Mutation':         { timing: 'onTurnStart', execute: (ctx) => T.passiveRandomBuff(ctx, { amount: 500 }) },
 
@@ -604,10 +618,10 @@ export const skillRegistry = {
   // ===========================================
   // Phase 3 — passiveAura 光环部分（3 技能 by damage.js 检查）
   // ===========================================
-  // 这些技能 timing='passive'，伤害计算时自动检查（见 damage.js calcAuraEffects）
+  // 抗菌光环在伤害计算时检查。飞沫过滤和免疫瓦解在场地变化时更新双方卡牌数值。
   'Antibacterial Aura':   { timing: 'passive', execute: null },  // 友方受病原系伤害 -30%
   'Droplet Filter':       { timing: 'passive', execute: null },  // 敌方病原系 ATK -500
-  'Immune Collapse':      { timing: 'passive', execute: null },  // 敌方人体系 ATK -20%
+  'Immune Collapse':      { timing: 'passive', execute: null },  // 敌方人体系 ATK / HP -20%
 
   // Phase 3 — passiveAura 回合触发部分（4 技能）
   'Nutrient Drain':       { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDrain(ctx, { amount: 500 }) },
@@ -893,7 +907,11 @@ export const skillRegistry = {
   // ===========================================
 
   'Extinction Roar':      { timing: 'onPlay',   execute: (ctx) => T.onPlayDamage(ctx, { target: 'all_enemy', amount: 3000 }) },
-  'Frozen Release':       { timing: 'onPlay',   execute: (ctx) => T.onPlayDamage(ctx, { target: 'leader', amount: 5000 }) },
+  'Frozen Release': {
+    timing: 'onPlay',
+    execute: ctx => ({ type: 'LEADER_DAMAGE', damage: 5000, source: ctx.card.name,
+      message: '冰封释放！对敌方主人造成 5000 伤害！' }),
+  },
   'Plague Spread':        { timing: 'onTurnEnd', execute: (ctx) => T.passiveAura(ctx, { effect: 'aoe_damage', scope: 'all_enemy', amount: 1000 }) },
   'Continuous Maintenance': { timing: 'onTurnEnd', execute: (ctx) => T.passiveAura(ctx, { effect: 'heal', scope: 'one_lowest_hp', amount: 2000 }) },
   'Super Computation':    { timing: 'onTurnStart', execute: (ctx) => T.passiveAura(ctx, { effect: 'draw', amount: 1 }) },
@@ -969,8 +987,16 @@ export const skillRegistry = {
     }),
   },
 
-  // Gene Rewrite 复用 Gene Edit（需在定义后引用，见下方延迟绑定）
-  'Gene Rewrite':         { timing: 'onPlay',   execute: null /* 由下方 init 绑定到 Gene Edit */ },
+  'Gene Rewrite': {
+    timing: 'onPlay',
+    execute: ctx => {
+      const targets = (ctx.enemyField || []).filter(c => c && c.currentHp > 0)
+      if (!targets.length) return null
+      const target = targets.reduce((best, c) => c.atk > best.atk ? c : best)
+      return { type: 'BUFF', targetUid: target.uid, stat: 'atk', amount: target.currentHp - target.atk,
+        _side: 'enemy', source: ctx.card.name, message: `基因重写！${target.name} 的攻击变为 ${target.currentHp}。` }
+    },
+  },
 
   // ===========================================
   // Sprint 24 Step 3 — 10 个新 handler
@@ -991,7 +1017,7 @@ export const skillRegistry = {
           })
         }
       }
-      events.push({
+      if (ctx.powerBank?.intact === false) events.push({
         type: 'REPAIR_POWER_BANK', source: ctx.card.name,
         message: `🔋 ${ctx.card.name} 修复了 Power Bank！`,
       })
@@ -1006,14 +1032,11 @@ export const skillRegistry = {
       const enemies = (ctx.enemyField || []).filter(c => c && c.currentHp > 0 && c.faction === 'pathogen')
       if (enemies.length === 0) return null
       const target = [...enemies].sort((a, b) => b.atk - a.atk)[0]
-      const slot = (ctx.enemyField || []).findIndex(c => c && c.uid === target.uid)
       return {
-        type: 'AOE_DAMAGE',
+        type: 'DESTROY_CARD',
         source: ctx.card.name,
-        targetSlot: slot,
         targetName: target.name,
         targetUid: target.uid,
-        damage: target.currentHp + 99999,  // 确保击杀
         message: `🎯 ${ctx.card.name} 精准猎杀！${target.name} 被消灭！`,
       }
     },
@@ -1063,33 +1086,15 @@ export const skillRegistry = {
     },
   },
 
-  // 5. Calcified Armor (SP·骨骼巨人) — 多 timing: onHit 减伤 30% + onDeath 主人 5000 盾
+  // Guard is checked during targeting. damageAfterArmor covers incoming combat and skill damage.
   'Calcified Armor': {
-    timing: ['onHit', 'onDeath'],
-    execute: (ctx) => {
-      if (ctx._timing === 'onHit') {
-        // 减伤 30%（通过 ctx.damageReduction 传递给伤害计算）
-        if (ctx.attacker) {
-          const reduction = Math.floor((ctx.attacker.atk || 0) * 0.3)
-          ctx.damageReduction = (ctx.damageReduction || 0) + reduction
-          return {
-            type: 'RUSH_BOOST', source: ctx.card?.name,
-            message: `🦴 ${ctx.card?.name} 钙化铠甲减免 ${reduction} 伤害！`,
-          }
-        }
-        return null
-      }
-      if (ctx._timing === 'onDeath') {
-        // 给主人留 5000 盾 — 通过 APPLY_STATUS 给"主人"不可行，改为直接给主人回血（近似）
-        return {
-          type: 'HEAL_LEADER',
-          amount: 5000,
-          source: ctx.card?.name,
-          message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾（回血）！`,
-        }
-      }
-      return null
-    },
+    timing: 'onDeath',
+    execute: ctx => ({
+      type: 'SHIELD_LEADER',
+      amount: 5000,
+      source: ctx.card?.name,
+      message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾！`,
+    }),
   },
 
   // 6. Infection Spread (SP·僵尸瘟疫) — 所有敌方百分比 DOT 3 回合
@@ -1124,7 +1129,7 @@ export const skillRegistry = {
           })
         }
         if (enemy.faction === 'tech') {
-          const reduction = Math.floor(enemy.atk * 0.5 / 500) * 500
+          const reduction = enemy.atk - Math.floor(enemy.atk * 0.5)
           events.push({
             type: 'BUFF', targetUid: enemy.uid, stat: 'atk', amount: -reduction,
             source: ctx.card.name, _side: 'enemy',
@@ -1199,7 +1204,7 @@ export const skillRegistry = {
       const allies = (ctx.friendlyField || []).filter(c => c && c.currentHp > 0)
       const events = []
       for (const ally of allies) {
-        events.push({
+        if (ally.statuses?.some(isNegativeStatus)) events.push({
           type: 'CLEANSE', targetUid: ally.uid, source: ctx.card.name,
           message: `🔧 ${ally.name} 负面状态已清除！`,
         })
@@ -1467,9 +1472,4 @@ export const skillRegistry = {
 
   // 酵母·发酵小帮手 — 发酵产能(回合开始 +1 能量；ENERGY_BOOST 只在 onTurnStart/onPlay 被分派)
   'Fermentation': { timing: 'onTurnStart', execute: (ctx) => T.passiveEnergy(ctx, { amount: 1 }) },
-}
-
-// Sprint 24: Gene Rewrite 复用 Gene Edit（延迟绑定避免引用顺序问题）
-if (skillRegistry['Gene Edit']?.execute) {
-  skillRegistry['Gene Rewrite'].execute = skillRegistry['Gene Edit'].execute
 }

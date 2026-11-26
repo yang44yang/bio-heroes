@@ -2,6 +2,9 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
+import { MotionConfig } from 'framer-motion'
+import { AppearanceProvider } from './appearance/Appearance'
+import { themes } from './appearance/themes'
 import './index.css'
 
 // 申请持久化存储 —— WebKit/ITP 会在「用了浏览器但满 7 天没访问本站」后清空 localStorage
@@ -16,8 +19,12 @@ if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <AppearanceProvider themes={themes} initialId="watercolor">
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
+      </AppearanceProvider>
+    </MotionConfig>
   </React.StrictMode>
 )

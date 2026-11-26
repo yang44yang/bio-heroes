@@ -151,7 +151,7 @@ export function onPlayHeal(ctx, params) {
 
   const events = []
 
-  if (params.effect === 'heal' || params.effect === 'heal_and_guard') {
+  if (params.effect === 'heal') {
     const heal = Math.min(params.amount, target.maxHp - target.currentHp)
     if (heal > 0) {
       events.push({
@@ -165,26 +165,15 @@ export function onPlayHeal(ctx, params) {
     }
   }
 
-  if (params.effect === 'shield') {
+  const shieldAmount = params.effect === 'shield' ? params.amount : params.shieldAmount
+  if (shieldAmount > 0) {
     events.push({
       type: 'APPLY_SHIELD',
       targetUid: target.uid,
       source: cardName,
       target: target.name,
-      amount: params.amount,
-      message: `🛡️ ${cardName} 为 ${target.name} 添加 ${params.amount} 护盾`,
-    })
-  }
-
-  // bonus: guard 1 turn — 使用 APPLY_SHIELD 作为简化方案
-  if (params.bonus?.type === 'guard') {
-    events.push({
-      type: 'APPLY_SHIELD',
-      targetUid: target.uid,
-      source: cardName,
-      target: target.name,
-      amount: 500, // 小额护盾表示"守护效果"
-      message: `🛡️ ${cardName} 为 ${target.name} 提供临时守护`,
+      amount: shieldAmount,
+      message: `🛡️ ${cardName} 为 ${target.name} 添加 ${shieldAmount} 点护盾`,
     })
   }
 
@@ -280,6 +269,7 @@ export function onAttackDebuff(ctx, params) {
   const defender = ctx.defender
   const attacker = ctx.attacker || ctx.card
   if (!defender || defender.currentHp <= 0) return null
+  if (params.faction_filter && defender.faction !== params.faction_filter) return null
   if (!attacker) return null
 
   const events = []
@@ -508,16 +498,15 @@ export function onDeathEffect(ctx, params) {
   const cardName = card.name
 
   switch (params.effect) {
-    case 'heal_leader':
+    case 'heal_leader': {
+      const missing = ctx.leaderMaxHp - ctx.leaderHp
+      const amount = Number.isFinite(missing) ? Math.min(params.amount, missing) : params.amount
+      if (amount <= 0 || ctx.leaderHp === 0) return null
       return {
-        type: 'HEAL',
-        targetUid: '__leader__',
-        source: cardName,
-        target: 'leader',
-        amount: params.amount || 500,
-        _leaderHeal: true,
-        message: `💚 ${cardName} 死亡时为主人回复 ${params.amount || 500} HP！`,
+        type: 'HEAL_LEADER', source: cardName, amount,
+        message: `${cardName} 的孢子散播为己方主将恢复 ${amount} 生命。`,
       }
+    }
     case 'damage_random_enemy': {
       const enemies = aliveEnemies(ctx)
       if (enemies.length === 0) return null
@@ -529,12 +518,13 @@ export function onDeathEffect(ctx, params) {
         targetSlot: slot,
         targetName: t.name,
         targetUid: t.uid,
+        respectShield: true,
         damage: params.amount || 500,
         message: `💀 ${cardName} 死亡时对 ${t.name} 造成 ${params.amount || 500} 伤害！`,
       }
     }
     case 'split': {
-      const field = ctx.friendlyField || []
+      const field = [...(ctx.friendlyField || [])]
       const events = []
       for (let i = 0; i < (params.split_count || 2); i++) {
         const slot = findEmptySlot(field)
@@ -602,12 +592,11 @@ export function onDeathEffect(ctx, params) {
       )
       if (allies.length === 0) return null
       return allies.map(a => ({
-        type: 'BUFF',
+        type: 'SCALE_STATS',
         targetUid: a.uid,
-        stat: 'atk',
-        amount: -Math.floor(a.atk * (params.debuff_amount || 0.5)),
+        factor: 1 - params.debuff_amount,
         source: cardName,
-        message: `💔 ${cardName} 离场！${a.name} 受到削弱！`,
+        message: `${cardName} 的生命核心失效，${a.name} 的攻击与生命减半。`,
       }))
     }
     case 'revive_as': {
@@ -925,16 +914,21 @@ export function reviveFromDiscard(ctx, params) {
 // timing: 'onPlay'  |  Phase 2
 // ============================================================
 
+export function rallyCandidates(hand, played, prefix = 'ant_') {
+  return hand.filter(c => c?.uid && c.uid !== played.uid && c.id?.startsWith(prefix))
+}
+
 export function onPlaySummon(ctx, params) {
   const cardName = ctx.card?.name || '???'
   const hand = ctx.playerHand || []
   if (hand.length === 0) return null
 
   if (params.condition === 'hand_has_same') {
-    const match = hand.find(c => c.id?.startsWith(params.card_filter || ''))
+    const choices = rallyCandidates(hand, ctx.card, params.card_filter)
+    const match = ctx.rallyUid === undefined ? choices[0] : choices.find(c => c.uid === ctx.rallyUid)
     if (!match) return null
 
-    const field = ctx.friendlyField || []
+    const field = ctx.friendlyFieldRaw ?? ctx.friendlyField ?? []
     const slot = findEmptySlot(field)
     if (slot < 0) return null
 
@@ -1079,9 +1073,9 @@ export function passiveEnergy(ctx, params) {
 export function passiveSummon(ctx, params) {
   const card = ctx.card
   if (!card || card.currentHp <= 0) return null
-  if (params.chance && Math.random() > params.chance) return null
+  if (params.chance != null && Math.random() >= params.chance) return null
 
-  const field = ctx.friendlyField || []
+  const field = ctx.friendlyFieldRaw ?? ctx.friendlyField ?? []
   const slot = findEmptySlot(field)
   if (slot < 0) return null
 

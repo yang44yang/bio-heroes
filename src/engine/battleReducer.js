@@ -25,6 +25,7 @@
 //    node 的 ESM 不做扩展名补全（Vite 会，所以漏了扩展名 build 照过、只有 npm test 会红）。
 //    同侧参照 engine/aiTarget.js:11。
 import { MAX_FIELD_SLOTS } from '../data/deckRules.js'
+import { reconcileFieldAuras, withoutFieldAura } from './fieldAuras.js'
 import { emptyQuizSlot } from './quizGate.js'
 
 // 主人初始 HP（与 deckRules.LEADER_HP 一致，reducer 保持 React-free 故内联常量）
@@ -89,8 +90,8 @@ export const initialBattleState = {
   //   ☠️ 必须**定形**（键恒在、值填 null），不能写成 `quiz: null`：assertPublicShape 逐路径比对，
   //      nullable 子树在「有题/无题」下产出不同路径集 → 每局第一次出题当场抛 → 快照停推、
   //      guest 静默冻屏（抛错被 usePvpHost 吞进 console.error）。已实测三种形状确实不同。
-  player: { powerBank: { stored: 0, intact: true }, discard: [], energy: 1, leaderHp: LEADER_HP_INIT, field: emptyField(), summoned: [], attacked: [], phase: 'init', quizStreak: 0, scientistMode: { active: false, turnsLeft: 0 }, handCount: 0, quiz: emptyQuizSlot() },
-  enemy: { powerBank: { stored: 0, intact: true }, discard: [], energy: 1, leaderHp: LEADER_HP_INIT, field: emptyField(), summoned: [], attacked: [], phase: 'init', quizStreak: 0, scientistMode: { active: false, turnsLeft: 0 }, handCount: 0, quiz: emptyQuizSlot() },
+  player: { powerBank: { stored: 0, intact: true }, discard: [], energy: 1, leaderHp: LEADER_HP_INIT, leaderShield: 0, field: emptyField(), summoned: [], attacked: [], phase: 'init', quizStreak: 0, scientistMode: { active: false, turnsLeft: 0 }, handCount: 0, quiz: emptyQuizSlot() },
+  enemy: { powerBank: { stored: 0, intact: true }, discard: [], energy: 1, leaderHp: LEADER_HP_INIT, leaderShield: 0, field: emptyField(), summoned: [], attacked: [], phase: 'init', quizStreak: 0, scientistMode: { active: false, turnsLeft: 0 }, handCount: 0, quiz: emptyQuizSlot() },
 }
 
 /**
@@ -138,7 +139,16 @@ const hydrateSide = (init, src) => {
   if (!src || typeof src !== 'object') return init
   const out = {}
   for (const k of Object.keys(init)) out[k] = k in src ? src[k] : init[k]
+  if (!Number.isFinite(out.leaderShield) || out.leaderShield < 0) out.leaderShield = 0
+  if (!Array.isArray(out.field)) out.field = init.field
   return out
+}
+
+// Resolve from the current seat so several hits in one turn spend the same shield in order.
+export function resolveLeaderDamage({ leaderHp, leaderShield }, amount) {
+  const damage = Math.max(0, amount)
+  const absorbed = Math.min(leaderShield, damage)
+  return { leaderHp: Math.max(0, leaderHp - (damage - absorbed)), leaderShield: leaderShield - absorbed }
 }
 
 export function battleReducer(state, action) {
@@ -147,13 +157,13 @@ export function battleReducer(state, action) {
     case 'HYDRATE': {
       const src = action.state
       if (!src || typeof src !== 'object') return state
-      return {
+      return reconcileFieldAuras({
         turn: Number.isFinite(src.turn) ? src.turn : initialBattleState.turn,
         activeSide: src.activeSide === 'enemy' ? 'enemy' : 'player',
         winner: src.winner === 'player' || src.winner === 'enemy' ? src.winner : null,
         player: hydrateSide(initialBattleState.player, src.player),
         enemy: hydrateSide(initialBattleState.enemy, src.enemy),
-      }
+      })
     }
     // --- Power Bank（E5c-0）---
     case 'POWERBANK_SET': {
@@ -175,7 +185,7 @@ export function battleReducer(state, action) {
     case 'DISCARD_ADD': {
       // 追加卡（等价旧 setDiscard(prev => [...prev, ...cards])）
       const { side, cards } = action
-      return { ...state, [side]: { ...state[side], discard: [...state[side].discard, ...cards] } }
+      return { ...state, [side]: { ...state[side], discard: [...state[side].discard, ...cards.map(withoutFieldAura)] } }
     }
     case 'DISCARD_SET': {
       // 整堆替换（阵营标记消耗后的 updatedPile / 重置为 []）
@@ -216,7 +226,11 @@ export function battleReducer(state, action) {
     // reducer 保持纯：只改血，胜负与阶段不在此处。
     case 'LEADER_DAMAGE': {
       const { side, amount } = action
-      return { ...state, [side]: { ...state[side], leaderHp: Math.max(0, state[side].leaderHp - amount) } }
+      return { ...state, [side]: { ...state[side], ...resolveLeaderDamage(state[side], amount) } }
+    }
+    case 'LEADER_SHIELD_ADD': {
+      const { side, amount } = action
+      return { ...state, [side]: { ...state[side], leaderShield: state[side].leaderShield + amount } }
     }
     case 'LEADER_HEAL': {
       // cap 传入则封顶（回主人血不超上限 LEADER_HP）
@@ -227,7 +241,7 @@ export function battleReducer(state, action) {
     case 'LEADER_SET': {
       // 直接设值（开局起始 HP）
       const { side, value } = action
-      return { ...state, [side]: { ...state[side], leaderHp: value } }
+      return { ...state, [side]: { ...state[side], leaderHp: value, leaderShield: 0 } }
     }
     case 'LEADER_APPLY': {
       // updater 在 reducer 内对「当前提交态」跑 → 同 tick 多次 dispatch 顺序累加，
@@ -388,9 +402,17 @@ export function battleReducer(state, action) {
       const cur = state[side].field
       const next = typeof value === 'function' ? value(cur) : value
       if (next === cur) return state   // 引用相等 bailout（对齐 useState no-op，死亡扫场 effect deps 不抖）
-      return { ...state, [side]: { ...state[side], field: next } }
+      return reconcileFieldAuras({ ...state, [side]: { ...state[side], field: next } })
     }
 
+    // Reconcile auras after both sides of a hit or turn-end have been settled.
+    case 'FIELDS_UPDATE': {
+      const { side, foe, ownField, otherField } = action
+      return reconcileFieldAuras({ ...state,
+        [side]: { ...state[side], field: ownField(state[side].field) },
+        [foe]: { ...state[foe], field: otherField(state[foe].field) },
+      })
+    }
     default:
       return state
   }

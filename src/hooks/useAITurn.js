@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { playSound } from '../audio/soundManager.js'
+import { useLatestRef } from './useLatestRef.js'
 import { pickAiTarget } from '../engine/aiTarget.js'
 import { MAX_FIELD_SLOTS, LEADER_HP } from '../data/deckRules.js'
 import { canPlayWithMarkers } from '../utils/factionMarkers.js'
@@ -14,6 +15,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 // ================================================================
 export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showFloat, showDamageFloat, t, disabled = false }) {
   const aiRunning = useRef(false)
+  const currentEnemyHand = useLatestRef(enemyHand.hand)
 
   useEffect(() => {
     // ★ PvP 第 4c 步：disabled = 对手是远端真人（remoteEnemy）。敌方回合由 usePvpHost 驱动
@@ -56,7 +58,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
       // --- AI Power Bank 打破决策 ---
       const aiPB = battle.latest.enemyPowerBank
       if (aiPB.intact && aiPB.stored > 0) {
-        const aiHand = enemyHand.hand
+        const aiHand = currentEnemyHand.current
         const highCostCards = aiHand.filter(c => c.cost >= 4)
         const aiLeaderHP = battle.latest.enemyLeaderHp
         const totalWithBank = battle.latest.enemyEnergy + aiPB.stored
@@ -94,7 +96,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
 
       // --- AI: 先出事件卡，再出生物卡 ---
       for (let attempt = 0; attempt < 4; attempt++) {
-        const aiHand = enemyHand.hand
+        const aiHand = currentEnemyHand.current
         if (aiHand.length === 0) break
 
         // Try event cards first (buff/heal when field has cards, damage when enemy has cards)
@@ -210,7 +212,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
           playerField: pFieldNow,
           aiPersonality,
           aiStrength: aiStr,
-          leaderHp: battle.latest.playerLeaderHp ?? battle.playerLeaderHp ?? LEADER_HP,
+          leaderHp: (battle.latest.playerLeaderHp ?? battle.playerLeaderHp ?? LEADER_HP) + (battle.latest.playerLeaderShield ?? 0),
         })
 
         // ★ S5：走统一的 attack（守护/一卡一次/觉醒都由引擎强制，不再靠本循环的形状兜着）。
@@ -221,11 +223,11 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
         if (result) {
           if (result.leaderHit) {
             playSound('leaderHit')
-            showDamageFloat('player', -1, result.atkDmg)
+            if (result.defActualDmg > 0) showDamageFloat('player', -1, result.defActualDmg)
           } else {
             playSound('attack')
-            showDamageFloat('player', defSlot, result.atkDmg)
-            if (result.defDmg > 0) showDamageFloat('enemy', atkSlot, result.defDmg)
+            if (result.defActualDmg > 0) showDamageFloat('player', defSlot, result.defActualDmg)
+            if (result.atkActualDmg > 0) showDamageFloat('enemy', atkSlot, result.atkActualDmg)
             if (result.atkFactionBonus) setTimeout(() => showFloat('player', defSlot, t('battle.float.superEffective'), 'text-green-400'), 200)
             if (result.defFactionBonus) setTimeout(() => showFloat('enemy', atkSlot, t('battle.float.resisted'), 'text-red-400'), 200)
             if (result.defKilled) setTimeout(() => playSound('cardKill'), 200)

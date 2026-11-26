@@ -21,7 +21,7 @@ function saveHintSeen(hintId) {
 // 提示定义
 const HINTS = {
   power_bank: {
-    zh: '💡 没用完的能量会存入 Power Bank！攒够了点"打破"一次性释放',
+    zh: '🔋 回合结束时，剩余能量存入完好的蓄能槽。破槽可一次取出全部蓄能。',
     en: '💡 Unused energy goes to the Power Bank! Save up and break it to release all at once',
     once: true,
   },
@@ -31,8 +31,8 @@ const HINTS = {
     once: true,
   },
   guard: {
-    zh: '💡 对方有守护卡 🛡️，你必须先打掉它才能攻击其他目标',
-    en: '💡 The enemy has a Guard card 🛡️ — you must attack it first before targeting others',
+    zh: '🛡️ 守护单位会拦截普通攻击。选中攻击者可查看有效目标。',
+    en: '🛡️ Guards intercept ordinary attacks. Select an attacker to see its valid targets.',
     once: true,
   },
   ssr_locked: {
@@ -104,6 +104,7 @@ export function BattleHintOverlay({ hint, onDismiss }) {
     <AnimatePresence>
       <motion.div
         key={hint.id}
+        data-battle-hint role="status"
         // ☠️ 外层必须 pointer-events-none：这条横幅是 `fixed top-14` 且宽 90%，
         //    实测在 iPad 上正好压住**敌方主人面板** —— 那是「直攻主人」的点击热区。
         //    没有它，提示浮层在时齐齐点主人打不出直攻（点到的是横幅），而横幅本身
@@ -113,12 +114,12 @@ export function BattleHintOverlay({ hint, onDismiss }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
       >
-        <div
+        <button type="button"
           className="bg-yellow-900/95 border border-yellow-500/60 rounded-xl px-4 py-2.5 text-sm text-yellow-100 shadow-lg shadow-yellow-900/30 cursor-pointer pointer-events-auto"
           onClick={onDismiss}
         >
           {hint.text}
-        </div>
+        </button>
       </motion.div>
     </AnimatePresence>
   )

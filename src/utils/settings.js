@@ -26,3 +26,12 @@ export function getQuizMode() {
 export function setQuizMode(mode) {
   write({ quizMode: mode === 'card' ? 'card' : 'any' })
 }
+
+// Appearance IDs remain optional so settings from earlier versions use the caller's default.
+export function getAppearanceId() {
+  return read().appearance
+}
+
+export function setAppearanceId(appearance) {
+  write({ appearance })
+}

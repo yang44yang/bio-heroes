@@ -1,4 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react'
+import { useAppearance } from '../appearance/Appearance'
+import CardPortrait from '../appearance/CardPortrait'
+import { ALL_DEX_CARDS } from '../data/dexSets'
+
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   campaignData, loadCampaignProgress, saveCampaignProgress,
@@ -20,11 +24,15 @@ import { useLanguage } from '../i18n/LanguageContext'
  *   onStartTutorial: (tutorialLevel) => void — 启动教学关卡
  *   economy: useEconomy()
  */
-export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial, economy }) {
+export default function CampaignScreen({ activeChapter, onChapterChange, onBack, onStartBattle, onStartTutorial, economy }) {
   const { t, lang, cardName } = useLanguage()
+  const { theme } = useAppearance()
   const [progress, setProgress] = useState(() => loadCampaignProgress())
   const [selectedStage, setSelectedStage] = useState(null) // 详情弹窗
-  const [activeChapter, setActiveChapter] = useState(0)
+  const chapter = campaignData.chapters[activeChapter]
+  const panorama = theme.chapterArt?.[chapter.id]
+  const opponents = new Set(selectedStage?.enemyConfig?.deck)
+  const encounterCards = [...opponents].slice(0, 3).map(id => ALL_DEX_CARDS.find(card => card.id === id)).filter(Boolean)
 
   // 同步教学关卡进度到战役进度
   useEffect(() => {
@@ -92,6 +100,7 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
         stageId: stage.id,
         stageName: stage.name,
         stageType: stage.type,
+        firstChapterClear: stage.type === 'boss' && !progress.claimedRewards?.[stage.chapter.id + '_complete'],
         enemyConfig: stage.enemyConfig,
         playerConfig: stage.playerConfig,
         dialogue: stage.dialogue,
@@ -101,10 +110,10 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
       })
     }
     setSelectedStage(null)
-  }, [onStartBattle, onStartTutorial])
+  }, [onStartBattle, onStartTutorial, progress.claimedRewards])
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
+    <div className="campaign-atlas min-h-screen bg-gray-900 flex flex-col">
       {/* 顶部标题栏 */}
       <div className="px-4 py-3 flex items-center justify-between border-b border-gray-800">
         <button
@@ -139,6 +148,8 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
           return (
             <button
               key={ch.id}
+              data-chapter-id={ch.id}
+              aria-pressed={activeChapter === idx}
               className={`flex-1 min-w-0 py-2 px-1 text-center text-xs font-bold transition-all border-b-2 ${
                 activeChapter === idx
                   ? 'border-yellow-500 text-yellow-400'
@@ -146,7 +157,7 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
                   ? 'border-transparent text-gray-400 hover:text-gray-200'
                   : 'border-transparent text-gray-700 cursor-not-allowed'
               }`}
-              onClick={() => chUnlocked && setActiveChapter(idx)}
+              onClick={() => chUnlocked && onChapterChange(idx)}
               disabled={!chUnlocked}
             >
               <div className="text-base">{chUnlocked ? ch.icon : '🔒'}</div>
@@ -158,15 +169,15 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
       </div>
 
       {/* 章节描述 */}
-      <div className="px-4 py-2 text-center">
-        <p className="text-gray-500 text-xs">{lang === 'en' ? (campaignData.chapters[activeChapter].descriptionEn || campaignData.chapters[activeChapter].description) : campaignData.chapters[activeChapter].description}</p>
+      <div className="chapter-intro px-4 py-2 text-center">
+        {panorama && <img className="chapter-panorama" src={panorama} alt="" />}
+        <p className="text-gray-500 text-xs">{lang === 'en' ? (chapter.descriptionEn || chapter.description) : chapter.description}</p>
       </div>
 
       {/* 关卡列表 */}
       <div className="flex-1 overflow-y-auto px-4 pb-4">
         <div className="space-y-2">
           {(() => {
-            const chapter = campaignData.chapters[activeChapter]
             const basicStages = chapter.stages.filter(s => s.category === 'basic')
             const advancedStages = chapter.stages.filter(s => s.category === 'advanced')
             const regularStages = chapter.stages.filter(s => !s.category)
@@ -186,6 +197,7 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
               return (
                 <motion.button
                   key={stage.id}
+                  data-stage-id={stage.id}
                   className={`w-full py-3 px-4 rounded-xl text-left flex items-center gap-3 border transition-all ${
                     !unlocked
                       ? 'bg-gray-900 border-gray-800 text-gray-700 cursor-not-allowed'
@@ -284,6 +296,7 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
             onClick={() => setSelectedStage(null)}
           >
             <motion.div
+              role="dialog" aria-modal="true" aria-labelledby="campaign-stage-name"
               className={`w-full max-w-sm rounded-2xl p-5 border-2 ${
                 selectedStage.type === 'boss'
                   ? 'bg-gray-900 border-red-600'
@@ -295,17 +308,27 @@ export default function CampaignScreen({ onBack, onStartBattle, onStartTutorial,
               onClick={e => e.stopPropagation()}
             >
               {/* 标题 */}
+              {panorama && <img className="stage-panorama" src={panorama} alt="" />}
               <div className="text-center mb-3">
                 <div className="text-xs text-gray-500 mb-1">
                   {'⭐'.repeat(selectedStage.chapter.difficulty)} {lang === 'en' ? (selectedStage.chapter.nameEn || selectedStage.chapter.name) : selectedStage.chapter.name}
                 </div>
-                <h2 className="text-xl font-black">
+                <h2 id="campaign-stage-name" className="text-xl font-black">
                   {selectedStage.type === 'boss' && <span className="text-red-400">💀 </span>}
                   {lang === 'en' ? (selectedStage.nameEn || selectedStage.name) : selectedStage.name}
                 </h2>
               </div>
 
               {/* 关卡信息 */}
+              {theme.CatalogCard && encounterCards.length > 0 && (
+                <section className="encounter-preview">
+                  <h3>{lang === 'en' ? 'Enemy deck preview' : '敌方卡组一览'}</h3>
+                  <ul>{encounterCards.map(card => <li key={card.id}>
+                    <CardPortrait card={card}>{card.icon}</CardPortrait>
+                    <span>{cardName(card)}</span>
+                  </li>)}</ul>
+                </section>
+              )}
               {selectedStage.type !== 'tutorial' && selectedStage.enemyConfig && (
                 <div className="bg-gray-800/60 rounded-xl p-3 mb-3 space-y-1.5 text-sm">
                   <div className="flex justify-between">

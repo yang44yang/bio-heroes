@@ -6,6 +6,7 @@
 import { PRESET_DECKS } from '../data/presetDecks'
 import { loadDecks } from '../utils/decks'
 import { DECK_SIZE } from '../data/deckRules'
+import CardPortrait from '../appearance/CardPortrait'
 
 export default function PvpDeckPicker({ onPick, onEditDecks, selectedId }) {
   // 存档卡组：只列满 DECK_SIZE 的槽（同 DeckBuilder 的对战门）。每次渲染直读 → 从编辑器回来即刷新。
@@ -24,11 +25,13 @@ export default function PvpDeckPicker({ onPick, onEditDecks, selectedId }) {
           return (
             <button
               key={d.id}
+              data-preset={d.id}
+              aria-pressed={active}
               onClick={() => onPick({ id: d.id, main: d.main, sp: d.sp })}
               className={`py-3 px-2 rounded-xl font-bold text-white text-sm border-2 transition hover:brightness-125 ${active ? 'ring-2 ring-white' : ''}`}
               style={{ background: `${d.color}33`, borderColor: d.color }}
             >
-              <div className="text-2xl leading-tight">{d.icon}</div>
+              <div className="text-2xl leading-tight"><CardPortrait card={{ id: d.sp[0] }}>{d.icon}</CardPortrait></div>
               {d.name}队
             </button>
           )
@@ -45,6 +48,7 @@ export default function PvpDeckPicker({ onPick, onEditDecks, selectedId }) {
             return (
               <button
                 key={id}
+                aria-pressed={active}
                 onClick={() => onPick({ id, main: slot.main, sp: slot.sp })}
                 className={`py-2.5 px-3 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-left text-sm ${active ? 'ring-2 ring-white' : ''}`}
               >

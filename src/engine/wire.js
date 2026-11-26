@@ -48,7 +48,7 @@ import { MAX_FIELD_SLOTS } from '../data/deckRules.js'
  * 光有版本号不是棘轮（`1 === 1` 恒绿，最小修复是「把清单改一行」）。真正的棘轮是
  * SHAPES[PROTOCOL_VERSION] —— **版本编进形状本身，不 bump 就绿不了**。
  */
-export const PROTOCOL_VERSION = 4
+export const PROTOCOL_VERSION = 6
 
 /**
  * 事件环封顶。**测试从这里 import，不写字面量**（写死 = 让「环有多长」多一个真相源）。
@@ -104,7 +104,7 @@ export const INTENT_KINDS = Object.freeze([
  *    host 的浏览器**确实**持有 guest 的手牌（BattleScreen 把两副手牌数组本体注入 setHandRefs）。
  */
 export const INTENT_FIELDS = Object.freeze({
-  play: Object.freeze(['uid', 'slot']),
+  play: Object.freeze(['uid', 'slot', 'rallyUid']),
   playEvent: Object.freeze(['uid']),
   attack: Object.freeze(['atkSlot', 'defSlot']),
   answer: Object.freeze(['qid', 'choice']),
@@ -140,7 +140,7 @@ export const EVENT_FIELDS = Object.freeze({
  * 语义色调。**不是 tailwind class。** 两个理由：
  *   ① 表现层不入协议（guest 的渲染层自己决定 -8000 是什么颜色）
  *   ② Tailwind v4 无 config → 扫**全项目**（含 scripts/、含注释）→ 写在协议或测试里的
- *      class 字面量会被编译进生产 CSS 里的死规则。这是 CLAUDE.md 记着的既有教训。
+ *      class 字面量会被编译进生产 CSS 里的死规则。
  *
  * ⚠️ 扩展纪律：环是**装饰**，但构造器抛错会炸掉 host 的**权威**路径。第 4 步加新 tone 时
  *    先补这里，或给 emit 层加 try/catch。
@@ -311,6 +311,9 @@ export const SHAPES = Object.freeze({
     'turn',
     'winner',
   ]),
+  // v5 adds the optional companion UID to play intents. Public board fields match v4.
+  get 5() { return this[4] },
+  get 6() { return Object.freeze([...this[5], '<side>.leaderShield'].sort()) },
 })
 
 // ================================================================
@@ -341,7 +344,12 @@ export function mintMatchId(entropy) {
  */
 export function viewFor(to, state) {
   if (!isSide(to)) throw new Error(`viewFor: to 必须是合法的一侧，收到 ${JSON.stringify(to)}`)
-  return to === PLAYER ? structuredClone(state) : mirror(state)
+  const view = to === PLAYER ? structuredClone(state) : mirror(state)
+  // Guests receive effective field stats. Only a recovering host needs the offsets.
+  for (const side of [PLAYER, ENEMY]) {
+    for (const card of view[side].field) if (card?.fieldAura) delete card.fieldAura
+  }
+  return view
 }
 
 /**
@@ -750,7 +758,7 @@ const ckFieldSlot = (v) => Number.isInteger(v) && v >= 0 && v < MAX_FIELD_SLOTS
 // 每个 kind 的载荷判据。**只查形状，不查规则** —— {atkSlot: 999} 形状非法（越界），
 // 但 {atkSlot: 0} 指着一个空槽是**规则**问题，交给 rules.js 拒。
 const PAYLOAD_OK = {
-  play: (p) => ckUid(p.uid) && ckFieldSlot(p.slot),
+  play: (p) => ckUid(p.uid) && ckFieldSlot(p.slot) && (p.rallyUid == null || ckUid(p.rallyUid)),
   playEvent: (p) => ckUid(p.uid),
   attack: (p) => ckFieldSlot(p.atkSlot) && (ckFieldSlot(p.defSlot) || p.defSlot === LEADER_SLOT),
   answer: (p) => ckUid(p.qid) && Number.isInteger(p.choice) && p.choice >= 0,

@@ -189,6 +189,11 @@ const ok = (kind, payload) => ({ v: PROTOCOL_VERSION, t: 'intent', g: G, n: 1, k
   assert(decodeIntent(ok('attack', { atkSlot: 0, defSlot: LEADER_SLOT }), ENEMY).ok === true,
     '③c ★ attack 的 defSlot **允许**主人（-1）= 直攻')
   assert(decodeIntent(ok('spChoose', { uid: null }), ENEMY).ok === true, '③c spChoose 的 uid:null = 跳过')
+  for (const rallyUid of [null, 'my-queen']) {
+    const result = decodeIntent(ok('play', { uid: 'ant', slot: 2, rallyUid }), ENEMY)
+    assert(result.ok && result.intent.rallyUid === rallyUid, '③c 传递玩家选择的同伴或跳过召集')
+  }
+  assert(decodeIntent(ok('play', { uid: 'ant', slot: 2, rallyUid: {} }), ENEMY).reason === 'payload', '③c 同伴必须是 UID 或 null')
 }
 
 // ================================================================

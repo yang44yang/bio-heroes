@@ -32,12 +32,12 @@ const rarityBg = {
   SSR: 'border-yellow-400/50 shadow-yellow-400/30 shadow-xl',
 }
 
-export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
+export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initialResults = [] }) {
   const { t } = useLanguage()
   const { pull, pullSp } = useGacha()
   const [pulled, setPulled] = useState([])
   const [pulling, setPulling] = useState(false)
-  const [results, setResults] = useState([])
+  const [results, setResults] = useState(initialResults)
   const [detailCard, setDetailCard] = useState(null)
   const [animatingCards, setAnimatingCards] = useState(null)
   const [showcaseCards, setShowcaseCards] = useState(null)
@@ -153,7 +153,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
           <div className="flex gap-2 justify-center mb-2">
             {featuredCards.map(card => (
               <div key={card.id} className="relative w-[68px] h-[92px]">
-                <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                <BattleCard catalogFace="mini" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
                 {banner.boostFactor && (
                   <div className="absolute -top-1 -right-1 bg-yellow-400 text-black text-[8px] px-1 rounded-full font-black shadow">
                     +{Math.round((banner.boostFactor - 1) * 100)}%
@@ -275,12 +275,13 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
       {!pulling && results.length > 0 && (
         <motion.div
           key="results"
-          className="flex gap-3 flex-wrap justify-center max-w-2xl"
+          className="pull-grid flex gap-3 flex-wrap justify-center max-w-2xl"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
           {results.map((card, i) => (
-            <motion.div
+            <motion.button
+              type="button" data-pull-result={card.id}
               key={card.instanceId || `${card.id}_${i}`}
               className={`relative rounded-xl border-2 ${rarityBg[card.rarity] || ''} overflow-hidden cursor-pointer`}
               initial={{ opacity: 0, y: 40, rotateY: 180 }}
@@ -290,7 +291,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
               transition={{ delay: i * 0.15, type: 'spring', damping: 12 }}
               onClick={() => setDetailCard(card)}
             >
-              <BattleCard card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+              <BattleCard catalogFace="result" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
               {card.isNew ? (
                 <motion.div
                   className="absolute top-0 left-0 bg-gradient-to-r from-green-400 to-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-br-lg shadow-md"
@@ -305,7 +306,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
               <div className="absolute bottom-0 right-0 left-0 bg-gradient-to-t from-cyan-700/90 to-cyan-700/0 text-cyan-100 text-[10px] font-bold text-center py-1 pointer-events-none">
                 {t('gacha.tapDetail')}
               </div>
-            </motion.div>
+            </motion.button>
           ))}
         </motion.div>
       )}
@@ -324,7 +325,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
               {t('gacha.gotRare', { n: srPlus.length })}
             </div>
             <button
-              onClick={() => onGotoDeckBuilder(srPlus.map(c => c.id))}
+              onClick={() => onGotoDeckBuilder(srPlus.map(c => c.id), results)}
               className="w-full bg-white text-purple-700 font-bold py-2 rounded-lg hover:bg-yellow-50"
             >
               {t('gacha.goToDeck')}

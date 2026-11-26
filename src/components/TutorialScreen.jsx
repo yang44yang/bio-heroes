@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, MAX_FIELD_SLOTS, FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS } from '../data/deckRules'
 import {
   TUTORIAL_LEVELS, BASIC_LEVELS, ADVANCED_LEVELS,
@@ -38,6 +39,8 @@ const ARROW_BOUNCE = { up: { y: [0, -4, 0] }, down: { y: [0, 4, 0] }, left: { x:
 
 export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel }) {
   const { t, lang } = useLanguage()
+  const { theme } = useAppearance()
+  const layout = theme.battleLayout
   // 英文时优先取 xxxEn 字段
   const loc = (obj, field) => (lang === 'en' && obj[field + 'En']) ? obj[field + 'En'] : obj[field]
   // 是否从闯关进入（有 initialLevel）
@@ -71,9 +74,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   // Floating damage text
   const [floatingDmgs, setFloatingDmgs] = useState([])
   const floatIdRef = useRef(0)
-  const showFloat = useCallback((side, slot, text, color = 'text-red-400') => {
+  const showFloat = useCallback((side, slot, text, color = 'text-red-400', cue) => {
     const id = ++floatIdRef.current
-    setFloatingDmgs(prev => [...prev, { id, side, slot, text, color }])
+    setFloatingDmgs(prev => [...prev, { id, side, slot, text, color, cue }])
     setTimeout(() => setFloatingDmgs(prev => prev.filter(f => f.id !== id)), 1200)
   }, [])
 
@@ -150,7 +153,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       ? clamp(((u.l + u.r) / 2 - b.left) / b.width * 100)
       : clamp(((u.t + u.b) / 2 - b.top) / b.height * 100)
     setArrow({ dir, offset: `${offset.toFixed(1)}%` })
-  }, [currentStep, phase, playerHand.length, playerField, enemyField, playerSpDeck.length,
+  }, [currentStep, phase, layout, playerHand.length, playerField, enemyField, playerSpDeck.length,
     powerBank.intact, powerBank.stored, playerDiscard.length, resizeTick])
 
 
@@ -189,6 +192,28 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     }
   }, [initialLevel, startLevel])
 
+  // Apply the scripted move with its instruction so a fast tap cannot carry damage into the next step.
+  const executeAutoAction = useCallback(action => {
+    if (action === 'enemy_attack') {
+      const attacker = enemyField.find(Boolean)
+      const slot = playerField.findIndex(Boolean)
+      if (!attacker || slot < 0) return
+      const card = playerField[slot]
+      const hp = Math.max(0, card.currentHp - attacker.atk)
+      setPlayerField(playerField.map((unit, i) => i === slot ? (hp ? { ...card, currentHp: hp } : null) : unit))
+      if (hp === 0) setPlayerDiscard(prev => [...prev, card])
+      showFloat('player', slot, `-${attacker.atk}`, 'text-red-400', cardHasGuard(card) ? 'guard' : undefined)
+    } else if (action === 'enemy_kill_cards') {
+      const killed = playerField.filter(Boolean).slice(0, 2)
+      setPlayerField(playerField.map((card, slot) => {
+        if (!killed.includes(card)) return card
+        showFloat('player', slot, `-${card.currentHp}`, 'text-red-400')
+        return null
+      }))
+      setPlayerDiscard(prev => [...prev, ...killed])
+    }
+  }, [enemyField, playerField, showFloat])
+
   // === 步骤推进 ===
   const advanceStep = useCallback(() => {
     if (!level) return
@@ -211,65 +236,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       // 检查下一步是否有自动动作
       const nextStep = level.steps[nextIdx]
       if (nextStep.autoAction) {
-        setTimeout(() => executeAutoAction(nextStep.autoAction), 600)
+        executeAutoAction(nextStep.autoAction)
       }
     }
-  }, [level, stepIdx, progress])
-
-  // === 脚本AI自动动作 ===
-  const executeAutoAction = useCallback((action) => {
-    switch (action) {
-      case 'enemy_attack': {
-        // 对手用场上第一张卡攻击玩家第一张卡
-        setEnemyField(prev => {
-          const atkCard = prev.find(c => c)
-          if (!atkCard) return prev
-          setPlayerField(pf => {
-            const defIdx = pf.findIndex(c => c)
-            if (defIdx < 0) return pf
-            const next = [...pf]
-            const defCard = { ...next[defIdx] }
-            defCard.currentHp = Math.max(0, defCard.currentHp - atkCard.atk)
-            if (defCard.currentHp <= 0) {
-              // 被击败的卡进入弃牌堆
-              setPlayerDiscard(d => [...d, defCard])
-              next[defIdx] = null
-            } else {
-              next[defIdx] = defCard
-            }
-            showFloat('player', defIdx, `-${atkCard.atk}`, 'text-red-400')
-            return next
-          })
-          // 对手卡也受到反伤（如果有守方攻击力）
-          return prev
-        })
-        break
-      }
-      case 'enemy_kill_cards': {
-        // 对手攻击并击杀玩家的前2张卡
-        setTimeout(() => {
-          setPlayerField(prev => {
-            const next = [...prev]
-            const killed = []
-            for (let i = 0; i < next.length && killed.length < 2; i++) {
-              if (next[i]) {
-                killed.push(next[i])
-                showFloat('player', i, `-${next[i].currentHp}`, 'text-red-400')
-                next[i] = null
-              }
-            }
-            setPlayerDiscard(d => [...d, ...killed])
-            return next
-          })
-        }, 300)
-        break
-      }
-      case 'enemy_pass':
-      default:
-        // 什么都不做
-        break
-    }
-  }, [showFloat])
+  }, [level, stepIdx, progress, executeAutoAction])
 
   // === 玩家操作：出牌 ===
   const handlePlayCard = useCallback((handIdx) => {
@@ -351,7 +321,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     const newDefHp = Math.max(0, defCard.currentHp - atkDmg)
     const newAtkHp = Math.max(0, atkCard.currentHp - defCard.atk)
 
-    showFloat('enemy', defSlot, `-${atkDmg}`, 'text-red-400')
+    showFloat('enemy', defSlot, `-${atkDmg}`, 'text-red-400', cardHasGuard(defCard) ? 'guard' : undefined)
     if (defCard.atk > 0) showFloat('player', atkSlot, `-${defCard.atk}`, 'text-red-400')
 
     setEnemyField(prev => {
@@ -438,22 +408,19 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
     // SP登场效果：全体敌方 -3000
     if (spCard.id === 'sp_trex') {
-      setTimeout(() => {
-        setEnemyField(prev => prev.map((c, i) => {
-          if (!c) return null
-          const newHp = Math.max(0, c.currentHp - 3000)
-          showFloat('enemy', i, '-3000', 'text-orange-400')
-          if (newHp <= 0) return null
-          return { ...c, currentHp: newHp }
-        }))
-        setEnemyLeaderHp(prev => Math.max(0, prev - 3000))
-        showFloat('enemy', -1, '-3000', 'text-orange-400')
-      }, 200)
+      setEnemyField(enemyField.map((card, i) => {
+        if (!card) return null
+        const hp = Math.max(0, card.currentHp - 3000)
+        showFloat('enemy', i, '-3000', 'text-orange-400')
+        return hp > 0 ? { ...card, currentHp: hp } : null
+      }))
+      setEnemyLeaderHp(prev => Math.max(0, prev - 3000))
+      showFloat('enemy', -1, '-3000', 'text-orange-400')
     }
 
     setSummonedThisTurn(prev => new Set([...prev, spCard.uid]))
     advanceStep()
-  }, [playerSpDeck, playerField, showFloat, advanceStep])
+  }, [playerSpDeck, playerField, enemyField, showFloat, advanceStep])
 
   // === 点击处理路由 ===
   const handleHandCardClick = useCallback((idx) => {
@@ -629,7 +596,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: idx * 0.1 }}
         >
-          <span className="text-2xl">{done ? '✅' : unlocked ? lv.icon : '🔒'}</span>
+          <span className="text-2xl">{unlocked && layout?.LessonIllustration ? <layout.LessonIllustration level={lv} art={theme.art}/> : done ? '✅' : unlocked ? lv.icon : '🔒'}</span>
           <div>
             <div className="font-bold text-sm">{loc(lv, 'title')}</div>
             {done && <div className="text-xs text-green-500">{t('tutorial.completed')}</div>}
@@ -716,7 +683,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', damping: 10 }}
         >
-          <div className="text-6xl mb-4">🎉</div>
+          {theme.chapterArt?.ch1 ? <img className="graduation-panorama" src={theme.chapterArt.ch1} alt="" /> :
+            <div className="text-6xl mb-4">🎉</div>}
           <h1 className="text-3xl font-black text-yellow-400 mb-2">{t('tutorial.congrats')}</h1>
           <p className="text-gray-300 mb-6">{t('tutorial.congratsMsg')}</p>
 
@@ -766,7 +734,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="text-5xl mb-4">{level.icon}</div>
+          <div className="lesson-intro-art text-5xl mb-4">{layout?.LessonIllustration ? <layout.LessonIllustration level={level} art={theme.art}/> : level.icon}</div>
           <h2 className="text-2xl font-black mb-4">
             {t('tutorial.levelTitle', { id: level.id, title: loc(level, 'title') })}
           </h2>
@@ -817,7 +785,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring' }}
         >
-          <div className="text-5xl mb-4">🏆</div>
+          <div className="lesson-intro-art text-5xl mb-4">{layout?.LessonIllustration ?
+            <layout.LessonIllustration level={level} art={theme.art} /> : '🏆'}</div>
           <h2 className="text-2xl font-black text-green-400 mb-2">
             {t('tutorial.summaryTitle', { title: loc(level, 'title') })}
           </h2>
@@ -915,6 +884,34 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     const reqFaction = card.factionRequirement.faction
     const reqCount = card.factionRequirement.count
     return (factionMarkers[reqFaction] || 0) < reqCount
+  }
+
+  // Both presentations use the same named-card restriction and its affordability fallback.
+  const anyHandHighlighted = isHighlighted('hand') || playerHand.some((_, i) => isHighlighted(`hand_card_${i}`))
+  const targetHandIdx = playerHand.findIndex((_, i) => isHighlighted(`hand_card_${i}`))
+  const tgt = playerHand[targetHandIdx]
+  const hasRoom = playerField.some(slot => slot === null)
+  const targetPlayable = !!tgt && !isCardLocked(tgt) && tgt.cost <= playerEnergy
+    && (tgt.type === 'event' || hasRoom)
+  const handState = playerHand.map((card, idx) => {
+    const locked = isCardLocked(card)
+    const highlighted = isHighlighted('hand') || isHighlighted(`hand_card_${idx}`)
+    const canClick = isClickable('hand') && !locked && card.cost <= playerEnergy
+      && (card.type === 'event' || hasRoom) && (!targetPlayable || idx === targetHandIdx)
+    const dimmed = anyHandHighlighted && !highlighted && (!isClickable('hand') || targetPlayable)
+    return { card, locked, highlighted, canClick, dimmed }
+  })
+
+  if (layout?.LessonBoard) {
+    return <layout.LessonBoard layout={layout} level={level} title={loc(level, 'title')} turn={turn}
+      step={currentStep} stepIndex={stepIdx} instruction={currentStep && loc(currentStep, 'text')}
+      enemyField={enemyField} playerField={playerField} hand={handState} energy={playerEnergy}
+      enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={powerBank} spCount={playerSpDeck.length}
+      discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
+      selected={selectedAtkSlot} summoned={summonedThisTurn} attacked={attackedThisTurn}
+      isClickable={isClickable} leaderTargetable={leaderTargetable} onSkip={handleSkip}
+      onPlay={handleHandCardClick} onField={handleFieldCardClick} onLeader={() => handleLeaderClick('enemy')}
+      onEndTurn={handleEndTurn} onContinue={handleAcknowledge} onBreak={handleBreakPowerBank} onSummon={handleSummonSp} />
   }
 
   return (
@@ -1213,30 +1210,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       </div>
 
       {/* === 手牌区 === */}
-      {(() => {
-        // ☠️ 别退回硬编码 0..3：手牌可以有第 5 张，硬编码会让它悄悄不受管（守卫 ③-6 的动态一族）
-        const anyHandHighlighted = isHighlighted('hand') || playerHand.some((_, i) => isHighlighted(`hand_card_${i}`))
-        // 高亮点名某一张手牌（hand_card_N）时，其余卡本来就已经压暗成 opacity-30 grayscale
-        // （和 🔒 锁住的卡长得一模一样），却**照样点得动** —— L1 说「点击这张蚂蚁卡」，孩子点蜜蜂
-        // 也一样过关，屏幕在骗人。数据里那个 targetCardIdx 本想管这件事，但组件 0 处引用（死字段，已删）。
-        // 现在唯一真相源就是孩子看得见的高亮：压暗 = 真的不能点（守卫 ③-9 钉死）。
-        // ⚠️ 收紧必须**带退路**：只有被点名那张此刻真出得起（能量 / 空位 / 阵营标记）才收紧，否则退回
-        //    「随便出」—— play_card 的逃生阀只看「有没有任何一张出得起」，无条件收紧会绕过它锁死步骤。
-        const targetHandIdx = playerHand.findIndex((_, i) => isHighlighted(`hand_card_${i}`))
-        const tgt = targetHandIdx >= 0 ? playerHand[targetHandIdx] : null
-        const targetPlayable = !!tgt && !isCardLocked(tgt) && tgt.cost <= playerEnergy
-          && (tgt.type === 'event' || playerField.some(slot => slot === null))
-        return (
       <div className={`px-2 py-1 flex-none ${anyHandHighlighted ? 'relative z-30' : ''}`}>
         <div className="flex gap-1 justify-center flex-wrap">
           {playerHand.map((card, idx) => {
-            const locked = isCardLocked(card)
-            const highlighted = isHighlighted('hand') || isHighlighted(`hand_card_${idx}`)
-            const canClick = isClickable('hand') && !locked && card.cost <= playerEnergy
-              && (!targetPlayable || idx === targetHandIdx)
-            // 压暗 = 「这张现在不该点」。只有两种情况成立：这一步本来就点不了手牌（acknowledge 等），
-            // 或者上面的收紧真的生效了。退回「随便出」时不压暗 —— 否则又是「看起来不能点却点得动」。
-            const dimmed = anyHandHighlighted && !highlighted && (!isClickable('hand') || targetPlayable)
+            const { locked, highlighted, canClick, dimmed } = handState[idx]
             return (
               <motion.div
                 key={card.uid}
@@ -1271,8 +1248,6 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           })}
         </div>
       </div>
-        )
-      })()}
 
       {/* === 操作按钮 === */}
       <div className={`px-4 py-2 flex justify-center gap-3 ${isHighlighted('end_turn_btn') ? 'relative z-30' : ''}`}>
