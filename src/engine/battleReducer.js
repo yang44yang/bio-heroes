@@ -25,6 +25,7 @@
 //    node 的 ESM 不做扩展名补全（Vite 会，所以漏了扩展名 build 照过、只有 npm test 会红）。
 //    同侧参照 engine/aiTarget.js:11。
 import { MAX_FIELD_SLOTS } from '../data/deckRules.js'
+import { reconcileFieldAuras, withoutFieldAura } from './fieldAuras.js'
 import { emptyQuizSlot } from './quizGate.js'
 
 // 主人初始 HP（与 deckRules.LEADER_HP 一致，reducer 保持 React-free 故内联常量）
@@ -138,6 +139,7 @@ const hydrateSide = (init, src) => {
   if (!src || typeof src !== 'object') return init
   const out = {}
   for (const k of Object.keys(init)) out[k] = k in src ? src[k] : init[k]
+  if (!Array.isArray(out.field)) out.field = init.field
   return out
 }
 
@@ -147,13 +149,13 @@ export function battleReducer(state, action) {
     case 'HYDRATE': {
       const src = action.state
       if (!src || typeof src !== 'object') return state
-      return {
+      return reconcileFieldAuras({
         turn: Number.isFinite(src.turn) ? src.turn : initialBattleState.turn,
         activeSide: src.activeSide === 'enemy' ? 'enemy' : 'player',
         winner: src.winner === 'player' || src.winner === 'enemy' ? src.winner : null,
         player: hydrateSide(initialBattleState.player, src.player),
         enemy: hydrateSide(initialBattleState.enemy, src.enemy),
-      }
+      })
     }
     // --- Power Bank（E5c-0）---
     case 'POWERBANK_SET': {
@@ -175,7 +177,7 @@ export function battleReducer(state, action) {
     case 'DISCARD_ADD': {
       // 追加卡（等价旧 setDiscard(prev => [...prev, ...cards])）
       const { side, cards } = action
-      return { ...state, [side]: { ...state[side], discard: [...state[side].discard, ...cards] } }
+      return { ...state, [side]: { ...state[side], discard: [...state[side].discard, ...cards.map(withoutFieldAura)] } }
     }
     case 'DISCARD_SET': {
       // 整堆替换（阵营标记消耗后的 updatedPile / 重置为 []）
@@ -388,9 +390,17 @@ export function battleReducer(state, action) {
       const cur = state[side].field
       const next = typeof value === 'function' ? value(cur) : value
       if (next === cur) return state   // 引用相等 bailout（对齐 useState no-op，死亡扫场 effect deps 不抖）
-      return { ...state, [side]: { ...state[side], field: next } }
+      return reconcileFieldAuras({ ...state, [side]: { ...state[side], field: next } })
     }
 
+    // Resolve simultaneous damage before either side loses a source.
+    case 'COMBAT_FIELDS': {
+      const { side, foe, attackField, defendField } = action
+      return reconcileFieldAuras({ ...state,
+        [side]: { ...state[side], field: attackField(state[side].field) },
+        [foe]: { ...state[foe], field: defendField(state[foe].field) },
+      })
+    }
     default:
       return state
   }

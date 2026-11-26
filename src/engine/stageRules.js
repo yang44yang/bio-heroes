@@ -1,4 +1,4 @@
-import { applyCardDamage } from '../utils/damage.js'
+import { applyCardDamage, damageAfterArmor } from '../utils/damage.js'
 
 /**
  * 闯关特殊规则系统 — Sprint 19 补充
@@ -53,6 +53,7 @@ const mosquitoRule = {
 
     const targetIdx = alive[Math.floor(Math.random() * alive.length)]
     const targetName = playerField[targetIdx].name
+    const damage = damageAfterArmor(playerField[targetIdx], 1000)
 
     setPlayerField(prev => {
       const next = [...prev]
@@ -62,8 +63,8 @@ const mosquitoRule = {
       return next
     })
 
-    addLog(`🦟 蚊虫侵扰！${targetName} 被叮咬，受到 1000 伤害！`)
-    return [{ type: 'STAGE_RULE', text: `🦟 蚊虫侵扰！${targetName} -1000HP`, color: 'text-yellow-400' }]
+    addLog(`🦟 蚊虫侵扰！${targetName} 被叮咬，受到 ${damage} 伤害！`)
+    return [{ type: 'STAGE_RULE', text: `🦟 蚊虫侵扰！${targetName} -${damage}HP`, color: 'text-yellow-400' }]
   },
 }
 

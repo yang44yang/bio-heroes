@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useReducer } from 'react'
 import { useLatestRef } from './useLatestRef.js'
+import { reconcileFieldAuras, withoutFieldAura } from '../engine/fieldAuras.js'
 import { battleReducer, initialBattleState, derivePhase } from '../engine/battleReducer.js'
 // QUIZ_CHANCE 曾在此 import、但从未被引用 —— 问答触发是确定性的（见 tryQuiz：
 // 首次攻击必触发，之后每 ≥3 回合一次），不是 25% 概率。留着这个 import 会让
@@ -422,7 +423,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
             if (target && evt.stat === 'atk') {
               // 实际增减量（ATK 不低于 0，避免负值与回退超调）
               const before = target.atk
-              target.atk = Math.max(0, target.atk + evt.amount)
+              target.atk = Math.max(-(target.fieldAura?.atk ?? 0), target.atk + evt.amount)
               const delta = target.atk - before
               // 时限（evt.turns）：加 atk_boost status，回合结束 processStatuses 按实际 delta 回退，
               // 防永久叠加（与事件卡 buff 同款）。无 turns 保持永久（吞噬成长 / Gene Edit / permanent_debuff）。
@@ -453,7 +454,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
             const slot = damageTargetSlot(prev, evt)
             if (!prev[slot]) return prev
             const next = [...prev]
-            next[slot] = applyCardDamage(prev[slot], evt.damage)
+            next[slot] = applyCardDamage(prev[slot], evt.rawDamage ?? evt.damage)
             return next
           })
           break
@@ -1047,7 +1048,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
             if (!c || c.currentHp <= 0) return c
             return applyCardDamage(c, card.effectValue)
           }))
-          addLog(`💥 ${card.name}：对所有敌方卡造成 ${card.effectValue} 伤害！`)
+          addLog(`💥 ${card.name}：对所有敌方卡发动 ${card.effectValue} 点群攻。`)
         } else if (target === 'destroy_enemy_low_hp') {
           // Destroy one enemy card with HP <= threshold
           const eField = battleStateRef.current[oppSide].field
@@ -1719,11 +1720,15 @@ export function useBattle({ remoteEnemy = false } = {}) {
     const prefix = side === 'player' ? '' : '🔴 '
     // ⚠️ ctx 里的 playerHand/enemyHand 语义是「行动方的手牌 / 对面的手牌」，不是字面的
     //   玩家/敌方 —— 沿用 aiPlayToField 既有的对调写法，别按名字直觉「修正」。
+    const state = battleStateRef.current
+    const own = state[side]
+    const field = own.field.map((c, i) => i === slotIdx ? fieldCard : c)
+    const placed = reconcileFieldAuras({ ...state, [side]: { ...own, field } })
     const playEvents = triggerSkills('onPlay', {
-      card: fieldCard, rallyUid: handsRef.current[side + 'PlayCard'] ? rallyUid : null,
-      friendlyField: battleStateRef.current[side].field.filter((c, i) => c && i !== slotIdx),
-      friendlyFieldRaw: battleStateRef.current[side].field.map((c, i) => i === slotIdx ? fieldCard : c),
-      enemyField: battleStateRef.current[foe].field,
+      card: placed[side].field[slotIdx], rallyUid: handsRef.current[side + 'PlayCard'] ? rallyUid : null,
+      friendlyField: placed[side].field.filter((c, i) => c && i !== slotIdx),
+      friendlyFieldRaw: placed[side].field,
+      enemyField: placed[foe].field,
       playerHand: side === 'player' ? handsRef.current.playerHand : handsRef.current.enemyHand,
       enemyHand: side === 'player' ? handsRef.current.enemyHand : handsRef.current.playerHand,
       discardPile: battleStateRef.current[side].discard,
@@ -1775,7 +1780,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
 
     // E5c-5：被替换下场的卡在 dispatch 前用 battleStateRef 确定性取（updater 闭包读回失效）
     const prevOccupant = battleStateRef.current[side].field[slotIdx]
-    const replaced = (prevOccupant && prevOccupant.currentHp > 0) ? prevOccupant : null
+    const replaced = prevOccupant?.currentHp > 0 ? withoutFieldAura(prevOccupant) : null
     const fieldCard = makeFieldCard(card)
     friendlySetter(prev => {
       const next = [...prev]
@@ -1885,9 +1890,9 @@ export function useBattle({ remoteEnemy = false } = {}) {
   //  defSlot: 0-4 打卡，-1 直攻主人
   // ----------------------------------------------------------------
   // 先结算附带伤害，再在同一份场面结算互击。击杀、溢出与画面共用最终生命值。
-  function applyCombatOutcome({ defField, atkField, defChanges, atkChanges, defSetter, atkSetter, defSlot, atkSlot, mods, outcome, prefix }) {
+  function applyCombatOutcome({ defField, atkField, defChanges, atkChanges, side, defSlot, atkSlot, mods, outcome, prefix }) {
     const { atkDmg, defDmg } = outcome
-    function commitHit(original, changes, setField, slot, damage, ignoreShield) {
+    function prepareHit(original, changes, slot, damage, ignoreShield) {
       const resolve = field => {
         const before = changes.reduce((current, update) => update(current), field)
         if (before[slot]?.uid !== original[slot].uid) return { field: before }
@@ -1896,12 +1901,14 @@ export function useBattle({ remoteEnemy = false } = {}) {
       }
       const hit = resolve(original)
       // Preserve any earlier queued field update when React batches two actions.
-      setField(current => current === original ? hit.field : resolve(current).field)
-      return hit
+      return { ...hit, update: current => current === original ? hit.field : resolve(current).field }
     }
     const defCard = defField[defSlot], atkCard = atkField[atkSlot]
-    const defender = commitHit(defField, defChanges, defSetter, defSlot, atkDmg, mods.ignoreShield)
-    const attacker = commitHit(atkField, atkChanges, atkSetter, atkSlot, defDmg)
+    const defender = prepareHit(defField, defChanges, defSlot, outcome.rawAtkDmg, mods.ignoreShield)
+    const attacker = prepareHit(atkField, atkChanges, atkSlot, outcome.rawDefDmg)
+    dispatch({ type: 'COMBAT_FIELDS', side, foe: opp(side), attackField: attacker.update, defendField: defender.update })
+    if (outcome.rawAtkDmg > atkDmg) addLog(`${defCard.name} 钙化铠甲减免 ${outcome.rawAtkDmg - atkDmg} 伤害。`)
+    if (outcome.rawDefDmg > defDmg) addLog(`${atkCard.name} 钙化铠甲减免 ${outcome.rawDefDmg - defDmg} 反击伤害。`)
     const defKilled = defender.card.currentHp <= 0
     const atkKilled = attacker.card.currentHp <= 0
     const defShieldAbsorbed = defender.absorbed, atkShieldAbsorbed = attacker.absorbed
@@ -1942,7 +1949,6 @@ export function useBattle({ remoteEnemy = false } = {}) {
     const isPlayer = side === 'player'
     const prefix = isPlayer ? '' : '🔴 '
     const friendlySetter = isPlayer ? setPlayerField : setEnemyField
-    const enemySetter = isPlayer ? setEnemyField : setPlayerField
 
     const atkCard = battleStateRef.current[side].field[atkSlot]
     // 能否攻击判定走 engine/rules.js（S1）。它内部依次查 phase → 空位 → canCardAttack。
@@ -2053,7 +2059,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // 技能战斗修饰符（克制加倍/无视护盾/闪避/减伤）从 onAttack/onHit 事件聚合，交结算消费
     const mods = aggregateCombatMods(allPreEvents)
     const {
-      atkDmg, defDmg, defImmune, atkImmune, atkFactionBonus, defFactionBonus, auraApplied,
+      rawAtkDmg, rawDefDmg, atkDmg, defDmg, defImmune, atkImmune, atkFactionBonus, defFactionBonus, auraApplied,
     } = resolveCardCombat({
       attacker: atkCard, defender: defCard, awakenOpts, mods,
       attackerField: battleStateRef.current[side].field, defenderField: battleStateRef.current[foe].field,
@@ -2068,9 +2074,9 @@ export function useBattle({ remoteEnemy = false } = {}) {
 
     // 结算落地（双方场扣血 + 护盾 + 战斗日志）走共享 applyCombatOutcome（决策E3）。
     const { defKilled, atkKilled, defActualDmg, atkActualDmg, defShieldAbsorbed, atkShieldAbsorbed } = applyCombatOutcome({
-      defSetter: enemySetter, atkSetter: friendlySetter, defSlot, atkSlot, defChanges, atkChanges, mods,
+      side, defSlot, atkSlot, defChanges, atkChanges, mods,
       defField: battleStateRef.current[foe].field, atkField: battleStateRef.current[side].field,
-      outcome: { atkDmg, defDmg }, prefix,
+      outcome: { rawAtkDmg, rawDefDmg, atkDmg, defDmg }, prefix,
     })
 
     // 技能后处理（Overpower / Piercing / onDeath）

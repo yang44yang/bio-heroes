@@ -343,7 +343,12 @@ export function mintMatchId(entropy) {
  */
 export function viewFor(to, state) {
   if (!isSide(to)) throw new Error(`viewFor: to 必须是合法的一侧，收到 ${JSON.stringify(to)}`)
-  return to === PLAYER ? structuredClone(state) : mirror(state)
+  const view = to === PLAYER ? structuredClone(state) : mirror(state)
+  // Guests receive effective field stats. Only a recovering host needs the offsets.
+  for (const side of [PLAYER, ENEMY]) {
+    for (const card of view[side].field) if (card?.fieldAura) delete card.fieldAura
+  }
+  return view
 }
 
 /**

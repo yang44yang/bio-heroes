@@ -5,7 +5,7 @@
  * 6 个触发时机，战斗状态机在对应阶段调用 triggerSkills(timing, context)
  */
 
-import { damageTargetSlot, isImmuneToTech } from '../utils/damage.js'
+import { damageAfterArmor, damageTargetSlot, isImmuneToTech } from '../utils/damage.js'
 import { skillRegistry } from './skillRegistry.js'
 
 export const SKILL_TIMINGS = {
@@ -70,11 +70,15 @@ export function triggerSkills(timing, context) {
           const arr = Array.isArray(result) ? result : [result]
           for (let event of arr) {
             if (turnStartField && event.type === 'SUMMON_CARD') turnStartField[event.slot] = event.card
-            if (card.faction === 'tech' && event.type === 'AOE_DAMAGE' && event.damage > 0) {
+            if (event.type === 'AOE_DAMAGE' && event.damage > 0) {
               const field = (event._side === 'attacker' ? context.attackerField ?? context.friendlyField : context.enemyField) ?? []
               const target = field[damageTargetSlot(field, event)]
-              if (target && isImmuneToTech(target)) {
+              if (target && card.faction === 'tech' && isImmuneToTech(target)) {
                 event = { ...event, type: 'TECH_IMMUNE', damage: 0, message: `${target.name} 免疫了科技系伤害。` }
+              } else if (target) {
+                const damage = damageAfterArmor(target, event.damage)
+                if (damage !== event.damage) event = { ...event, damage, rawDamage: event.damage,
+                  message: `${card.name} 的${skill.name}命中${target.name}，钙化铠甲减伤后为 ${damage}。` }
               }
             }
             events.push({ ...event, skillKey: skill.nameEn, sourceUid: card.uid })

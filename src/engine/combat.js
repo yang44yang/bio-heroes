@@ -12,17 +12,18 @@
 //   字段，调用方用 aggregateCombatMods() 折叠后传进来，这里消费。直攻主人仍走既有的
 //   RUSH_BOOST→flat×2 路径、与本函数无关，不双算。
 
-import { applyCardDamage, calcCardBattle } from '../utils/damage.js'
+import { applyHpLoss, calcCardBattle, damageAfterArmor } from '../utils/damage.js'
 import { applyShieldAbsorb } from './statusEffects.js'
 
 // 只改副本。用同一次结算给出剩余生命、护盾吸收和实际扣血，供战报与击杀技能共用。
-export function settleCombatHit(card, damage, ignoreShield = false) {
+export function settleCombatHit(card, rawDamage, ignoreShield = false) {
+  const damage = damageAfterArmor(card, rawDamage)
   const shielded = !ignoreShield && card.statuses?.some(s => s.type === 'shield')
   const before = shielded ? { ...card, statuses: card.statuses.map(s => ({ ...s })) } : card
   const incoming = shielded ? applyShieldAbsorb(before, damage) : damage
-  const after = applyCardDamage(before, incoming)
+  const after = applyHpLoss(before, incoming)
   const saved = after.statuses !== before.statuses
-  return { card: after, saved, absorbed: damage - incoming,
+  return { card: after, saved, damage, absorbed: damage - incoming,
     actualDamage: saved ? before.currentHp - after.currentHp : incoming }
 }
 
@@ -88,8 +89,9 @@ export function resolveCardCombat({ attacker, defender, awakenOpts = {}, attacke
   const defenderHit = settleCombatHit(defender, atkDmg, m.ignoreShield)
   const attackerHit = settleCombatHit(attacker, defDmg)
   return {
-    atkDmg,
-    defDmg,
+    rawAtkDmg: atkDmg, rawDefDmg: defDmg,
+    atkDmg: defenderHit.damage,
+    defDmg: attackerHit.damage,
     defActualDmg: defenderHit.actualDamage,
     atkActualDmg: attackerHit.actualDamage,
     defShieldAbsorbed: defenderHit.absorbed,

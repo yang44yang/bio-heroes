@@ -618,10 +618,10 @@ export const skillRegistry = {
   // ===========================================
   // Phase 3 — passiveAura 光环部分（3 技能 by damage.js 检查）
   // ===========================================
-  // 这些技能 timing='passive'，伤害计算时自动检查（见 damage.js calcAuraEffects）
+  // 抗菌光环在伤害计算时检查。飞沫过滤和免疫瓦解在场地变化时更新双方卡牌数值。
   'Antibacterial Aura':   { timing: 'passive', execute: null },  // 友方受病原系伤害 -30%
   'Droplet Filter':       { timing: 'passive', execute: null },  // 敌方病原系 ATK -500
-  'Immune Collapse':      { timing: 'passive', execute: null },  // 敌方人体系 ATK -20%
+  'Immune Collapse':      { timing: 'passive', execute: null },  // 敌方人体系 ATK / HP -20%
 
   // Phase 3 — passiveAura 回合触发部分（4 技能）
   'Nutrient Drain':       { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDrain(ctx, { amount: 500 }) },
@@ -1086,33 +1086,15 @@ export const skillRegistry = {
     },
   },
 
-  // 5. Calcified Armor (SP·骨骼巨人) — 多 timing: onHit 减伤 30% + onDeath 主人 5000 盾
+  // Guard is checked during targeting. damageAfterArmor covers incoming combat and skill damage.
   'Calcified Armor': {
-    timing: ['onHit', 'onDeath'],
-    execute: (ctx) => {
-      if (ctx._timing === 'onHit') {
-        // 减伤 30%（通过 ctx.damageReduction 传递给伤害计算）
-        if (ctx.attacker) {
-          const reduction = Math.floor((ctx.attacker.atk || 0) * 0.3)
-          ctx.damageReduction = (ctx.damageReduction || 0) + reduction
-          return {
-            type: 'RUSH_BOOST', source: ctx.card?.name,
-            message: `🦴 ${ctx.card?.name} 钙化铠甲减免 ${reduction} 伤害！`,
-          }
-        }
-        return null
-      }
-      if (ctx._timing === 'onDeath') {
-        // 给主人留 5000 盾 — 通过 APPLY_STATUS 给"主人"不可行，改为直接给主人回血（近似）
-        return {
-          type: 'HEAL_LEADER',
-          amount: 5000,
-          source: ctx.card?.name,
-          message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾（回血）！`,
-        }
-      }
-      return null
-    },
+    timing: 'onDeath',
+    execute: ctx => ({
+      type: 'HEAL_LEADER',
+      amount: 5000,
+      source: ctx.card?.name,
+      message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾（回血）！`,
+    }),
   },
 
   // 6. Infection Spread (SP·僵尸瘟疫) — 所有敌方百分比 DOT 3 回合

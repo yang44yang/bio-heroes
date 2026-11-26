@@ -1,5 +1,6 @@
 // The browser probes call the production hook. Each independent case starts from a disposable battle snapshot.
 import React from 'react'
+import { checkFieldAuras } from './field-aura-audit.js'
 import { checkColonyAndResistance } from './colony-resistance-audit.js'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -74,9 +75,10 @@ export async function run(settlementOnly = false) {
   const root = createRoot(document.getElementById('app'))
   flushSync(() => root.render(React.createElement(Fixture)))
   const settle = () => new Promise(resolve => setTimeout(resolve, 15))
-  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], energy = 10, turn = 3, activeSide = 'player', bank, engine = {} } = {}) {
+  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], enemyDiscard = [], energy = 10, turn = 3, activeSide = 'player', bank, engine = {} } = {}) {
     const state = structuredClone(initialBattleState)
     Object.assign(state.player, { phase, energy, field: player, discard, leaderHp: leader })
+    state.enemy.discard = enemyDiscard
     state.enemy.field = enemy
     state.activeSide = activeSide
     Object.assign(state[activeSide], { phase, energy })
@@ -99,6 +101,13 @@ export async function run(settlementOnly = false) {
     return boardCues(before, captureBoard(battle), battle.skillEvents.slice(count))
   }
 
+  if (!settlementOnly || settlementOnly === 'auras') {
+    await checkFieldAuras({ setup, perform, record, current: () => battle, unit, six, target })
+    if (settlementOnly === 'auras') {
+      root.unmount()
+      return {inventory,cases}
+    }
+  }
   if (settlementOnly !== true) {
     await checkColonyAndResistance({ setup, perform, record, current: () => battle, unit, six, target })
     if (settlementOnly === 'colony') {

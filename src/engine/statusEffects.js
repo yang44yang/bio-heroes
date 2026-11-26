@@ -164,7 +164,8 @@ export function processStatuses(card) {
         if (status.turnsLeft > 1) {
           remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })
         } else {
-          card.atk = Math.max(0, card.atk - status.amount)
+          // The board reapplies its aura after this update. Clamp the underlying ATK.
+          card.atk = Math.max(-(card.fieldAura?.atk ?? 0), card.atk - status.amount)
           events.push({
             type: 'ATK_BOOST_CLEAR',
             target: card.name,
