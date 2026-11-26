@@ -1,6 +1,7 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useAppearance } from '../appearance/Appearance'
 // ☠️ 这两个数字曾经写死在文案里（「60张卡牌」「17个关卡」），而真实是 157 张 / 29 关 ——
 //    孩子读到的第一屏就是错的。手写数字必然随内容漂移，所以一律**从真相源现算**
 //    （守卫 test-copy-truth ② 钉死：文案里不许再出现写死的数字）。
@@ -9,6 +10,7 @@ import { campaignData } from '../data/campaignData'
 
 export default function IntroModal({ onStartTutorial, onSkip }) {
   const { t } = useLanguage()
+  const { theme } = useAppearance()
   const stageCount = campaignData.chapters.reduce((n, ch) => n + ch.stages.length, 0)
 
   const FEATURES = [
@@ -42,7 +44,8 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
       >
         {/* 标题区 */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 48, marginBottom: 8 }}>🧬⚔️🦠</div>
+          {theme.chapterArt?.ch1 ? <img className="intro-panorama" alt="" src={theme.chapterArt.ch1} /> :
+            <div style={{ fontSize: 48, marginBottom: 8 }}>🧬⚔️🦠</div>}
           <div style={{ color: 'var(--modal-title, #f1c40f)', fontSize: 22, fontWeight: 500, marginBottom: 6 }}>Bio Heroes</div>
           <div style={{ color: 'var(--modal-quiet, #8899bb)', fontSize: 15 }}>{t('intro.tagline')}</div>
         </div>

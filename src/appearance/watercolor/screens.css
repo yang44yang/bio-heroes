@@ -23,7 +23,7 @@
 }
 [data-ui-theme=watercolor] body,
 [data-ui-theme=watercolor] [data-game-screen] {
-  color: var(--ink); background: var(--paper); font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color: var(--ink); background: var(--paper); font-family: var(--field-symbols, system-ui),"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
 [data-ui-theme=watercolor] .game-topbar {
   --bar-paper: #f8f6ed; --bar-rule: #c7d0c0; --bar-ink: #324e41;
@@ -33,7 +33,7 @@
 [data-ui-theme=watercolor] .font-black { font-weight: 600; }
 [data-ui-theme=watercolor] :is(h1,h2,h3) { letter-spacing: .015em; }
 [data-ui-theme=watercolor] [data-game-screen] > div > div > h1,
-[data-ui-theme=watercolor] .home-page h1 { font-family: "Songti SC","Songti TC","STSong",Georgia,serif; font-weight: 550; color: var(--ink); }
+[data-ui-theme=watercolor] .home-page h1 { font-family: var(--field-symbols, system-ui),"Songti SC","Songti TC","STSong",Georgia,serif; font-weight: 550; color: var(--ink); }
 [data-ui-theme=watercolor] :is(.shadow-lg,.shadow-xl,.shadow-2xl) { box-shadow: 0 4px 16px #344c3814; }
 [data-ui-theme=watercolor] :is(.bg-gray-800,.bg-gray-800\/50,.bg-gray-800\/60,.bg-gray-800\/80).rounded-xl,
 [data-ui-theme=watercolor] :is(.bg-gray-800,.bg-gray-900).rounded-2xl { box-shadow: inset 0 0 0 1px #bac5b97a, 0 3px 10px #3347330a; }
@@ -44,7 +44,7 @@
 [data-ui-theme=watercolor] .home-menu > div:first-child { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 [data-ui-theme=watercolor] .home-menu button { background: #fffdf6; border: 1px solid #bfcbba; margin-bottom: 0; min-height: 44px; color: var(--ink); font-weight: 520; }
 [data-ui-theme=watercolor] .home-menu button:hover { border-color: #738d77; }
-[data-ui-theme=watercolor] .home-menu > div:first-child button:first-child { grid-column: 1/-1; position: relative; isolation: isolate; overflow: hidden; min-height: clamp(90px,16vh,150px); text-align: start; padding-inline: clamp(16px,4vw,40px); font: 550 clamp(20px,3.5vw,32px)/1.2 "Songti SC",Georgia,serif; }
+[data-ui-theme=watercolor] .home-menu > div:first-child button:first-child { grid-column: 1/-1; position: relative; isolation: isolate; overflow: hidden; min-height: clamp(90px,16vh,150px); text-align: start; padding-inline: clamp(16px,4vw,40px); font: 550 clamp(20px,3.5vw,32px)/1.2 var(--field-symbols, system-ui),"Songti SC",Georgia,serif; }
 .home-chapter-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 46%; }
 .home-chapter-art + span::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#f9f5e9 3%,#f9f5e9e0 24%,transparent 66%); }
 .chapter-panorama { width: 100%; height: clamp(80px,15vw,150px); border-radius: 12px; object-fit: cover; object-position: 62% 46%; margin-block: 10px; }
@@ -71,18 +71,18 @@
 .dex-ownership button { padding: 7px 13px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .dex-ownership button[aria-pressed=true] { background: var(--action); color: var(--on-action); border-color: var(--action); }
 [data-ui-theme=watercolor] [data-game-screen=collection] .grid:has(> button [data-card-id]),
-[data-ui-theme=watercolor] [data-game-screen=deckBuilder] .grid:has(> div [data-card-id]) {
+[data-ui-theme=watercolor] .deck-editor .grid:has(> div [data-card-id]) {
   grid-template-columns: repeat(auto-fill,minmax(min(128px,43%),1fr)); gap: 16px 12px;
 }
-[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=icon] {
+[data-ui-theme=watercolor] :is([data-game-screen=collection],.deck-editor) .grid [data-cq=icon] {
   height: auto; aspect-ratio: 3 / 2; margin: 0; font-size: 27px;
 }
-[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=icon] img { filter: saturate(.78); }
-[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=name] {
+[data-ui-theme=watercolor] :is([data-game-screen=collection],.deck-editor) .grid [data-cq=icon] img { filter: saturate(.78); }
+[data-ui-theme=watercolor] :is([data-game-screen=collection],.deck-editor) .grid [data-cq=name] {
   margin-block: 5px 3px; font-size: 12px; line-height: 1.4; font-weight: 520;
 }
-[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid [data-cq=hpbar] { height: 13px; }
-[data-ui-theme=watercolor] :is([data-game-screen=collection],[data-game-screen=deckBuilder]) .grid :is([data-cq=hptext],[data-cq=stats]) { font-size: 10px; }
+[data-ui-theme=watercolor] :is([data-game-screen=collection],.deck-editor) .grid [data-cq=hpbar] { height: 13px; }
+[data-ui-theme=watercolor] :is([data-game-screen=collection],.deck-editor) .grid :is([data-cq=hptext],[data-cq=stats]) { font-size: 10px; }
 [data-ui-theme=watercolor] [data-game-screen=collection] .grid button:has([data-card-id]) { min-width: 0; text-align: start; }
 [data-ui-theme=watercolor] [data-game-screen=collection] .grid button > .absolute.top-1.left-1 { top: auto; left: 7px; bottom: auto; transform: translateY(5px); position: static; display: inline-block; background: transparent; color: var(--muted); padding: 0 4px; }
 [data-ui-theme=watercolor] [data-game-screen=collection] .grid button [data-card-id] { height: auto; }
@@ -106,7 +106,7 @@
 [data-ui-theme=watercolor] .detail-emblem [data-cq=stats] { font-size: 10px; }
 [data-ui-theme=watercolor] [data-battle-face]:not([data-illustrated]) [data-cq=icon] { font-size: clamp(20px,4vw,36px); }
 [data-ui-theme=watercolor] .battle-result { background: #fbf9ed; padding: 22px; border-radius: 18px; border: 1px solid var(--line); width: min(90vw,380px); max-height: 90dvh; overflow: auto; }
-[data-ui-theme=watercolor] .battle-result .text-5xl { font: 550 clamp(30px,7vw,46px)/1.3 "Songti SC",Georgia,serif; text-shadow: none !important; }
+[data-ui-theme=watercolor] .battle-result .text-5xl { font: 550 clamp(30px,7vw,46px)/1.3 var(--field-symbols, system-ui),"Songti SC",Georgia,serif; text-shadow: none !important; }
 [data-ui-theme=watercolor] .card-showcase > div:last-child { background: var(--paper); }
 .detail-close-bar { position: sticky; top: 0; z-index: 5; height: 0; display: flex; justify-content: flex-end; }
 .detail-close-bar button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink,#edf2f7); background: var(--panel,#253044); font-size: 22px; cursor: pointer; box-shadow: 0 2px 6px #24372b25; }

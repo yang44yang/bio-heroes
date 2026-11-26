@@ -719,7 +719,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', damping: 10 }}
         >
-          <div className="text-6xl mb-4">🎉</div>
+          {theme.chapterArt?.ch1 ? <img className="graduation-panorama" src={theme.chapterArt.ch1} alt="" /> :
+            <div className="text-6xl mb-4">🎉</div>}
           <h1 className="text-3xl font-black text-yellow-400 mb-2">{t('tutorial.congrats')}</h1>
           <p className="text-gray-300 mb-6">{t('tutorial.congratsMsg')}</p>
 
@@ -820,7 +821,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring' }}
         >
-          <div className="text-5xl mb-4">🏆</div>
+          <div className="lesson-intro-art text-5xl mb-4">{layout?.LessonIllustration ?
+            <layout.LessonIllustration level={level} art={theme.art} /> : '🏆'}</div>
           <h2 className="text-2xl font-black text-green-400 mb-2">
             {t('tutorial.summaryTitle', { title: loc(level, 'title') })}
           </h2>

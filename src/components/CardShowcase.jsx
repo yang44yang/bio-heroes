@@ -116,11 +116,11 @@ export default function CardShowcase({ cards, onDone }) {
               )}
             </div>
 
-            <div className="flex justify-center gap-5 text-base mb-4">
+            {theme.CardVitals ? <theme.CardVitals card={card} /> : <div className="flex justify-center gap-5 text-base mb-4">
               {card.atk != null && <span className="text-red-400 font-bold">⚔️ {card.atk}</span>}
               {card.hp != null && <span className="text-green-400 font-bold">❤️ {card.hp}</span>}
               {cost != null && <span className="text-blue-400 font-bold">⚡ {cost}</span>}
-            </div>
+            </div>}
 
             {card.skills?.length > 0 && (
               <div className="w-full max-w-md space-y-2 mb-3">

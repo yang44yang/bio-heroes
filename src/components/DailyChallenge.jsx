@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '../i18n/LanguageContext'
+import { useAppearance } from '../appearance/Appearance'
+import { getCardArt } from '../appearance/cardArt'
 import { prevDateStr } from '../data/dailyChallenges'
 import GachaQuizModal, { selectQuizForPull } from './GachaQuizModal'
 
@@ -8,6 +10,8 @@ import GachaQuizModal, { selectQuizForPull } from './GachaQuizModal'
 export default function DailyChallenge({ daily, economy, justWon, onClearResult, onStartChallenge, onBack }) {
   const { t, lang } = useLanguage()
   const { todayChallenge: ch, status, currentStreak, maxStreak, history, today } = daily
+  const { theme } = useAppearance()
+  const illustration = getCardArt(theme, { id: ch.theme.cardId })
   const dual = (zh, en) => (lang === 'en' ? (en || zh) : zh)
 
   // 最近 7 天：从今天往前 6 天，标记是否完成
@@ -48,6 +52,17 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
         <div className="text-orange-400 font-bold text-sm">🔥 {currentStreak}</div>
       </div>
 
+      {illustration && (
+        <div className="daily-feature">
+          <img src={illustration.src} alt="" data-daily-art={ch.theme.cardId} />
+          <div>
+            <p>{dual('今日主题', 'Today’s Theme')}</p>
+            <h2>{dual(ch.theme.name, ch.theme.nameEn)}</h2>
+            <div>{dual(ch.theme.point, ch.theme.pointEn)}</div>
+          </div>
+        </div>
+      )}
+
       {/* streak 卡 */}
       <div className="bg-gradient-to-r from-orange-600/30 to-amber-600/20 border border-orange-500/40 rounded-2xl p-4 mb-4 text-center">
         <div className="text-3xl font-black text-orange-300">🔥 {currentStreak}</div>
@@ -74,11 +89,11 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
       </div>
 
       {/* 今日主题 */}
-      <div className="bg-cyan-900/30 border-l-4 border-cyan-400 rounded-xl p-4 mb-3">
+      {!illustration && <div className="bg-cyan-900/30 border-l-4 border-cyan-400 rounded-xl p-4 mb-3">
         <div className="text-xs text-cyan-300 font-bold mb-1">{dual('🔬 今日主题', '🔬 Today’s Theme')}</div>
         <div className="text-lg font-black text-white">{ch.theme.emoji} {dual(ch.theme.name, ch.theme.nameEn)}</div>
         <div className="text-sm text-gray-200 mt-1 leading-relaxed">{dual(ch.theme.point, ch.theme.pointEn)}</div>
-      </div>
+      </div>}
 
       {/* 今日规则（约束） */}
       <div className={`rounded-xl p-4 mb-3 border-l-4 ${ch.constraint.kind === 'buff' ? 'bg-emerald-900/30 border-emerald-400' : 'bg-orange-900/30 border-orange-400'}`}>
@@ -118,18 +133,18 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
       <AnimatePresence>
         {justWon?.reward && !showQuiz && (
           <motion.div
-            className="fixed inset-0 z-[120] flex items-center justify-center p-4"
-            style={{ background: 'rgba(0,0,0,0.9)' }}
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/90"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={finishReward}
           >
             <motion.div
-              className="bg-gradient-to-br from-teal-600 to-cyan-700 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl"
+              className="reward-panel bg-gradient-to-br from-teal-600 to-cyan-700 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl"
+              role="dialog" aria-modal="true" aria-labelledby="daily-reward-title"
               initial={{ scale: 0.6, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 14 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="text-5xl mb-2">🎉</div>
-              <div className="text-2xl font-black text-white mb-1">{dual('挑战成功！', 'Challenge Complete!')}</div>
+              {illustration ? <img className="daily-reward-art" src={illustration.src} alt="" /> : <div className="text-5xl mb-2">🎉</div>}
+              <div id="daily-reward-title" className="text-2xl font-black text-white mb-1">{dual('挑战成功！', 'Challenge Complete!')}</div>
               <div className="text-sm text-teal-100 mb-4">🔥 {dual(`连续 ${justWon.streak} 天`, `${justWon.streak}-day streak`)}</div>
               <div className="bg-black/30 rounded-xl p-4 mb-4 space-y-1.5 text-left">
                 <div className="text-yellow-300 font-bold">🪙 +{justWon.reward.coins} {dual('金币', 'coins')}</div>
@@ -153,7 +168,7 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
 
       {/* 当日主题问答彩蛋（答对 +20 金币） */}
       {showQuiz && dailyQuiz && (
-        <GachaQuizModal quiz={dailyQuiz} onComplete={finishQuiz} />
+        <GachaQuizModal quiz={dailyQuiz} onComplete={finishQuiz} continueLabel={dual('返回今日挑战', 'Back to Daily Challenge')} />
       )}
     </div>
   )

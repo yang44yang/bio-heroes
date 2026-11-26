@@ -433,7 +433,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
 
   // === Deck editor ===
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col">
+    <div className="deck-editor w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-3">

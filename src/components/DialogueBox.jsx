@@ -26,6 +26,7 @@ export default function DialogueBox({ dialogues, currentIdx, onNext, onSkip }) {
       onClick={onNext}
     >
       <motion.div
+        data-dialogue-speaker={d.speaker}
         className={`w-full max-w-lg rounded-2xl p-4 border-2 relative ${
           isNarrator
             ? 'bg-indigo-950/95 border-indigo-500'

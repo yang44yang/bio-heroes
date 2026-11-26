@@ -1,12 +1,17 @@
 import { classic } from './Appearance'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import SpecimenCard from './watercolor/SpecimenCard'
+import CardVitals from './watercolor/CardVitals'
 import { fieldGuideLayout } from './watercolor/BattleLayout'
 import campaignArt from './watercolor/art/campaign.webp'
+import trainingArt from './watercolor/chapters/training.webp'
+import ecologyArt from './watercolor/chapters/ecology.webp'
+import medicineArt from './watercolor/chapters/medicine.webp'
 import './watercolor/watercolor.css'
 import './watercolor/palette.css'
 import './watercolor/screens.css'
 import './watercolor/card-surfaces.css'
+import './watercolor/encounters.css'
 
 const images = import.meta.glob('./watercolor/art/*.webp', { eager: true, import: 'default' })
 const subjects = {
@@ -45,5 +50,6 @@ art.cheetah_sprinter.focus = '56% 38%'
 
 export const themes = [classic, {
   id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', browserColor: '#f8f6ed', art,
-  campaignArt, CatalogCard: SpecimenCard, collectionArchive: true, battleLayout: fieldGuideLayout,
+  campaignArt, chapterArt: { ch1: trainingArt, ch2: campaignArt, ch3: ecologyArt, ch4: medicineArt },
+  CatalogCard: SpecimenCard, CardVitals, collectionArchive: true, battleLayout: fieldGuideLayout,
 }]

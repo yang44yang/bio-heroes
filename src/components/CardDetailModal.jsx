@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
 import { getCardArt } from '../appearance/cardArt'
 import { useAppearance } from '../appearance/Appearance'
-import { FACTIONS, spEarliestSummonTurn } from '../data/deckRules'
+import { FACTIONS, SUBTYPES, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
 import { describeStatus } from '../utils/statusDescriptor'
 
@@ -49,6 +49,7 @@ export default function CardDetailModal({
   const art = getCardArt(theme, card)
 
   const faction = FACTIONS[card.faction]
+  const subtype = SUBTYPES[card.faction]?.find(type => type.key === card.subType)
   const cost = card.cost ?? card.spCost
   const showOwnership = ownership && (context === 'gacha' || context === 'deck' || context === 'collection')
   const req = card.factionRequirement
@@ -124,11 +125,11 @@ export default function CardDetailModal({
               </span>
             )}
             {card.subType && (
-              <span className="px-2 py-0.5 bg-gray-800 rounded-full text-gray-300">{card.subType}</span>
+              <span className="px-2 py-0.5 bg-gray-800 rounded-full text-gray-300">{subtype ? localName(subtype) : card.subType}</span>
             )}
           </div>
 
-          <div className="flex justify-center gap-4 text-sm mb-3">
+          {theme.CardVitals ? <theme.CardVitals card={card} /> : <div className="flex justify-center gap-4 text-sm mb-3">
             {card.atk != null && (() => {
               // 战斗实例有 baseAtk → 显示当前值 + 增量(buff/突变/减益后)；图鉴/卡组无 baseAtk → 只显示数值
               const delta = card.baseAtk != null ? card.atk - card.baseAtk : 0
@@ -160,7 +161,7 @@ export default function CardDetailModal({
               <span className="text-green-400">❤️ {card.hp}</span>
             )}
             {cost != null && <span className="text-blue-400">{t('collection.detail.cost', { n: cost })}</span>}
-          </div>
+          </div>}
 
           {/* SP 召唤回合门槛（看费用；与 useBattle 门槛逻辑同一公式 spEarliestSummonTurn）*/}
           {card.type === 'sp' && card.spCost != null && (

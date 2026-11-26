@@ -56,6 +56,21 @@ try {
   const source = await visibleImage(page.locator(`[data-flip-card="${id}"] img`))
   const reveal = page.locator(`[data-showcase-card="${id}"]`)
   assert.equal(await visibleImage(reveal.locator('[data-detail-art]')), source)
+  assert.deepEqual(await reveal.locator('.card-vitals dd').allTextContents(), ['2000', '1000', '1'])
+  await page.evaluate(() => document.fonts.ready)
+  const client = await page.context().newCDPSession(page)
+  await client.send('DOM.enable')
+  await client.send('CSS.enable')
+  const { root } = await client.send('DOM.getDocument')
+  const { nodeIds } = await client.send('DOM.querySelectorAll', {
+    nodeId: root.nodeId, selector: '[data-showcase-card] .card-vitals dt span',
+  })
+  assert.equal(nodeIds.length, 3)
+  for (const nodeId of nodeIds) {
+    const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId })
+    assert(fonts.some(font => font.familyName === 'Bio Field Symbols' && font.isCustomFont))
+  }
+  await client.detach()
   await reveal.locator('button').last().click()
   assert.equal(await visibleImage(page.locator(`[data-pull-result="${id}"] img`)), source)
 

@@ -302,38 +302,29 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // === 闯关对话 ===
   const [dialoguePhase, setDialoguePhase] = useState(campaignConfig?.dialogue?.before ? 'before' : null)
   const [dialogueIdx, setDialogueIdx] = useState(0)
-  const currentDialogues = dialoguePhase === 'before' ? campaignConfig?.dialogue?.before
-    : dialoguePhase === 'after' ? campaignConfig?.dialogue?.after
+  const [endingRead, setEndingRead] = useState(false)
+  const [endingIdx, setEndingIdx] = useState(0)
+  const showEnding = battle.winner === 'player' && campaignConfig?.dialogue?.after?.length > 0 && !endingRead
+  const currentDialogues = showEnding ? campaignConfig.dialogue.after
+    : dialoguePhase === 'before' ? campaignConfig?.dialogue?.before
     : dialoguePhase === 'bossHalfHP' ? campaignConfig?.dialogue?.bossHalfHP
     : null
 
-  const handleDialogueNext = useCallback(() => {
-    if (!currentDialogues) return
-    if (dialogueIdx + 1 < currentDialogues.length) {
-      setDialogueIdx(i => i + 1)
-    } else {
-      setDialoguePhase(null)
-      setDialogueIdx(0)
-    }
-  }, [currentDialogues, dialogueIdx])
-
   const handleDialogueSkip = useCallback(() => {
+    if (showEnding) setEndingRead(true)
     setDialoguePhase(null)
     setDialogueIdx(0)
-  }, [])
+  }, [showEnding])
 
-  // 战后对话触发
-  const postDialogueTriggered = useRef(false)
-  useEffect(() => {
-    if (battle.winner && !postDialogueTriggered.current && campaignConfig?.dialogue?.after) {
-      postDialogueTriggered.current = true
-      // 延迟一下让胜利画面先渲染
-      setTimeout(() => {
-        setDialoguePhase('after')
-        setDialogueIdx(0)
-      }, 1500)
+  const handleDialogueNext = useCallback(() => {
+    if (!currentDialogues) return
+    if ((showEnding ? endingIdx : dialogueIdx) + 1 < currentDialogues.length) {
+      if (showEnding) setEndingIdx(i => i + 1)
+      else setDialogueIdx(i => i + 1)
+    } else {
+      handleDialogueSkip()
     }
-  }, [battle.winner, campaignConfig])
+  }, [currentDialogues, dialogueIdx, endingIdx, showEnding, handleDialogueSkip])
 
   // === 重新开始 ===
   const handleRestart = useCallback(() => {
@@ -345,7 +336,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     setAwakenText(null)
     floatIdRef.current = 0
     enemyPlaced.current = false
-    postDialogueTriggered.current = false
+    setEndingRead(false)
+    setEndingIdx(0)
     playerHand.initHand()
     enemyHand.initHand()
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
@@ -855,9 +847,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     <div className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true" data-board-layout={layout?.id}
       style={layout ? { '--field-columns': columns } : undefined}>
 
-      {/* 即时提示 (Sprint 21) */}
-      <BattleHintOverlay hint={activeHint} onDismiss={dismissHint} />
-
       {/* Sprint 27 / 28: 揭示手牌浮窗 — 玩家触发需点击确认，AI 触发 3 秒自动消失 */}
       <AnimatePresence>
         {revealedCards && (
@@ -1081,7 +1070,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <button
                   onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
                   className="absolute top-0.5 right-0.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  aria-label={t('common.details')}
+                  data-card-info aria-label={t('common.details')}
                 >
                   ⓘ
                 </button>
@@ -1169,7 +1158,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <button
                   onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
                   className="absolute top-0.5 right-0.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  aria-label={t('common.details')}
+                  data-card-info aria-label={t('common.details')}
                 >
                   ⓘ
                 </button>
@@ -1320,7 +1309,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <button
                   onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
                   className="absolute -top-1 -right-1 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-cyan-600/90 hover:bg-cyan-500 text-white text-[10px] sm:text-xs font-bold flex items-center justify-center shadow-lg border border-cyan-300/60"
-                  aria-label={t('common.details')}
+                  data-card-info aria-label={t('common.details')}
                 >
                   ⓘ
                 </button>
@@ -1372,6 +1361,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         document.body
       )}
 
+      <BattleHintOverlay hint={activeHint} onDismiss={dismissHint} />
+
       {/* SP 召唤选择弹窗 —— **只为玩家自己弹**。
           ⚠️ `pendingSpSummon` 的形状本来就是 `{ side, candidates }`（useBattle 的注释写着），
              但这里此前**没读 side**。今天无害（引擎的两个写入点都硬编码 side:'player'），
@@ -1406,7 +1397,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     playSound('spSummon')
                   }}
                 >
-                  <BattleCard card={sp} hp={sp.hp} maxHp={sp.hp} isPlayer={true} isActive={false} />
+                  <BattleCard catalogFace="shelf" card={sp} hp={sp.hp} maxHp={sp.hp} isPlayer={true} isActive={false} />
                 </motion.button>
               ))}
             </div>
@@ -1466,7 +1457,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 换卡界面 */}
-      {isMulliganPhase && createPortal(
+      {isMulliganPhase && !conundrumPending && !currentDialogues?.length && createPortal(
         <motion.div
           className="fixed inset-0 z-[150] flex items-center justify-center bg-black/85"
           initial={{ opacity: 0 }}
@@ -1488,8 +1479,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               {playerHand.hand.map((card) => {
                 const isSelected = mulliganSelected.has(card.uid)
                 return (
-                  <motion.div
+                  <motion.button
                     key={card.uid}
+                    type="button" aria-label={cardName(card)} aria-pressed={isSelected}
                     data-cq-card="true"
                     /* ☠️ 这里原本**没有任何尺寸约束** —— 卡有多大全看内容，于是事件卡被长文案
                        撑成 251×105（比例 2.39 的横条），而生物卡是 81×96。每局开场第一屏就不统一。
@@ -1503,18 +1495,18 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     whileTap={{ scale: 0.9 }}
                     onClick={() => toggleMulliganCard(card.uid)}
                   >
-                    <BattleCard card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
+                    <BattleCard catalogFace="mini" card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
                     {isSelected && (
                       <div className="absolute inset-0 flex items-center justify-center bg-red-900/40 rounded-xl">
                         <span className="text-2xl">❌</span>
                       </div>
                     )}
                     {card.cost > 2 && !isSelected && (
-                      <div className="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                      <div className="mulligan-expensive absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
                         {t('mulligan.expensive')}
                       </div>
                     )}
-                  </motion.div>
+                  </motion.button>
                 )
               })}
             </div>
@@ -1559,9 +1551,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 胜负结果 */}
-      {battle.winner && (() => {
+      {battle.winner && !showEnding && (() => {
         const stats = battle.latest.battleStats
         const won = battle.winner === 'player'
+        const dailyBattle = campaignConfig?.stageId?.startsWith('daily_')
         const reward = { coins: won ? 100 + stats.quizCorrect * 10 : 40 + stats.quizCorrect * 5 }
         return createPortal(
           <motion.div
@@ -1612,8 +1605,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 </div>
               </div>
 
-              {/* Reward */}
-              <motion.div
+              {/* Free battles pay the general coin reward. Campaign and daily rewards have their own settlement. */}
+              {!remoteEnemy && !testArenaConfig && !campaignConfig && <motion.div
                 className="bg-yellow-900/30 border border-yellow-500/30 rounded-xl px-4 py-2 mb-3"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1623,20 +1616,17 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 {stats.quizCorrect > 0 && (
                   <span className="text-gray-500 text-xs ml-2">{t('battle.reward.quizBonus', { n: stats.quizCorrect * (won ? 10 : 5) })}</span>
                 )}
-              </motion.div>
+              </motion.div>}
 
               {/* 章节奖励（Boss战首通） */}
-              {won && campaignConfig?.stageType === 'boss' && (() => {
+              {won && campaignConfig?.firstChapterClear && (() => {
                 const chapterRewards = {
                   'stage_2_8': t('battle.chapterReward.2-4'),
                   'stage_3_8': t('battle.chapterReward.3-4'),
                   'stage_4_8': t('battle.chapterReward.4-4'),
                 }
-                // 从 campaignConfig 中提取 stageId（通过 stageName 匹配 Boss 名）
-                const stageId = Object.keys(chapterRewards).find(
-                  id => campaignConfig?.stageName === { 'stage_2_8': '新冠病毒', 'stage_3_8': '蓝鲸巨灵', 'stage_4_8': '超级细菌' }[id]
-                )
-                if (!stageId) return null
+                const stageId = campaignConfig.stageId
+                if (!chapterRewards[stageId]) return null
                 return (
                   <motion.div
                     className="bg-purple-900/30 border border-purple-500/30 rounded-xl px-4 py-2 mb-5"
@@ -1651,14 +1641,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
               {/* Buttons */}
               <div className="flex gap-3 justify-center">
-                <motion.button
+                {!remoteEnemy && <motion.button
                   className="px-5 py-2.5 bg-green-600 hover:bg-green-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={handleRestart}
                 >
                   {t('battle.rematch')}
-                </motion.button>
+                </motion.button>}
                 <motion.button
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
@@ -1671,7 +1661,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     leaderHPPercent: Math.round((battle.playerLeaderHp / LEADER_HP) * 100),
                   })}
                 >
-                  {campaignConfig ? t('battle.backCampaign') : t('battle.backMenu')}
+                  {t(remoteEnemy ? 'battle.backRoom' : dailyBattle ? 'battle.backDaily' :
+                    campaignConfig ? 'battle.backCampaign' : 'battle.backMenu')}
                 </motion.button>
               </div>
             </motion.div>
@@ -1682,10 +1673,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 闯关对话框 */}
       <AnimatePresence>
-        {dialoguePhase && currentDialogues && (
+        {!conundrumPending && currentDialogues?.length > 0 && (
           <DialogueBox
             dialogues={currentDialogues}
-            currentIdx={dialogueIdx}
+            currentIdx={showEnding ? endingIdx : dialogueIdx}
             onNext={handleDialogueNext}
             onSkip={handleDialogueSkip}
           />

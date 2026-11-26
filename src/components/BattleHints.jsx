@@ -104,6 +104,7 @@ export function BattleHintOverlay({ hint, onDismiss }) {
     <AnimatePresence>
       <motion.div
         key={hint.id}
+        data-battle-hint role="status"
         // ☠️ 外层必须 pointer-events-none：这条横幅是 `fixed top-14` 且宽 90%，
         //    实测在 iPad 上正好压住**敌方主人面板** —— 那是「直攻主人」的点击热区。
         //    没有它，提示浮层在时齐齐点主人打不出直攻（点到的是横幅），而横幅本身
@@ -113,12 +114,12 @@ export function BattleHintOverlay({ hint, onDismiss }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
       >
-        <div
+        <button type="button"
           className="bg-yellow-900/95 border border-yellow-500/60 rounded-xl px-4 py-2.5 text-sm text-yellow-100 shadow-lg shadow-yellow-900/30 cursor-pointer pointer-events-auto"
           onClick={onDismiss}
         >
           {hint.text}
-        </div>
+        </button>
       </motion.div>
     </AnimatePresence>
   )

@@ -1,4 +1,12 @@
+@font-face {
+  font-family: "Bio Field Symbols";
+  src: url("./symbols/field-symbols.woff?inline") format("woff");
+  font-style: normal; font-weight: 100 900; font-display: block;
+}
 :root[data-ui-theme="watercolor"] {
+  --field-symbols: "Bio Field Symbols";
+  --font-mono: var(--field-symbols), ui-monospace, monospace;
+  font-variant-emoji: text;
   --paper: #f7f5ed; --panel: #fffdf6; --ink: #273e3b; --muted: #526962;
   --line: #c8d0c3; --accent: #366958; --action: #385f53; --on-action: #fffdf6;
 }

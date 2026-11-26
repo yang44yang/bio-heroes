@@ -32,12 +32,12 @@ const rarityBg = {
   SSR: 'border-yellow-400/50 shadow-yellow-400/30 shadow-xl',
 }
 
-export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
+export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initialResults = [] }) {
   const { t } = useLanguage()
   const { pull, pullSp } = useGacha()
   const [pulled, setPulled] = useState([])
   const [pulling, setPulling] = useState(false)
-  const [results, setResults] = useState([])
+  const [results, setResults] = useState(initialResults)
   const [detailCard, setDetailCard] = useState(null)
   const [animatingCards, setAnimatingCards] = useState(null)
   const [showcaseCards, setShowcaseCards] = useState(null)
@@ -325,7 +325,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder }) {
               {t('gacha.gotRare', { n: srPlus.length })}
             </div>
             <button
-              onClick={() => onGotoDeckBuilder(srPlus.map(c => c.id))}
+              onClick={() => onGotoDeckBuilder(srPlus.map(c => c.id), results)}
               className="w-full bg-white text-purple-700 font-bold py-2 rounded-lg hover:bg-yellow-50"
             >
               {t('gacha.goToDeck')}

@@ -1,6 +1,6 @@
 .slot-feedback { pointer-events: none; position: absolute; inset: 0; border-radius: inherit; z-index: 35; isolation: isolate; }
 .slot-feedback > span { position: absolute; inset: 0; display: grid; place-items: center; color: #794637; --wash: #edbd92; animation: cue-fade .95s both; }
-.slot-feedback b { align-self: end; margin-bottom: 4px; padding: 2px 5px; border-radius: 4px; background: #fffcf1ee; color: currentColor; font: 550 clamp(10px,1.5vw,13px)/1.35 system-ui,sans-serif; box-shadow: 0 1px 5px #31473725; white-space: nowrap; }
+.slot-feedback b { align-self: end; margin-bottom: 4px; padding: 2px 5px; border-radius: 4px; background: #fffcf1ee; color: currentColor; font: 550 clamp(10px,1.5vw,13px)/1.35 var(--field-symbols, system-ui),system-ui,sans-serif; box-shadow: 0 1px 5px #31473725; white-space: nowrap; }
 .slot-feedback span:nth-last-child(2) b { margin-bottom: 23px; }
 .slot-feedback i { position: absolute; width: 76%; aspect-ratio: 1; border: 3px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 4px var(--wash), inset 0 0 13px var(--wash); animation: cue-ring .8s ease-out both; }
 .slot-feedback [data-cue=strike] i { height: 5px; width: 90%; border: 0; background: #fff9da; box-shadow: 0 0 0 2px #b58266, 0 -6px 0 -1px #f0cfaa; transform: rotate(-42deg); animation: cue-slash .55s ease-out both; }

@@ -10,7 +10,7 @@
 [data-battle-container][data-board-layout=field-guide] button { cursor: pointer; }
 .field-toolbar,.field-leader,.field-actions { display: flex; align-items: center; gap: 9px; }
 .field-toolbar { min-height: 44px; color: var(--muted-ink); font-size: 12px; }
-.field-toolbar strong,.field-leader strong { font: 500 clamp(17px,2vw,22px)/1.25 "Songti SC","STSong",serif; color: var(--ink); }
+.field-toolbar strong,.field-leader strong { font: 500 clamp(17px,2vw,22px)/1.25 var(--field-symbols, system-ui),"Songti SC","STSong",serif; color: var(--ink); }
 .field-toolbar strong { padding-right: 9px; border-right: 1px solid #c5cebf; }
 .field-menu { margin-left: auto; position: relative; z-index: 45; }
 .field-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; min-width: 44px; min-height: 44px; letter-spacing: 2px; }
@@ -75,16 +75,20 @@
 [data-battle-container][data-board-layout=field-guide] [data-battle-face] :is([data-cq=faction],[data-cq=rarity]),
 [data-battle-container][data-board-layout=field-guide] [data-battle-face=field] [data-cq=cost] { display: none; }
 [data-battle-container][data-board-layout=field-guide] [data-battle-face=hand] [data-cq=cost] { top: 2px; left: 2px; border-radius: 4px; border: 0; height: 18px; width: auto; min-width: 20px; padding-inline: 3px; font-weight: 550; }
-.field-card-numbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 3px; padding-inline: 4px; font: 500 clamp(11px,1.4vw,14px)/1.22 "Helvetica Neue",sans-serif; color: #37473e; }
+.field-card-numbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 3px; padding-inline: 4px; font: 500 clamp(11px,1.4vw,14px)/1.22 var(--field-symbols, system-ui),"Helvetica Neue",sans-serif; color: #37473e; }
 .field-card-numbers span { white-space: nowrap; }
 .field-card-numbers span + span { color: #345b46; }
 .field-card-skill { min-height: 15px; border-top: 1px solid #d4dacb; padding: 2px 4px 0; color: #4c6753; font-size: clamp(11px,1.3vw,13px); line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field-card-skill[data-shortfall] { color: #785635; }
 [data-battle-container][data-board-layout=field-guide] [data-face-action] { position: absolute; inset: 0; z-index: 5; background: transparent; border-radius: 7px; }
 [data-battle-container][data-board-layout=field-guide] [data-face-action]::before { display: none; }
-[data-battle-container][data-board-layout=field-guide] button[aria-label]:not([data-face-action]) { top: 2px; right: 2px; width: 20px; height: 20px; background: #fffaf0; color: #425d50; border-color: #aabbab; }
-[data-battle-container][data-board-layout=field-guide] button[aria-label]:not([data-face-action])::before { inset: -2px -2px -22px -22px; }
+[data-battle-container][data-board-layout=field-guide] button[data-card-info] { top: 2px; right: 2px; width: 20px; height: 20px; background: #fffaf0; color: #425d50; border-color: #aabbab; }
+[data-battle-container][data-board-layout=field-guide] button[data-card-info]::before { inset: -2px -2px -22px -22px; }
 .field-actions { justify-content: space-between; min-height: 44px; margin: 6px 4px; color: var(--muted-ink); font-size: 13px; }
+[data-board-layout=field-guide] [data-battle-hint] {
+  position: static; translate: none; width: 100%; max-width: none; margin-top: 8px; z-index: auto;
+}
+[data-board-layout=field-guide] [data-battle-hint] button { width: 100%; text-align: start; }
 .field-actions button { flex-shrink: 0; min-height: 44px; border-radius: 9px; padding-inline: 15px; color: #fffdf5; background: var(--green); }
 [data-battle-container][data-board-layout=field-guide] [data-control-bar] { display: none; }
 [data-battle-container][data-board-layout=field-guide] [data-info-row] { color: var(--muted-ink); }
