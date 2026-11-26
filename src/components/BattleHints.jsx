@@ -21,7 +21,7 @@ function saveHintSeen(hintId) {
 // 提示定义
 const HINTS = {
   power_bank: {
-    zh: '💡 没用完的能量会存入 Power Bank！攒够了点"打破"一次性释放',
+    zh: '🔋 回合结束时，剩余能量存入完好的蓄能槽。破槽可一次取出全部蓄能。',
     en: '💡 Unused energy goes to the Power Bank! Save up and break it to release all at once',
     once: true,
   },
@@ -31,8 +31,8 @@ const HINTS = {
     once: true,
   },
   guard: {
-    zh: '💡 对方有守护卡 🛡️，你必须先打掉它才能攻击其他目标',
-    en: '💡 The enemy has a Guard card 🛡️ — you must attack it first before targeting others',
+    zh: '🛡️ 守护单位会拦截普通攻击。选中攻击者可查看有效目标。',
+    en: '🛡️ Guards intercept ordinary attacks. Select an attacker to see its valid targets.',
     once: true,
   },
   ssr_locked: {

@@ -1,5 +1,6 @@
 import React from 'react'
 import BattleCard from '../../components/Card'
+import { SlotFeedback } from '../BattleFeedback'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { FACTIONS } from '../../data/deckRules'
 import { cardHasGuard } from '../../utils/guardSkill'
@@ -18,18 +19,21 @@ function Damage({ events, side, slot }) {
 }
 
 function LessonField({ side, units, prompt, actionAt, statusAt, selected, onField, floating }) {
-  const { cardName } = useLanguage()
+  const { cardName, lang } = useLanguage()
+  const cues = floating.filter(f => f.cue).map(f => ({ ...f, name: f.cue }))
   return <div data-field-area="true" data-side={side} className="lesson-row" data-guide={prompt === side + '_field' || undefined}>
     {units.map((card, i) => {
       const actionable = card && actionAt(i)
       const pointed = prompt === side + '_slot_' + i || actionable && prompt === 'choose'
       return <div key={i} data-slot={i} data-guide={pointed || undefined} data-attacker={selected === i || undefined}
+        data-guard-target={side === 'enemy' && actionable && cardHasGuard(card) || undefined}
         data-attack-target={side === 'enemy' && actionable || undefined}>
         {card ? <>
           <BattleCard card={card} hp={card.currentHp} maxHp={card.maxHp || card.hp} isPlayer={side === 'player'} battleFace="field" />
           {statusAt?.(card) && <span className="lesson-card-state">{statusAt(card)}</span>}
           {actionable && <button type="button" data-face-action aria-label={cardName(card)} onClick={() => onField(side, i)} />}
         </> : <span className="lesson-position" aria-hidden="true">{i + 1}</span>}
+        <SlotFeedback cues={cues} side={side} slot={i} lang={lang}/>
         <Damage events={floating} side={side} slot={i}/>
       </div>
     })}
@@ -72,9 +76,9 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
       onField={onField} floating={floating}/>
 
     <div className="lesson-resources">
-      <span className="lesson-energy" data-guide={highlight === 'energy_display' || undefined}>{en ? 'Energy' : '能量'} <b>{energy}</b></span>
-      <span data-guide={highlight === 'power_bank' || undefined}>{en ? 'Bank' : '蓄能'} <b>{bank.intact ? bank.stored : t('tutorial.pbBroken')}</b></span>
-      {bank.intact && bank.stored > 0 && <button disabled={!isClickable('power_bank_break')} onClick={onBreak} data-guide={highlight === 'power_bank_break' || undefined}>{t('battle.pb.break')}</button>}
+      <span className="turn-energy" data-guide={highlight === 'energy_display' || undefined}><i aria-hidden="true">⚡</i>{en ? 'Available' : '可用能量'} <b>{energy}</b></span>
+      <span className="stored-energy" data-bank-state={!bank.intact ? 'broken' : bank.stored ? 'stored' : 'empty'} data-guide={highlight === 'power_bank' || undefined}><i aria-hidden="true">🔋</i>{en ? 'Stored' : '蓄能槽'} <b>{bank.intact ? bank.stored : t('tutorial.pbBroken')}</b></span>
+      {bank.intact && bank.stored > 0 && <button disabled={!isClickable('power_bank_break')} onClick={onBreak} data-guide={highlight === 'power_bank_break' || undefined}>{en ? 'Break bank' : '破槽取能'} +{bank.stored}</button>}
       {spCount > 0 && <button disabled={!isClickable('sp_area')} onClick={onSummon} data-guide={highlight === 'sp_area' || undefined}><span className="lesson-cardback" aria-hidden="true">✧</span> {en ? 'SP reserve' : 'SP 区'} ×{spCount}</button>}
       {discard > 0 && <span data-guide={highlight === 'discard_area' || undefined}>{t('tutorial.discardPile')}{discard}
         {Object.entries(markers).map(([f, n]) => <small key={f} title={localName(FACTIONS[f])}> {FACTIONS[f]?.icon}×{n}</small>)}</span>}

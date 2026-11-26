@@ -30,3 +30,31 @@
 .slot-feedback [data-cue=dash] { color: #96682d; --wash: #f0d79f; }
 .slot-feedback [data-cue=dash] i { height: 13%; width: 75%; border: 0; border-radius: 100% 0; background: #f2d187; box-shadow: 0 7px 0 -2px #c49852,0 -8px 0 -2px #e4c6a0; animation: cue-slash .65s both; }
 @media (prefers-reduced-motion: reduce) { .slot-feedback [data-cue=shieldBreak]::before { display: none; } }
+
+/* Keep the impact on the picture. Attack and health remain readable below it. */
+[data-field-area] .slot-feedback { bottom: auto; height: 48%; }
+[data-field-area] .slot-feedback b { align-self: start; margin: 2px 0 0; font-weight: 500; }
+[data-field-area] .slot-feedback span:nth-last-child(2) b { align-self: end; margin: 0 0 2px; }
+[data-field-area] .slot-feedback :is([data-cue=guard],[data-cue=bypass]) b { align-self: end; margin: 0 0 1px; }
+[data-field-area] .slot-feedback :is([data-cue=guard],[data-cue=bypass]) i { align-self: start; }
+.slot-feedback [data-cue=guard] { color: #315e57; }
+.slot-feedback [data-cue=guard] i {
+  width: min(65%,65px); height: 82%; border: 0; border-radius: 0; box-shadow: none;
+  clip-path: polygon(50% 0,93% 14%,89% 51%,76% 77%,50% 100%,24% 77%,11% 51%,7% 14%);
+  background: #437b71; animation: cue-guard .8s ease-out both;
+}
+.slot-feedback [data-cue=guard] i::after {
+  content: ''; position: absolute; inset: 3px; clip-path: inherit;
+  background: linear-gradient(110deg,#f7fcdf 8%,#aacca9 50%,#78aa9e 51%,#c7dbbc);
+}
+.slot-feedback [data-cue=bypass] { color: #80562d; }
+.slot-feedback [data-cue=bypass] i {
+  width: min(80%,86px); height: 55%; border: 0; border-top: 3px dashed #996d3d; border-radius: 85% 25% 0 0;
+  box-shadow: none; animation: cue-bypass .75s ease-out both;
+}
+@keyframes cue-guard { from { transform: translateY(5px) scale(.65); opacity: .25; } 32%,70% { transform: scale(1); opacity: .97; } to { transform: translateY(-3px) scale(1.05); opacity: 0; } }
+@keyframes cue-bypass { from { transform: translateX(-8px) rotate(-12deg); opacity: .25; } 45% { opacity: 1; } to { transform: translateX(7px) rotate(4deg); opacity: 0; } }
+
+[data-field-area] > div:has([data-cue=guard]) .guard-seal { visibility: hidden; }
+[data-field-area] > :is(.opacity-50,.opacity-60):has(.slot-feedback) { opacity: 1; }
+[data-field-area] > :is(.opacity-50,.opacity-60):has(.slot-feedback) [data-battle-face] { filter: saturate(.7); }

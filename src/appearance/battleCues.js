@@ -1,5 +1,6 @@
 // Read public results after a commit. Never resolve a target or roll a skill here.
 export const cueLabels = {
+  guard: ['守护迎击','Guard'], bypass: ['越过守护','Bypass'],
   strike: ['命中','Hit'], heal: ['恢复','Heal'], shield: ['护盾','Shield'],
   shieldLoss: ['格挡','Blocked'], shieldBreak: ['破盾','Shield broken'], dash: ['冲刺','Dash'], corrosion: ['酸蚀','Erosion'], spread: ['传播','Spread'],
   fission: ['分裂','Fission'], poison: ['中毒','Poison'], sleep: ['沉睡','Sleep'],
@@ -29,7 +30,8 @@ export function boardCues(before, after, events) {
   for (const side of ['player','enemy']) {
     const add = (slot, name) => result.push({ side, slot, name })
     const leaderDelta = after[side+'Hp'] - before[side+'Hp']
-    if (leaderDelta) add(-1, leaderDelta < 0 ? 'strike' : 'heal')
+    if (leaderDelta) add(-1, leaderDelta < 0 ?
+      (events.some(e => e.type === 'GUARD_BYPASS_LEADER' && e.targetSide === side) ? 'bypass' : 'strike') : 'heal')
     after[side].forEach((unit, slot) => {
       const old = before[side][slot]
       if (old) {
@@ -40,9 +42,11 @@ export function boardCues(before, after, events) {
         const splash = targetEvents.some(e => e.skillKey === 'Super Spread' && e.type === 'AOE_DAMAGE')
         const hp = same ? unit.hp : 0
         const hit = targetEvents.find(e => e.type === 'CARD_IMPACT')
+        if (hit?.guarded) add(slot, 'guard')
+        if (hit?.bypassedGuard) add(slot, 'bypass')
         if (hit?.dodged) add(slot, 'dodge')
         else if (hit?.immune) add(slot, 'immune')
-        else if (hit?.damage > 0 && !acid && !splash) add(slot, 'strike')
+        else if (hit?.damage > 0 && !hit.guarded && !hit.bypassedGuard && !acid && !splash) add(slot, 'strike')
         if (hit?.absorbed > 0 && (!same || !unit.shield)) add(slot, 'shieldBreak')
         if (acid && (!same || unit.max < old.max)) add(slot, 'corrosion')
         if (splash && hp < old.hp) add(slot, 'spread')

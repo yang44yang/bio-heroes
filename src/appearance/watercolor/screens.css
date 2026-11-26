@@ -124,3 +124,18 @@
 [data-ui-theme=watercolor] .sp-choice-panel { max-height: 90dvh; overflow-y: auto; }
 [data-ui-theme=watercolor] .sp-choice-panel button:has([data-card-id]) { width: min(27%,130px); min-width: 76px; }
 [data-ui-theme=watercolor] .sp-choice-panel [data-cq=icon] { height: 48px; font-size: 25px; }
+
+[data-ui-theme=watercolor] [data-game-screen=gacha] :is(.font-bold,.font-black) { font-weight: 500; }
+[data-ui-theme=watercolor] [data-game-screen=gacha] h1.font-black {
+  font-family: var(--field-symbols),"Songti SC","Songti TC","STSong",Georgia,serif;
+  font-size: clamp(27px,4vw,35px); font-weight: 400; line-height: 1.25; color: #384e40;
+}
+[data-ui-theme=watercolor] [data-game-screen=gacha] button .text-lg { font-size: 17px; font-weight: 450; }
+[data-ui-theme=watercolor] [data-game-screen=gacha] button .text-xs { font-size: 12px; font-weight: 400; }
+
+[data-ui-theme=watercolor] [data-game-screen=gacha] button:is(.bg-blue-600,.bg-purple-600):has(.text-lg) {
+  border: 1px solid #a8bdaf; color: #2e4a3c; background: #dce9dd;
+}
+[data-ui-theme=watercolor] [data-game-screen=gacha] button.bg-purple-600:has(.text-lg) {
+  border-color: #bdafc2; color: #53445a; background: #ebe2ed;
+}

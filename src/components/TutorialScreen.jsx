@@ -74,9 +74,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   // Floating damage text
   const [floatingDmgs, setFloatingDmgs] = useState([])
   const floatIdRef = useRef(0)
-  const showFloat = useCallback((side, slot, text, color = 'text-red-400') => {
+  const showFloat = useCallback((side, slot, text, color = 'text-red-400', cue) => {
     const id = ++floatIdRef.current
-    setFloatingDmgs(prev => [...prev, { id, side, slot, text, color }])
+    setFloatingDmgs(prev => [...prev, { id, side, slot, text, color, cue }])
     setTimeout(() => setFloatingDmgs(prev => prev.filter(f => f.id !== id)), 1200)
   }, [])
 
@@ -240,7 +240,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             } else {
               next[defIdx] = defCard
             }
-            showFloat('player', defIdx, `-${atkCard.atk}`, 'text-red-400')
+            showFloat('player', defIdx, `-${atkCard.atk}`, 'text-red-400', cardHasGuard(defCard) ? 'guard' : undefined)
             return next
           })
           // 对手卡也受到反伤（如果有守方攻击力）
@@ -354,7 +354,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     const newDefHp = Math.max(0, defCard.currentHp - atkDmg)
     const newAtkHp = Math.max(0, atkCard.currentHp - defCard.atk)
 
-    showFloat('enemy', defSlot, `-${atkDmg}`, 'text-red-400')
+    showFloat('enemy', defSlot, `-${atkDmg}`, 'text-red-400', cardHasGuard(defCard) ? 'guard' : undefined)
     if (defCard.atk > 0) showFloat('player', atkSlot, `-${defCard.atk}`, 'text-red-400')
 
     setEnemyField(prev => {

@@ -689,6 +689,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         : battle.enemyField.map((c, i) => c && c.currentHp > 0 && !c.statuses?.some(s => s.type === 'stealth') ? i : -1).filter(i => i >= 0))
     : []
 
+  const releaseBank = () => {
+    const released = battle.breakPowerBank('player')
+    if (released > 0) {
+      playSound('bankBreak')
+      showFloat('player', -1, `💥+${released}⚡`, 'text-yellow-400')
+    }
+  }
+
   // Power Bank 能量条组件
   const PowerBankBar = ({ powerBank, side, canBreak }) => {
     const { stored, intact } = powerBank
@@ -735,15 +743,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             animate={stored >= 20 ? { scale: [1, 1.08, 1] } : {}}
             transition={stored >= 20 ? { repeat: Infinity, duration: 1 } : {}}
             whileTap={{ scale: 0.9 }}
-            onClick={() => {
-              const released = battle.breakPowerBank('player')
-              if (released > 0) {
-                playSound('bankBreak')
-                showFloat('player', -1, `💥+${released}⚡`, 'text-yellow-400')
-              }
-            }}
+            onClick={releaseBank}
           >
-            {layout ? (lang === 'en' ? 'Release energy' : '释放蓄能') : t('battle.pb.break')}
+            {t('battle.pb.break')}
           </motion.button>
         )}
       </div>
@@ -752,7 +754,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // 主人面板组件（替代原 HpBar，可点击直攻）
   const LeaderPanel = ({ isEnemy, currentHP, maxHP, isAttackTarget, dimmed, onClick, floats, style: extraStyle }) => {
-    const bank = isEnemy ? battle.enemyPowerBank : battle.playerPowerBank
     const pct = Math.max(0, (currentHP / maxHP) * 100)
     const barColor = isEnemy ? 'bg-red-500' : 'bg-blue-500'
     const avatarBg = isEnemy ? 'bg-red-900/60 border-red-700' : 'bg-blue-900/60 border-blue-700'
@@ -762,14 +763,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
     return (
       <div
-        className={`flex-none relative ${isAttackTarget ? 'cursor-pointer' : ''} ${dimmed ? 'opacity-50' : ''}`}
+        className={`flex-none relative ${isAttackTarget ? 'cursor-pointer' : ''} ${dimmed && !layout ? 'opacity-50' : ''}`}
         style={extraStyle || {}}
         data-hp-bar-area="true"
         data-leader-panel="true"
         {...(isAttackTarget ? { 'data-attack-target': 'true' } : {})}
         onClick={() => isAttackTarget && onClick?.()}
       >
-        {layout ? <layout.Leader isEnemy={isEnemy} hp={currentHP} maxHp={maxHP} bank={bank}
+        {layout ? <layout.Leader isEnemy={isEnemy} hp={currentHP} maxHp={maxHP}
           title={isEnemy && (lang === 'en' ? campaignConfig?.opponentNameEn : campaignConfig?.opponentName)}
           targetable={isAttackTarget} onAttack={onClick}/> :
         <div className={`flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl border-[1.5px] ${panelBg} ${panelBorder} ${
@@ -839,7 +840,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       dimmed={false}
       onClick={null}
       floats={floatingDmgs.filter(f => f.side === 'player' && f.slot === -1)}
-      style={isBattlePhase && selectedAtkSlot !== null ? { opacity: 0.8 } : {}}
+      style={!layout && isBattlePhase && selectedAtkSlot !== null ? { opacity: 0.8 } : {}}
     />
   )
 
@@ -1031,13 +1032,13 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         currentHP={battle.enemyLeaderHp}
         maxHP={(campaignConfig?.leaderHP || LEADER_HP) + Math.max(0, conundrumEffect?.enemyLeaderHpBonus || 0)}
         isAttackTarget={enemyLeaderTargetable}
-        dimmed={isBattlePhase && selectedAtkSlot !== null && hasEnemyGuard}
+        dimmed={isBattlePhase && selectedAtkSlot !== null && !enemyLeaderTargetable}
         onClick={handleAttackLeader}
         floats={floatingDmgs.filter(f => f.side === 'enemy' && f.slot === -1)}
       />
 
       {/* 敌方 Power Bank */}
-      {(!layout || (battle.enemyPowerBank.intact && battle.enemyPowerBank.stored > 0)) && (
+      {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={battle.enemyPowerBank} /> : (
         <div className="flex-none py-1"><PowerBankBar powerBank={battle.enemyPowerBank} side="enemy" canBreak={false} /></div>
       )}
 
@@ -1055,6 +1056,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 ? 'border-red-400 cursor-pointer hover:border-red-300'
                 : card && card.currentHp > 0 ? 'border-gray-600' : 'border-gray-700'
               } ${isDimmedTarget ? 'opacity-50' : ''}`}
+            data-guard-target={layout && isTargeting && isValid && cardHasGuard(card) || undefined}
             {...(isTargeting && isValid && card && card.currentHp > 0 ? { 'data-attack-target': 'true' } : {})}
             onClick={() => {
               if (!card || card.currentHp <= 0) return
@@ -1082,11 +1084,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'enemy' && f.slot === i).map(f => (
                 <motion.div
-                  key={f.id}
+                  key={f.id} data-slot-float
                   className={`absolute top-0 left-1/2 -translate-x-1/2 text-lg sm:text-2xl font-black pointer-events-none z-50 ${f.color || 'text-red-400'}`}
                   style={{ textShadow: '0 0 8px rgba(0,0,0,0.8)' }}
                   initial={{ opacity: 1, y: 0, scale: 1.2 }}
-                  animate={{ opacity: 0, y: -30, scale: 0.8 }}
+                  animate={{ opacity: 0, y: layout ? -10 : -30, scale: 0.8 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1 }}
                 >
@@ -1102,7 +1104,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       <div className="flex-none text-center text-sm sm:text-2xl font-black text-red-500 py-1.5" data-vs-divider="true">⚔️</div>
 
       {layout && playerLeader}
-      {layout && battle.playerPowerBank.intact && battle.playerPowerBank.stored > 0 && playerBank}
+      {layout && <layout.Resources side="player" energy={battle.playerEnergy} bank={battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
       {/* 玩家战场 */}
       <div className="flex-1 min-h-0 max-h-[25vh] flex items-start justify-center gap-1 sm:gap-2 px-1 py-2" data-field-area="true" data-side="player">
         {battle.playerField.map((card, i) => {
@@ -1170,11 +1172,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'player' && f.slot === i).map(f => (
                 <motion.div
-                  key={f.id}
+                  key={f.id} data-slot-float
                   className={`absolute top-0 left-1/2 -translate-x-1/2 text-lg sm:text-2xl font-black pointer-events-none z-50 ${f.color || 'text-red-400'}`}
                   style={{ textShadow: '0 0 8px rgba(0,0,0,0.8)' }}
                   initial={{ opacity: 1, y: 0, scale: 1.2 }}
-                  animate={{ opacity: 0, y: -30, scale: 0.8 }}
+                  animate={{ opacity: 0, y: layout ? -10 : -30, scale: 0.8 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1 }}
                 >
@@ -1221,7 +1223,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         <div className="flex items-center gap-1 sm:gap-2 px-1">
           <span className="text-[10px] sm:text-xs text-gray-400">{t('battle.hand')}({playerHand.hand.length})</span>
           <span className="text-[10px] sm:text-xs text-gray-600">{t('battle.deckPile')}{playerHand.drawPileCount}</span>
-          {layout && <span className="field-energy">{lang === 'en' ? 'Energy' : '能量'} {battle.playerEnergy}</span>}
           {isMainPhase && selectedHandIdx !== null && playerHand.hand[selectedHandIdx]?.type === 'event' && (
             <motion.button
               className="px-2 py-0.5 text-[10px] sm:text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg min-h-[28px] [@media(min-height:600px)]:min-h-[44px]"
@@ -1336,7 +1337,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {layout && <layout.Actions phase={battle.phase} selectedHand={selectedHand}
-        selectedAttacker={battle.playerField[selectedAtkSlot]}
+        selectedAttacker={selectedAttacker}
+        guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
+          validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
         canPlay={playerHand.hand.some(c => c.cost <= battle.playerEnergy && (c.type === 'event' || canPlayWithMarkers(c, battle.playerDiscard)))}
         canAttack={isBattlePhase && battle.playerField.some((c, i) => c && battle.canAttack(i))} onNext={advancePhase}/>}
       {/* 底部战斗日志 */}

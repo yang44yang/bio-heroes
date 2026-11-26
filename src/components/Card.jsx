@@ -53,6 +53,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
   // 事件卡没有 HP 概念，永远不算"死亡"。否则展示场景(showcase/图鉴/卡组/抽卡)
   // 传 hp={card.hp || 0}=0 → 误判 isDead → 整张卡变灰。战斗里生物/SP 仍按 hp<=0 判死。
   const isDead = !isEvent && hp <= 0
+  const fieldGuard = face === 'field' && !isDead && cardHasGuard(card)
   const faction = FACTIONS[card.faction]
 
   const bgClass = isSp ? spBg : isEvent ? eventBg : rarityColors[card.rarity]
@@ -148,7 +149,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       {/* 守护卡视效：顶部正中漂浮 🛡️ + "守护中"小标签。
           位置避开左角 ☠️/🛡️ 角标和右角 💤/🧠 摆动图标，与 SSR 金色边框/SP 金光晕分层不冲突。
           识别 Guard / Shell Defense / Physical Barrier 三种 nameEn(走 utils/guardSkill)。 */}
-      {!isEvent && !isDead && cardHasGuard(card) && (
+      {!face && !isEvent && !isDead && cardHasGuard(card) && (
         <motion.div
           className="absolute -top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-none z-10"
           animate={{ y: [-2, -5, -2] }}
@@ -214,7 +215,10 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 阵营标记 —— data-cq 是给「战场卡容器查询排版」(P1 A) 的惰性钩子，只被
           index.css 里 `[data-field-area]` 作用域的 cqh 规则消费；其它 7 个用 Card 的界面无此祖先，零影响。 */}
-      <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">{art ? <img src={art.src} alt="" style={{ objectPosition: art.focus }} /> : faction?.icon}</div>
+      <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">
+        {art ? <img src={art.src} alt="" style={{ objectPosition: art.focus }} /> : faction?.icon}
+        {fieldGuard && <span className="guard-seal" data-guard-active><i aria-hidden="true">🛡</i>{lang === 'en' ? 'Guard' : '守护'}</span>}
+      </div>
 
       {/* 名称 */}
       <div data-cq="name" className="text-center text-[9px] sm:text-xs font-bold text-white truncate mt-0.5 sm:mt-1" title={displayName}>

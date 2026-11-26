@@ -2089,6 +2089,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
     }
     dispatch({ type: 'MARK_ATTACKED', side, uid: atkCard.uid })
 
+    const defendingGuard = fieldHasGuard(battleStateRef.current[foe].field)
+
     // === 直攻主人 ===
     if (defSlot === -1) {
       // onAttack 技能（Rush 等）
@@ -2112,7 +2114,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
         ...awakenOpts,
         damageMultiplier: (awakenOpts.damageMultiplier || 1) * leaderMods.damageMultiplier,
       }
-      pushSkillEvents(atkEvents)
+      const passedGuard = defendingGuard && attackerBypassesGuard(atkCard, null)
+      pushSkillEvents(passedGuard ? [...atkEvents, { type: 'GUARD_BYPASS_LEADER', targetSide: foe }] : atkEvents)
 
       const dmg = calcLeaderDamage(atkCard, dmgOpts)
       dispatch({ type: 'LEADER_DAMAGE', side: foe, amount: dmg })
@@ -2181,6 +2184,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // Only public, resolved outcomes enter the presentation queue.
     pushSkillEvents([...postEvents,
       { type: 'CARD_IMPACT', targetUid: defCard.uid, damage: defActualDmg,
+        guarded: cardHasGuard(defCard) && !attackerBypassesGuard(atkCard, defCard),
+        bypassedGuard: !cardHasGuard(defCard) && defendingGuard && attackerBypassesGuard(atkCard, defCard),
         absorbed: defShieldAbsorbed, dodged: mods.dodged, immune: defImmune },
       { type: 'CARD_IMPACT', targetUid: atkCard.uid, damage: atkActualDmg, absorbed: atkShieldAbsorbed },
     ])

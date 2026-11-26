@@ -44,6 +44,17 @@ for (const reverse of [false,true]) {
   assert.deepEqual(boardCues(shield,normal,shieldHit),[{side:enemy,slot:0,name:'shieldBreak'}])
   const partial = board([cavity],[{...body,statuses:[{type:'shield',amount:250}]}])
   assert.deepEqual(positions(boardCues(shield,partial,shieldHit),'shieldLoss'),[[enemy,0]])
+  const hit = {type:'CARD_IMPACT',targetUid:body.uid,damage:500}
+  const lost = board([cavity],[{...body,currentHp:body.currentHp-500}])
+  assert.deepEqual(boardCues(normal,lost,[{...hit,guarded:true}]),[{side:enemy,slot:0,name:'guard'}])
+  assert.deepEqual(boardCues(normal,lost,[{...hit,bypassedGuard:true}]),[{side:enemy,slot:0,name:'bypass'}])
+  assert.deepEqual(boardCues(normal,lost,[hit]),[{side:enemy,slot:0,name:'strike'}])
+  const fatal = board([cavity],[null])
+  assert.deepEqual(boardCues(normal,fatal,[{...hit,guarded:true}]),[{side:enemy,slot:0,name:'guard'}])
+  assert.deepEqual(boardCues(fatal,fatal,[]),[])
+  const leaderHit = {...normal,[enemy+'Hp']:20}
+  assert.deepEqual(boardCues(normal,leaderHit,[{type:'GUARD_BYPASS_LEADER',targetSide:enemy}]),[{side:enemy,slot:-1,name:'bypass'}])
+  assert.deepEqual(boardCues(normal,leaderHit,[]),[{side:enemy,slot:-1,name:'strike'}])
   const dash = {sourceUid:cavity.uid,skillKey:'Hyperspeed Dash',mods:{damageMultiplier:1.5}}
   assert.deepEqual(positions(boardCues(normal,normal,[dash]),'dash'),[[owner,0]])
   assert.deepEqual(positions(boardCues(normal,normal,[{type:'CARD_IMPACT',targetUid:body.uid,dodged:true}]),'dodge'),[[enemy,0]])
