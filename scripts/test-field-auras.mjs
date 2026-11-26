@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { applyFieldAura, withoutFieldAura } from '../src/engine/fieldAuras.js'
+import { applyFieldAura, scaleBattleStats, withoutFieldAura } from '../src/engine/fieldAuras.js'
 import { processStatuses } from '../src/engine/statusEffects.js'
 import { damageAfterArmor } from '../src/utils/damage.js'
 import { captureBoard, boardCues } from '../src/appearance/battleCues.js'
@@ -15,6 +15,14 @@ assert.deepEqual(stats(hunters(two, 1)), stats(injured))
 assert.equal(hunters(injured, 1), injured)
 assert.deepEqual(stats(withoutFieldAura(two)), [2000, 6000, 10000])
 assert.equal(withoutFieldAura({ ...two, currentHp: 0 }).currentHp, 0)
+
+// After damage under two hunters, Core of Life halves the visible wound and each
+// layer's recoverable HP. A permanent penalty must never heal a wounded unit.
+const deeplyWounded = hunters({ ...two, currentHp: 21 }, 2)
+const halved = scaleBattleStats(deeplyWounded, 0.5)
+assert.deepEqual(stats(halved), [640, 10, 3200])
+assert.deepEqual(stats(hunters(halved, 1)), [800, 450, 4000])
+assert.deepEqual(stats(withoutFieldAura(halved)), [1000, 1250, 5000])
 
 const healed = hunters({ ...injured, currentHp: 4800 }, 1)
 assert.equal(withoutFieldAura(healed).currentHp, 6400)

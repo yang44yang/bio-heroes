@@ -91,3 +91,39 @@ export function reconcileFieldAuras(state) {
   }
   return next
 }
+
+// A permanent stat change also scales the attack that temporary statuses will undo.
+export function scaleBattleStats(card, factor) {
+  const base = withoutFieldAura(card)
+  const scale = value => Math.floor(value * factor)
+  let atkWithModifiers = base.atk
+  const statuses = [...(base.statuses || [])]
+  for (let i = statuses.length - 1; i >= 0; i--) {
+    const s = statuses[i]
+    const penalty = s.type === 'deep_pressure' || (s.type === 'event_debuff' && s.stat === 'atk')
+    if (!penalty && s.type !== 'atk_boost') continue
+    const sign = penalty ? -1 : 1
+    const previous = atkWithModifiers - sign * (s.amount ?? (s.type === 'deep_pressure' ? 500 : 0))
+    statuses[i] = { ...s, amount: sign * (scale(atkWithModifiers) - scale(previous)) }
+    atkWithModifiers = previous
+  }
+  const reduced = { ...base, statuses, atk: Math.max(0, scale(base.atk)),
+    currentHp: Math.max(1, scale(base.currentHp)), maxHp: Math.max(1, scale(base.maxHp)) }
+  const layers = card.fieldAura?.hpLayers
+  if (!layers?.length) return reduced
+
+  // Damage taken under a hunter changes visible HP, not the withheld HP.
+  // Scale the health at each depth so losing either hunter restores its share.
+  const projected = applyFieldAura(reduced, { masks: 0, hunters: layers.length })
+  const hp = Math.min(projected.maxHp, Math.max(1, scale(card.currentHp)))
+  let originalHp = card.currentHp, reducedHp = hp
+  const hpLayers = [...layers]
+  for (let i = layers.length - 1; i >= 0; i--) {
+    originalHp += layers[i]
+    const restored = Math.min(scaled(reduced.maxHp, i, 1), Math.max(1, scale(originalHp)))
+    hpLayers[i] = restored - reducedHp
+    reducedHp = restored
+  }
+  return { ...projected, currentHp: hp, fieldAura: { ...projected.fieldAura,
+    hp: reducedHp - hp, hpLayers, lastHp: hp } }
+}

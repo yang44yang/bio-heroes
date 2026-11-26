@@ -1,5 +1,6 @@
 // The browser probes call the production hook. Each independent case starts from a disposable battle snapshot.
 import React from 'react'
+import { checkDeathSkills } from './death-skill-audit.js'
 import { checkTurnEndAndLeaderShield } from './turn-end-shield-audit.js'
 import { checkFieldAuras } from './field-aura-audit.js'
 import { checkColonyAndResistance } from './colony-resistance-audit.js'
@@ -103,6 +104,13 @@ export async function run(settlementOnly = false) {
     return boardCues(before, captureBoard(battle), battle.skillEvents.slice(count))
   }
 
+  if (!settlementOnly || settlementOnly === 'death') {
+    await checkDeathSkills({ setup, perform, record, current: () => battle, unit, six, target })
+    if (settlementOnly === 'death') {
+      root.unmount()
+      return { inventory, cases }
+    }
+  }
   if (!settlementOnly || settlementOnly === 'shield') {
     await checkTurnEndAndLeaderShield({ setup, perform, record, current: () => battle, unit, six, target })
     if (settlementOnly === 'shield') {

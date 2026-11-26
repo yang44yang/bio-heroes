@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useReducer } from 'react'
 import { useLatestRef } from './useLatestRef.js'
-import { reconcileFieldAuras, withoutFieldAura } from '../engine/fieldAuras.js'
+import { reconcileFieldAuras, withoutFieldAura, scaleBattleStats } from '../engine/fieldAuras.js'
 import { battleReducer, initialBattleState, derivePhase, resolveLeaderDamage } from '../engine/battleReducer.js'
 // QUIZ_CHANCE 曾在此 import、但从未被引用 —— 问答触发是确定性的（见 tryQuiz：
 // 首次攻击必触发，之后每 ≥3 回合一次），不是 25% 概率。留着这个 import 会让
@@ -22,6 +22,7 @@ import { settleCombatHit, resolveCardCombat, aggregateCombatMods, canCardAttack 
 // 本 commit 只把**玩家路径**接过去；ai* 仍是另一份实现，fork 还在（S4/S5 才拆）。
 import { canPlayCard, canAttackFrom, canTargetSlot } from '../engine/rules.js'
 import { initialQuizGate, nextQuizGate, publicQuiz } from '../engine/quizGate.js'
+import { settleFieldDeaths } from '../engine/deathSweep.js'
 import { SIDES, PLAYER, ENEMY, opp } from '../engine/sides.js'
 // AI 的**人格**（挑哪张 SP / 20% 忘记）住 engine/aiTarget.js —— 与 pickAiTarget 同处，
 // 那里是「AI 怎么选」的家；引擎只管「能不能」（engine/rules.js）。S6 de-fork 的界线。
@@ -274,71 +275,41 @@ export function useBattle({ remoteEnemy = false } = {}) {
   const hasGuard = fieldHasGuard
   const isGuardCard = cardHasGuard
 
-  // ----------------------------------------------------------------
-  //  被击败卡牌清理（将 HP<=0 的卡位清空）
-  //  返回被清理的卡牌数组（供弃牌堆使用）
-  // ----------------------------------------------------------------
-  // 统一 onDeath 触发：所有死亡都由下面的「提交后死亡 effect」扫场捕获 → 对每张死卡触发其 onDeath 技能。
-  // （之前 onDeath 只在 handlePostAttackSkills 的"防守方被直接攻击打死"分支触发，反击/AOE/中毒/环境
-  //  死亡全不触发 → 干细胞分化/海星复活/大肠杆菌分裂等失效。齐齐实测"干细胞死了不复活"即此。）
-  // 用 ref 持最新闭包（fireOnDeathRef），避免 effect 里读到 stale-closure；
-  // triggerSkills 是稳定 import，applySkillEvents/setters 经 ref 每渲染刷新。
-  const fireOnDeathRef = useRef(null)
-  fireOnDeathRef.current = (deadCards, deadSide) => {
-    if (!deadCards || deadCards.length === 0) return
-    const fSet = deadSide === 'player' ? setPlayerField : setEnemyField
-    const eSet = deadSide === 'player' ? setEnemyField : setPlayerField
-    for (const dc of deadCards) {
-      // friendlyField 用 fRef.current（死卡 currentHp≤0 仍在 → findEmptySlot 视为空位，复活落到本方）。
-      // discardPile：battleStateRef 的已提交弃牌堆 + 同一批一起死的其他卡。
-      //   ★ 修齐齐实测：霸王龙 AOE 同时打死 干细胞 + 红细胞(body R) 时，红细胞还没进弃牌堆
-      //   （DISCARD_ADD dispatch 在本 effect 的 fireOnDeath 之后才调），干细胞 revive 读弃牌堆看不到它 →
-      //   误判"弃牌堆里没有合适的细胞模板"。把同批死卡并入模板池即修正（revive_as 仍按 id 过滤自身）。
-      const batchDiscard = [...(battleStateRef.current[deadSide].discard || []), ...deadCards.filter(c => c.uid !== dc.uid)]
-      const events = triggerSkills('onDeath', { card: dc, friendlyField: battleStateRef.current[deadSide].field, discardPile: batchDiscard })
-      if (events && events.length) {
-        applySkillEvents(events, fSet, eSet, deadSide)
-        for (const e of events) if (e.message && e.type !== 'OVERFLOW_DAMAGE' && e.type !== 'PIERCING_DAMAGE') addLog(e.message)
-      }
-    }
-  }
-
-  // ── 死亡清理：统一在「每次提交后」扫场（useEffect），不再各死亡路径里同步清理（决策E1：已删除旧的 no-op 清理桩及 18 处调用）。
-  // 为什么必须改成 effect（2026-06-25 preview 实测确认的真根因）：
-  //   React18 自动批处理下，旧的「各路径同步清理」里 setter(updater) 的 updater 被延迟到 render 才执行，
-  //   而紧接着同步读 dead.length → 恒为 0（eager-bailout 竞态：该 field 已有 pending 伤害更新时延迟、
-  //   无 pending 时又 eager → 时灵时不灵）。结果：死卡不进弃牌堆 + onDeath 不触发
-  //   ——齐齐反复实测"干细胞死了不复活"的真根因（实测日志 [CLEANUP] dead.length(sync) 恒 0，但卡确实死了）。
-  //   flushSync 能强制同步、对玩家攻击路径有效，但在 effect/commit 上下文会报 "called from inside a lifecycle method"
-  //   且不刷新 → 不能用。改用提交后 effect：读最新 field（死卡 currentHp≤0 仍在场）→ onDeath → 进弃牌堆 → 移除。
-  // processedDeathsRef 按 uid 去重：每张死卡只处理一次（防 onDeath 重复触发 → 重复复活/分裂）。
   const processedDeathsRef = useRef(new Set())
   useEffect(() => {
-    for (const side of ['player', 'enemy']) {
-      const field = side === 'player' ? playerField : enemyField
-      const fresh = field.filter(c => c && c.currentHp <= 0 && !processedDeathsRef.current.has(c.uid))
-      if (fresh.length === 0) continue
-      fresh.forEach(c => processedDeathsRef.current.add(c.uid))
-      // 1) 先触发 onDeath（此刻死卡仍在 fRef.current，findEmptySlot 视其位为空 → 复活/分裂能落位）
-      fireOnDeathRef.current?.(fresh, side)
-      // 2) 进弃牌堆（阵营标记 / SP discard_check / 进化复用）
-      dispatch({ type: 'DISCARD_ADD', side, cards: fresh })
-      // 3) 从战场移除（仅移除这批确切 uid，避免误删 onDeath 复活进来的新卡）
-      const deadUids = new Set(fresh.map(c => c.uid))
-      const setter = side === 'player' ? setPlayerField : setEnemyField
-      setter(prev => prev.map(c => (c && deadUids.has(c.uid)) ? null : c))
-      // 4) 关卡特殊规则：敌方卡死亡触发（孢子蔓延等）
-      if (side === 'enemy' && stageRuleRef.current?.onEnemyCardDeath) {
-        for (const deadCard of fresh) {
-          const ruleEvents = stageRuleRef.current.onEnemyCardDeath({
-            deadCard, enemyField: battleStateRef.current.enemy.field, setEnemyField, addLog,
-          })
-          if (ruleEvents?.length > 0) setBossMechanicEvents(prev => [...prev, ...ruleEvents])
+    settleFieldDeaths(battleStateRef.current, processedDeathsRef.current, dispatch,
+      ({ card, side, discardPile, state, send, friendlySetter, enemySetter }) => {
+        const own = state()[side]
+        const enemyField = state()[opp(side)].field
+        const events = triggerSkills('onDeath', {
+          card, discardPile, friendlyField: own.field, enemyField,
+          leaderHp: own.leaderHp, leaderMaxHp: leaderCap(side),
+        })
+        const resolved = events.map(event => {
+          const before = state()[opp(side)].field[event.targetSlot]
+          applySkillEvents([event], friendlySetter, enemySetter, side, send)
+          if (event.type === 'AOE_DAMAGE' && before) {
+            const after = state()[opp(side)].field[event.targetSlot]
+            const damage = before.currentHp - after.currentHp
+            const shield = c => (c.statuses || []).reduce((sum, s) => sum + (s.type === 'shield' ? s.amount : 0), 0)
+            const absorbed = shield(before) - shield(after)
+            const skill = card.skills.find(s => s.nameEn === event.skillKey)
+            const blocked = absorbed ? `，护盾吸收 ${absorbed}` : ''
+            return { ...event, damage, absorbed,
+              message: `${card.name} 的${skill.name}命中${before.name}${blocked}，损失 ${damage} 生命。` }
+          }
+          return event
+        })
+        for (const event of resolved) {
+          if (event.message && !SELF_LOGGED_EVENTS.has(event.type)) addLog(event.message)
         }
-      }
-    }
+        pushSkillEvents(resolved)
+      },
+      (deadCard, enemyField, setEnemyField) => {
+        const events = stageRuleRef.current?.onEnemyCardDeath?.({ deadCard, enemyField, setEnemyField, addLog })
+        if (events?.length) setBossMechanicEvents(prev => [...prev, ...events])
+      })
   }, [playerField, enemyField])
-
 
   // ----------------------------------------------------------------
   //  Boss HP 阈值检查（攻击后调用）
@@ -370,7 +341,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
   //  enemySetter: 对面场的 setter
   //  side: 'player' | 'enemy'（技能拥有者，用于 leader / powerBank 事件）
   // ----------------------------------------------------------------
-  function applySkillEvents(events, friendlySetter, enemySetter, side = 'player') {
+  function leaderCap(side) {
+    return side === 'player' ? playerInitLeaderHpRef.current : enemyInitLeaderHpRef.current
+  }
+
+  function applySkillEvents(events, friendlySetter, enemySetter, side = 'player', send = dispatch) {
     // 技能拥有者视角的 leader side（E5c-3：leader 写走 dispatch delta，不再 setter 变量）
     const oppSide = side === 'player' ? 'enemy' : 'player'
     for (const evt of events) {
@@ -405,6 +380,10 @@ export function useBattle({ remoteEnemy = false } = {}) {
           })
           break
         }
+        case 'SCALE_STATS':
+          friendlySetter(field => field.map(c => c?.uid === evt.targetUid && c.currentHp > 0
+            ? scaleBattleStats(c, evt.factor) : c))
+          break
         case 'BUFF': {
           // _side='enemy' → 作用敌方场（ATK 减益）；否则友方（增益）。
           // 与 APPLY_STATUS / REMOVE_STATUS 一致按 _side 路由，否则减益会在己方场找不到目标而空转。
@@ -448,7 +427,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
             const slot = damageTargetSlot(prev, evt)
             if (!prev[slot]) return prev
             const next = [...prev]
-            next[slot] = applyCardDamage(prev[slot], evt.rawDamage ?? evt.damage)
+            const raw = evt.rawDamage ?? evt.damage
+            next[slot] = evt.respectShield ? settleCombatHit(prev[slot], raw).card : applyCardDamage(prev[slot], raw)
             return next
           })
           break
@@ -458,7 +438,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
           break
         }
         case 'LEADER_DAMAGE': {
-          dispatch({ type: 'LEADER_DAMAGE', side: oppSide, amount: evt.damage })
+          send({ type: 'LEADER_DAMAGE', side: oppSide, amount: evt.damage })
           break
         }
         case 'APPLY_POISON': {
@@ -505,7 +485,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
           })
           // 标记召唤疲劳
           if (evt.card && evt.card.uid) {
-            dispatch({ type: 'MARK_SUMMONED', side, uid: evt.card.uid })
+            send({ type: 'MARK_SUMMONED', side, uid: evt.card.uid })
           }
           break
         }
@@ -538,7 +518,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
         }
         case 'ENERGY_BOOST': {
           // Sprint 27: 实际增加能量（不再只打日志）
-          dispatch({ type: 'ENERGY_ADD', side, amount: evt.amount || 1, cap: ENERGY_CAP })
+          send({ type: 'ENERGY_ADD', side, amount: evt.amount || 1, cap: ENERGY_CAP })
           if (evt.message) addLog(evt.message)
           break
         }
@@ -557,7 +537,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
         }
         // === Sprint 24 新增 ===
         case 'REPAIR_POWER_BANK': {
-          dispatch({ type: 'POWERBANK_RESTORE', side })
+          send({ type: 'POWERBANK_RESTORE', side })
           if (evt.message) addLog(evt.message)
           break
         }
@@ -608,11 +588,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
           break
         }
         case 'SHIELD_LEADER': {
-          dispatch({ type: 'LEADER_SHIELD_ADD', side, amount: evt.amount })
+          send({ type: 'LEADER_SHIELD_ADD', side, amount: evt.amount })
           break
         }
         case 'HEAL_LEADER': {
-          dispatch({ type: 'LEADER_HEAL', side, amount: evt.amount || 0, cap: LEADER_HP })
+          send({ type: 'LEADER_HEAL', side, amount: evt.amount || 0, cap: leaderCap(side) })
           if (evt.message) addLog(evt.message)
           break
         }
@@ -651,7 +631,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
             }
             return next
           })
-          for (const revived of revivedCards) dispatch({ type: 'MARK_SUMMONED', side, uid: revived.uid })
+          for (const revived of revivedCards) send({ type: 'MARK_SUMMONED', side, uid: revived.uid })
           if (evt.message) addLog(evt.message)
           break
         }

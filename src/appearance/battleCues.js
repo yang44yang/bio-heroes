@@ -51,7 +51,9 @@ export function boardCues(before, after, events) {
         if (events.some(e => e.sourceUid === old.uid && e.skillKey === 'Hyperspeed Dash' && e.mods?.damageMultiplier > 1)) add(slot, 'dash')
         const targetEvents = events.filter(e => e.targetUid === old.uid)
         const acid = targetEvents.some(e => e.skillKey === 'Acid Erosion' && e.type === 'BUFF')
-        const splash = targetEvents.some(e => e.skillKey === 'Super Spread' && e.type === 'AOE_DAMAGE')
+        const droplet = targetEvents.filter(e => e.skillKey === 'Droplet Spread' && e.type === 'AOE_DAMAGE')
+        const splash = droplet.some(e => e.damage > 0) || targetEvents.some(e => e.skillKey === 'Super Spread' && e.type === 'AOE_DAMAGE')
+        const scaled = targetEvents.some(e => e.type === 'SCALE_STATS')
         const hp = same ? unit.hp : 0
         const hit = targetEvents.find(e => e.type === 'CARD_IMPACT')
         if (targetEvents.some(e => e.type === 'TECH_IMMUNE')) add(slot, 'immune')
@@ -60,23 +62,24 @@ export function boardCues(before, after, events) {
         if (hit?.dodged) add(slot, 'dodge')
         else if (hit?.immune) add(slot, 'immune')
         else if (hit?.damage > 0 && !hit.guarded && !hit.bypassedGuard && !acid && !splash) add(slot, 'strike')
-        if (hit?.absorbed > 0 && (!same || !unit.shield)) add(slot, 'shieldBreak')
+        const absorbed = hit?.absorbed > 0 || droplet.some(e => e.absorbed > 0)
+        if (absorbed && (!same || !unit.shield)) add(slot, 'shieldBreak')
         if (acid && (!same || unit.max < old.max)) add(slot, 'corrosion')
         if (splash && hp < old.hp) add(slot, 'spread')
         if (same) {
           if (hp === 1 && unit.saves < old.saves) add(slot, 'survive')
           if (unit.shield > old.shield) add(slot, 'shield')
-          else if (unit.shield < old.shield && unit.shield && hit?.absorbed > 0) add(slot, 'shieldLoss')
+          else if (unit.shield < old.shield && unit.shield && absorbed) add(slot, 'shieldLoss')
           const hunterCapChanged = old.hunters !== unit.hunters && old.max !== unit.max
           if (unit.atk !== old.atk) add(slot, unit.atk > old.atk ? 'buff' : 'weaken')
-          else if (hunterCapChanged) add(slot, unit.max > old.max ? 'buff' : 'weaken')
+          else if (hunterCapChanged || (scaled && unit.max !== old.max)) add(slot, unit.max > old.max ? 'buff' : 'weaken')
           for (const state of unit.states.filter(s => !old.states.includes(s))) {
             if (!['shield','atk_boost'].includes(state)) add(slot, ['poison','sleep'].includes(state) ? state : 'status')
           }
           const hpChange = hp - old.hp + (unit.auraHp ?? 0) - (old.auraHp ?? 0)
           // A guest sees the changed cap and sources, without host-only HP offsets.
           const publicAuraChange = old.auraHp == null && unit.auraHp == null && hunterCapChanged
-          if (hpChange && !publicAuraChange && !hit && !acid && !splash) add(slot, hpChange < 0 ? 'strike' : 'heal')
+          if (hpChange && !scaled && !publicAuraChange && !hit && !acid && !splash) add(slot, hpChange < 0 ? 'strike' : 'heal')
         }
       }
       if (unit && unit.uid !== old?.uid) {

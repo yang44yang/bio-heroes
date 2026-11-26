@@ -498,16 +498,15 @@ export function onDeathEffect(ctx, params) {
   const cardName = card.name
 
   switch (params.effect) {
-    case 'heal_leader':
+    case 'heal_leader': {
+      const missing = ctx.leaderMaxHp - ctx.leaderHp
+      const amount = Number.isFinite(missing) ? Math.min(params.amount, missing) : params.amount
+      if (amount <= 0 || ctx.leaderHp === 0) return null
       return {
-        type: 'HEAL',
-        targetUid: '__leader__',
-        source: cardName,
-        target: 'leader',
-        amount: params.amount || 500,
-        _leaderHeal: true,
-        message: `💚 ${cardName} 死亡时为主人回复 ${params.amount || 500} HP！`,
+        type: 'HEAL_LEADER', source: cardName, amount,
+        message: `${cardName} 的孢子散播为己方主将恢复 ${amount} 生命。`,
       }
+    }
     case 'damage_random_enemy': {
       const enemies = aliveEnemies(ctx)
       if (enemies.length === 0) return null
@@ -519,12 +518,13 @@ export function onDeathEffect(ctx, params) {
         targetSlot: slot,
         targetName: t.name,
         targetUid: t.uid,
+        respectShield: true,
         damage: params.amount || 500,
         message: `💀 ${cardName} 死亡时对 ${t.name} 造成 ${params.amount || 500} 伤害！`,
       }
     }
     case 'split': {
-      const field = ctx.friendlyField || []
+      const field = [...(ctx.friendlyField || [])]
       const events = []
       for (let i = 0; i < (params.split_count || 2); i++) {
         const slot = findEmptySlot(field)
@@ -592,12 +592,11 @@ export function onDeathEffect(ctx, params) {
       )
       if (allies.length === 0) return null
       return allies.map(a => ({
-        type: 'BUFF',
+        type: 'SCALE_STATS',
         targetUid: a.uid,
-        stat: 'atk',
-        amount: -Math.floor(a.atk * (params.debuff_amount || 0.5)),
+        factor: 1 - params.debuff_amount,
         source: cardName,
-        message: `💔 ${cardName} 离场！${a.name} 受到削弱！`,
+        message: `${cardName} 的生命核心失效，${a.name} 的攻击与生命减半。`,
       }))
     }
     case 'revive_as': {
