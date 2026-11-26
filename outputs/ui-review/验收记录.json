@@ -1,0 +1,457 @@
+{
+  "code": "7d31cb1",
+  "date": "2026-11-26",
+  "browser": "Chrome, isolated profiles; tablet dimensions emulated",
+  "tests": {
+    "nodeSuites": "79/79",
+    "lint": "passed",
+    "viteProductionBuild": "passed",
+    "portableFileStorageIsolation": "passed",
+    "pvpLocalRelay": "2 real clients, ready, mulligan, host end turn, guest input"
+  },
+  "viewports": {
+    "phone": [
+      390,
+      844
+    ],
+    "tablet-tall": [
+      768,
+      1024
+    ],
+    "tablet-wide": [
+      1024,
+      768
+    ],
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "screenSamples": {
+    "phone-home": {
+      "route": "title",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-collection": {
+      "route": "collection",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-detail": {
+      "route": "collection",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-arena": {
+      "route": "testArena",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-battle": {
+      "route": "battle",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-target": {
+      "route": "battle",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-quiz": {
+      "route": "battle",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "phone-campaign": {
+      "route": "campaign",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-stage": {
+      "route": "campaign",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-daily": {
+      "route": "daily",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-deck": {
+      "route": "deckBuilder",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-editor": {
+      "route": "deckBuilder",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-tutorial": {
+      "route": "tutorial",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-lesson": {
+      "route": "tutorial",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-pvp": {
+      "route": "pvp",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-gacha": {
+      "route": "gacha",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-showcase": {
+      "route": "gacha",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "phone-pull": {
+      "route": "gacha",
+      "width": 390,
+      "scroll": 390,
+      "broken": []
+    },
+    "tablet-tall-home": {
+      "route": "title",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-collection": {
+      "route": "collection",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-detail": {
+      "route": "collection",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-arena": {
+      "route": "testArena",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-battle": {
+      "route": "battle",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-target": {
+      "route": "battle",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-quiz": {
+      "route": "battle",
+      "width": 768,
+      "scroll": 768,
+      "broken": []
+    },
+    "tablet-tall-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "tablet-wide-home": {
+      "route": "title",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-collection": {
+      "route": "collection",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-detail": {
+      "route": "collection",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-arena": {
+      "route": "testArena",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-battle": {
+      "route": "battle",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-target": {
+      "route": "battle",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-quiz": {
+      "route": "battle",
+      "width": 1024,
+      "scroll": 1024,
+      "broken": []
+    },
+    "tablet-wide-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "desktop-home": {
+      "route": "title",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-collection": {
+      "route": "collection",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-detail": {
+      "route": "collection",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-arena": {
+      "route": "testArena",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-battle": {
+      "route": "battle",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-target": {
+      "route": "battle",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-quiz": {
+      "route": "battle",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-impact": [
+      "corrosion",
+      "strike"
+    ],
+    "desktop-campaign": {
+      "route": "campaign",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-stage": {
+      "route": "campaign",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-daily": {
+      "route": "daily",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-deck": {
+      "route": "deckBuilder",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-editor": {
+      "route": "deckBuilder",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-tutorial": {
+      "route": "tutorial",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-lesson": {
+      "route": "tutorial",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-pvp": {
+      "route": "pvp",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-gacha": {
+      "route": "gacha",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-showcase": {
+      "route": "gacha",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    },
+    "desktop-pull": {
+      "route": "gacha",
+      "width": 1440,
+      "scroll": 1440,
+      "broken": []
+    }
+  },
+  "liveScenarios": {
+    "cases": [
+      [
+        "spread-hit",
+        [
+          [
+            "spread",
+            "enemy",
+            1
+          ],
+          [
+            "strike",
+            "enemy",
+            2
+          ],
+          [
+            "spread",
+            "enemy",
+            3
+          ],
+          [
+            "strike",
+            "player",
+            1
+          ]
+        ]
+      ],
+      [
+        "spread-miss",
+        [
+          [
+            "strike",
+            "enemy",
+            2
+          ],
+          [
+            "strike",
+            "player",
+            1
+          ]
+        ]
+      ],
+      [
+        "fission-hit",
+        [
+          [
+            "fission",
+            "player",
+            0
+          ]
+        ]
+      ],
+      [
+        "fission-full",
+        []
+      ],
+      [
+        "fission-miss",
+        []
+      ],
+      [
+        "acid-miss",
+        [
+          [
+            "strike",
+            "enemy",
+            2
+          ],
+          [
+            "strike",
+            "player",
+            1
+          ]
+        ]
+      ],
+      [
+        "win",
+        []
+      ],
+      [
+        "campaign",
+        "battle"
+      ],
+      [
+        "daily",
+        "battle"
+      ]
+    ],
+    "errors": []
+  },
+  "componentSamples": {
+    "panels": [
+      "achievement",
+      "unlock",
+      "milestone",
+      "choice",
+      "quiz",
+      "dialogue",
+      "log",
+      "hint",
+      "summon",
+      "environment",
+      "loss"
+    ],
+    "errors": []
+  },
+  "pending": [
+    "physical iPad Safari and home-screen PWA"
+  ]
+}
