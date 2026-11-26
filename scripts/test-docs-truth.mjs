@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import cards from '../src/data/cards.js'
 import eventCards from '../src/data/eventCards.js'
 import spCards from '../src/data/spCards.js'
-import { DECK_SIZE, SP_DECK_SIZE, MAX_SAME_CARD, MAX_SAME_SP, MAX_FIELD_SLOTS, LEADER_HP } from '../src/data/deckRules.js'
+import { DECK_SIZE, SP_DECK_SIZE, MAX_SAME_CARD, MAX_SAME_SP, MAX_FIELD_SLOTS, LEADER_HP, FACTION_ADVANTAGE_BONUS } from '../src/data/deckRules.js'
 import { campaignData } from '../src/data/campaignData.js'
 import { BASIC_LEVELS, ADVANCED_LEVELS, TUTORIAL_LEVELS } from '../src/data/tutorialData.js'
 import { RARITY_WEIGHTS } from '../src/hooks/useGacha.js'
@@ -39,6 +39,7 @@ const facts = {
   '同名 SP 上限': MAX_SAME_SP,
   '每方战场格数': MAX_FIELD_SLOTS,
   '标准对局主将初始生命': LEADER_HP,
+  '克制伤害加成（%）': FACTION_ADVANTAGE_BONUS * 100,
 }
 for (const [rank, percent] of Object.entries(RARITY_WEIGHTS)) facts[rank] = percent + '%'
 const documentedRanks = rows.filter(([, value]) => value?.endsWith('%')).map(([rank]) => rank)
@@ -57,6 +58,8 @@ for (const [description, pattern, expected] of [
   ['主卡组', /主卡组[ \t|（(]*?(?:需满|为|最多)?\s*(\d+)\s*张/g, DECK_SIZE],
   ['SP 卡组', /SP\s*卡组[ \t|（(]*?(?:上限|为|最多)?\s*(\d+)\s*张/g, SP_DECK_SIZE],
   ['主卡组', /(\d+)\s*张主卡组/g, DECK_SIZE],
+  ['同名 SP', /(?:同名|同一张)\s*SP\s*(?:卡\s*)?(?:最多|上限为?)\s*(\d+)\s*张/g, MAX_SAME_SP],
+  ['同名 SP', /^\|[ \t]*SP 卡组[ \t]*\|[^|\n]*\|[ \t]*同一张卡[ \t]*最多[ \t]*(\d+)[ \t]*张/gm, MAX_SAME_SP],
 ]) {
   for (const match of rules.matchAll(pattern)) {
     ok(`正文「${match[0]}」应与${description}数量 ${expected} 一致`, Number(match[1]) === expected)
