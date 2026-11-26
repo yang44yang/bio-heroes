@@ -35,6 +35,13 @@ import { getStageRule } from '../engine/stageRules.js'
 // 模块级而非 useRef：uid 只需全局唯一，跨 hook 实例/跨对局单调递增即可。
 let __fieldUidSeq = 0
 
+// 同一批召唤可能预选同一格，结算时以已落位的阵列为准。
+function resolveSummonSlot(field, preferred) {
+  const free = card => !card || card.currentHp <= 0
+  if (Number.isInteger(preferred) && preferred >= 0 && preferred < field.length && free(field[preferred])) return preferred
+  return field.findIndex(free)
+}
+
 // 出牌被拒时给玩家看的文案。rules.canPlayCard 只返回 reason code（它是 side-blind 的
 // 纯谓词，不该知道「标记」这个词怎么写），文案在这里拼 —— 与 reason 一一对应。
 // ⚠️ 文案逐字保持抽取前的原样，别顺手改措辞：scripts/test-* 里有文案锚点。
@@ -490,12 +497,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
           // 召唤卡牌到己方场上
           friendlySetter(prev => {
             const next = [...prev]
-            const isFree = (i) => i >= 0 && i < next.length && (!next[i] || next[i].currentHp <= 0)
             // 优先用事件指定的 slot；若已被占则回退到当前累积场上的下一个空/死槽。
             // 修 bug：同一批被 AOE 一起打死的多张亡语复活卡，onDeath 读的是同一份死亡快照 →
             // findEmptySlot 给它们算出同一个 slot，除第一张外过去在此被静默丢弃（如两张海星只活一张）。
             // friendlySetter 是累积型 updater，回退用 next（已含前一张落位）→ 同批复活自然铺开到不同槽。
-            let slot = isFree(evt.slot) ? evt.slot : next.findIndex((c, i) => isFree(i))
+            const slot = resolveSummonSlot(next, evt.slot)
             if (slot >= 0 && slot < next.length) {
               next[slot] = evt.card
             }
@@ -675,7 +681,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
   //  技能触发 + 溢出伤害处理（Overpower / Piercing）
   //  在攻击后调用，处理 onKill / onDeath 时机
   // ----------------------------------------------------------------
-  function handlePostAttackSkills(atkCard, defCard, atkDmg, defKilled, side) {
+  function handlePostAttackSkills(atkCard, defCard, atkDmg, defKilled, side, defSlot) {
     const oppSide = side === 'player' ? 'enemy' : 'player'  // 溢出伤害打对方主人（E5c-3 漏定义→击杀防守方时 ReferenceError 冻结 AI 回合）
     const allEvents = []                                    // 仅 onKill（攻击方技能）
 
@@ -689,6 +695,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
       const killEvents = triggerSkills('onKill', {
         attacker: atkCard,
         defender: defCard,
+        defSlot,
+        enemyField: battleStateRef.current[oppSide].field,
         overflow,
         friendlyField: killFriendlyField,
         friendlyFieldRaw: killFriendlyField, // 决策F：真 5 格数组（含 null 空位），供召唤类找空位
@@ -772,12 +780,13 @@ export function useBattle({ remoteEnemy = false } = {}) {
         if (typeof drawFn === 'function') drawFn(evt.amount || 1)
         if (evt.message) addLog(evt.message)
       } else if (evt.type === 'SUMMON_CARD') {
-        // 骨髓造血等召唤技能
-        if (evt.slot >= 0 && evt.slot < nextField.length && (!nextField[evt.slot] || nextField[evt.slot].currentHp <= 0)) {
-          nextField[evt.slot] = evt.card
-        }
-        if (evt.card?.uid) dispatch({ type: 'MARK_SUMMONED', side, uid: evt.card.uid })
+        const slot = resolveSummonSlot(nextField, evt.slot)
+        if (slot < 0) continue
+        nextField[slot] = evt.card
+        dispatch({ type: 'MARK_SUMMONED', side, uid: evt.card.uid })
         addLog(evt.message)
+        allEvents.push({ ...evt, slot })
+        continue
       }
       allEvents.push(evt)
     }
@@ -2168,7 +2177,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // ⚠️ AI 侧此前**丢弃**这个返回（不 pushSkillEvents）→ 敌方的压制/穿透浮字从不出现。
     //   统一后会第一次被喂进 BattleScreen 的 skillEvents effect（该 effect 只消费
     //   REVEAL_HAND，且已有 _initiatorSide==='enemy' 的 3 秒自动消失分支）。
-    const postEvents = handlePostAttackSkills(atkCard, defCard, atkDmg, defKilled, side)
+    const postEvents = handlePostAttackSkills(atkCard, defCard, atkDmg, defKilled, side, defSlot)
     pushSkillEvents(postEvents)
 
     // Stats tracking —— 只记玩家（battleStats 是玩家的战报，不是棋盘状态）

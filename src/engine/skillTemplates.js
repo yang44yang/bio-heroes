@@ -280,6 +280,7 @@ export function onAttackDebuff(ctx, params) {
   const defender = ctx.defender
   const attacker = ctx.attacker || ctx.card
   if (!defender || defender.currentHp <= 0) return null
+  if (params.faction_filter && defender.faction !== params.faction_filter) return null
   if (!attacker) return null
 
   const events = []
@@ -1079,9 +1080,9 @@ export function passiveEnergy(ctx, params) {
 export function passiveSummon(ctx, params) {
   const card = ctx.card
   if (!card || card.currentHp <= 0) return null
-  if (params.chance && Math.random() > params.chance) return null
+  if (params.chance != null && Math.random() >= params.chance) return null
 
-  const field = ctx.friendlyField || []
+  const field = ctx.friendlyFieldRaw ?? ctx.friendlyField ?? []
   const slot = findEmptySlot(field)
   if (slot < 0) return null
 

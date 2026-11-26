@@ -339,7 +339,7 @@ export const skillRegistry = {
   'Breakbone Fever':    { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'debuff_both', amount: 1000, duration: 2 }) },
   'Neurotoxin':         { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'paralyze', duration: 1 }) },
   'Misfolding':         { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'permanent_debuff', stat: 'atk', amount: 500 }) },
-  'Acid Erosion':       { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'permanent_debuff', stat: 'hp', amount: 500 }) },
+  'Acid Erosion':       { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'permanent_debuff', faction_filter: 'body', stat: 'hp', amount: 500 }) },
   'Blood Drain':        { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'lifesteal', amount: 0.3 }) },
   'Dehydration Strike': { timing: 'onAttack', execute: (ctx) => T.onAttackDebuff(ctx, { effect: 'leader_damage', amount: 1000 }) },
 
