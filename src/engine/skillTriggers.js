@@ -5,6 +5,7 @@
  * 6 个触发时机，战斗状态机在对应阶段调用 triggerSkills(timing, context)
  */
 
+import { damageTargetSlot, isImmuneToTech } from '../utils/damage.js'
 import { skillRegistry } from './skillRegistry.js'
 
 export const SKILL_TIMINGS = {
@@ -53,6 +54,8 @@ export function triggerSkills(timing, context) {
       return events
   }
 
+  // All queens act from the original living units, reserving actual slots in sequence.
+  const turnStartField = timing === 'onTurnStart' ? [...(context.friendlyFieldRaw ?? context.friendlyField ?? [])] : null
   for (const card of cardsToCheck) {
     if (!card || !card.skills) continue
     for (const skill of card.skills) {
@@ -62,10 +65,20 @@ export function triggerSkills(timing, context) {
       const timings = Array.isArray(handler.timing) ? handler.timing : [handler.timing]
       if (!timings.includes(timing)) continue
       try {
-        const result = handler.execute({ ...context, card, _timing: timing })
+        const result = handler.execute({ ...context, friendlyFieldRaw: turnStartField ?? context.friendlyFieldRaw, card, _timing: timing })
         if (result) {
           const arr = Array.isArray(result) ? result : [result]
-          events.push(...arr.map(event => ({ ...event, skillKey: skill.nameEn, sourceUid: card.uid })))
+          for (let event of arr) {
+            if (turnStartField && event.type === 'SUMMON_CARD') turnStartField[event.slot] = event.card
+            if (card.faction === 'tech' && event.type === 'AOE_DAMAGE' && event.damage > 0) {
+              const field = (event._side === 'attacker' ? context.attackerField ?? context.friendlyField : context.enemyField) ?? []
+              const target = field[damageTargetSlot(field, event)]
+              if (target && isImmuneToTech(target)) {
+                event = { ...event, type: 'TECH_IMMUNE', damage: 0, message: `${target.name} 免疫了科技系伤害。` }
+              }
+            }
+            events.push({ ...event, skillKey: skill.nameEn, sourceUid: card.uid })
+          }
         }
       } catch (err) {
         console.warn(`[skillTrigger] ${skill.nameEn} execute error:`, err)

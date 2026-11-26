@@ -915,16 +915,21 @@ export function reviveFromDiscard(ctx, params) {
 // timing: 'onPlay'  |  Phase 2
 // ============================================================
 
+export function rallyCandidates(hand, played, prefix = 'ant_') {
+  return hand.filter(c => c?.uid && c.uid !== played.uid && c.id?.startsWith(prefix))
+}
+
 export function onPlaySummon(ctx, params) {
   const cardName = ctx.card?.name || '???'
   const hand = ctx.playerHand || []
   if (hand.length === 0) return null
 
   if (params.condition === 'hand_has_same') {
-    const match = hand.find(c => c.id?.startsWith(params.card_filter || ''))
+    const choices = rallyCandidates(hand, ctx.card, params.card_filter)
+    const match = ctx.rallyUid === undefined ? choices[0] : choices.find(c => c.uid === ctx.rallyUid)
     if (!match) return null
 
-    const field = ctx.friendlyField || []
+    const field = ctx.friendlyFieldRaw ?? ctx.friendlyField ?? []
     const slot = findEmptySlot(field)
     if (slot < 0) return null
 

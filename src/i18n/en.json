@@ -45,6 +45,8 @@
   "battle.empty": "Empty",
   "battle.enemyHand": "🔴 Hand",
   "battle.discard": "Discard",
+  "battle.rally": "Rally if space allows",
+  "battle.rallySkip": "Skip rally",
   "battle.useEvent": "📜 Use Event",
   "battle.handEmpty": "Hand is empty",
   "battle.pb.player": "⚡PB",

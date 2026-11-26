@@ -43,6 +43,7 @@ export function boardCues(before, after, events) {
         const splash = targetEvents.some(e => e.skillKey === 'Super Spread' && e.type === 'AOE_DAMAGE')
         const hp = same ? unit.hp : 0
         const hit = targetEvents.find(e => e.type === 'CARD_IMPACT')
+        if (targetEvents.some(e => e.type === 'TECH_IMMUNE')) add(slot, 'immune')
         if (hit?.guarded) add(slot, 'guard')
         if (hit?.bypassedGuard) add(slot, 'bypass')
         if (hit?.dodged) add(slot, 'dodge')

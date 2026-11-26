@@ -96,8 +96,8 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
     return {
       ...battle,
       publishFeedback: cues => emitRing(cues.map(c => fxEvent(c.side, c.slot, c.name))),
-      playToField: (card, slotIdx, side = PLAYER) => {
-        const r = battle.playToField(card, slotIdx, side)
+      playToField: (card, slotIdx, side = PLAYER, rallyUid) => {
+        const r = battle.playToField(card, slotIdx, side, rallyUid)
         if (r.ok) emitRing([logEvent(side, `出牌：${card.name}（费用 ${card.cost}）→ 位置 ${slotIdx + 1}`)])
         return r
       },
@@ -248,7 +248,7 @@ function replayIntent(intent, { battle, playerHand, enemyHand, enemyMulliganedRe
     case 'play': {
       const card = enemyHand.hand.find((c) => c.uid === intent.uid && c.type !== 'event')
       if (!card) return
-      const r = battle.playToField(card, intent.slot, ENEMY)
+      const r = battle.playToField(card, intent.slot, ENEMY, intent.rallyUid)
       if (!r.ok) { battle.addLog(`🔴 ${card.name} 无法打出：${r.msg}`); return }
       enemyHand.playCard(card.uid)               // ☠️ 必须在 r.ok 之后（S4 手牌蒸发血账）
       playSound('cardPlay')

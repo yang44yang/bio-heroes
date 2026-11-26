@@ -1,5 +1,6 @@
 // The browser probes call the production hook. Each independent case starts from a disposable battle snapshot.
 import React from 'react'
+import { checkColonyAndResistance } from './colony-resistance-audit.js'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import cards from '../../src/data/cards.js'
@@ -73,16 +74,16 @@ export async function run(settlementOnly = false) {
   const root = createRoot(document.getElementById('app'))
   flushSync(() => root.render(React.createElement(Fixture)))
   const settle = () => new Promise(resolve => setTimeout(resolve, 15))
-  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], energy = 10, activeSide = 'player', bank, engine = {} } = {}) {
+  async function setup({ player = six(), enemy = six(), phase = 'main', leader = 24000, discard = [], energy = 10, turn = 3, activeSide = 'player', bank, engine = {} } = {}) {
     const state = structuredClone(initialBattleState)
     Object.assign(state.player, { phase, energy, field: player, discard, leaderHp: leader })
     state.enemy.field = enemy
     state.activeSide = activeSide
     Object.assign(state[activeSide], { phase, energy })
     if (bank) state.player.powerBank = bank
-    state.turn = 3
+    state.turn = turn
     flushSync(() => battle.hydrateEngine({ ...engine, battleState: state }))
-    battle.setHandRefs({ playerHand: [], enemyHand: [], playerPlayCard: null })
+    battle.setHandRefs({ playerHand: [], enemyHand: [], playerPlayCard: null, enemyPlayCard: null })
     await settle()
   }
   function record(id, expected, actual, cues = null) {
@@ -96,6 +97,14 @@ export async function run(settlementOnly = false) {
     await settle()
     if (result?.ok === false) throw new Error('Rejected action: ' + result.reason)
     return boardCues(before, captureBoard(battle), battle.skillEvents.slice(count))
+  }
+
+  if (settlementOnly !== true) {
+    await checkColonyAndResistance({ setup, perform, record, current: () => battle, unit, six, target })
+    if (settlementOnly === 'colony') {
+      root.unmount()
+      return {inventory,cases}
+    }
   }
 
   const charge = c => (c?.statuses || []).filter(s => s.type === 'herd_immunity').reduce((n,s) => n + s.uses, 0)

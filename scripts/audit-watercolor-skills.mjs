@@ -19,7 +19,7 @@ try {
   page.on('console', msg => { if (msg.type() === 'warning' && msg.text().includes('[skillTrigger]')) errors.push(msg.text()) })
   await page.setContent('<div id="app"></div>')
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
-  const { inventory, cases } = await page.evaluate(only => SkillAudit.run(only), process.argv.includes('--settlement'))
+  const { inventory, cases } = await page.evaluate(only => SkillAudit.run(only), process.argv.includes('--colony') ? 'colony' : process.argv.includes('--settlement'))
   for (const row of inventory) {
     if (!row.registered) errors.push('Missing registry entry: ' + row.key)
   }

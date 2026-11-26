@@ -10,6 +10,7 @@
  *           RUSH_BOOST, APPLY_POISON, APPLY_SLEEP, SUMMON_CARD
  */
 
+import cards from '../data/cards.js'
 import * as T from './skillTemplates.js'
 import { isNegativeStatus } from './statusEffects.js'
 import { cardHasGuard } from '../utils/guardSkill.js'
@@ -22,6 +23,9 @@ const revealObj = (c) => ({
   faction: c?.faction,
   rarity: c?.rarity,
 })
+
+const antSoldier = cards.find(c => c.id === 'ant_soldier')
+let colonySequence = 0
 
 export const skillRegistry = {
 
@@ -424,7 +428,19 @@ export const skillRegistry = {
   'Microbiome Balance':     { timing: 'onTurnEnd', execute: (ctx) => T.passiveHeal(ctx, { scope: 'faction', faction_filter: 'body', amount: 500 }) },
   'Photosynthesis Supply':  { timing: 'onTurnStart', execute: (ctx) => T.passiveEnergy(ctx, { amount: 1 }) },
   'ATP Burst':              { timing: 'onTurnStart', execute: (ctx) => T.passiveEnergy(ctx, { amount: 1 }) },
-  'Colony Summon':          { timing: 'onTurnStart', execute: (ctx) => T.passiveSummon(ctx, { id: 'ant_soldier', name: '蚂蚁·微型战士', nameEn: 'Ant Soldier', atk: 1500, hp: 1000, faction: 'nature' }) },
+  'Colony Summon': {
+    timing: 'onTurnStart',
+    execute: ctx => {
+      if (ctx.card.currentHp <= 0) return null
+      const open = (ctx.friendlyFieldRaw ?? ctx.friendlyField ?? []).flatMap((c, i) => c?.currentHp > 0 ? [] : [i])
+      if (!open.length) return null
+      const slot = open[Math.floor(Math.random() * open.length)]
+      const card = { ...antSoldier, uid: `colony_${ctx.card.uid}_${Date.now()}_${++colonySequence}`,
+        currentHp: antSoldier.hp, maxHp: antSoldier.hp, statuses: [], summonSick: true }
+      return { type: 'SUMMON_CARD', side: 'friendly', slot, card, source: ctx.card.name,
+        message: `蚁群召唤！${card.name} 到了第 ${slot + 1} 格。` }
+    },
+  },
   'Rapid Fission':          { timing: 'onTurnEnd', execute: (ctx) => T.passiveSummon(ctx, { id: 'ecoli_clone', name: '大肠杆菌副本', nameEn: 'E. Coli Clone', atk: 1000, hp: 500, faction: 'pathogen', chance: 0.5 }) },
   'Rapid Mutation':         { timing: 'onTurnStart', execute: (ctx) => T.passiveRandomBuff(ctx, { amount: 500 }) },
 

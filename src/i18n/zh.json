@@ -45,6 +45,8 @@
   "battle.empty": "空",
   "battle.enemyHand": "🔴 手牌",
   "battle.discard": "弃牌",
+  "battle.rally": "有空位时召集",
+  "battle.rallySkip": "不召集",
   "battle.useEvent": "📜 使用事件",
   "battle.handEmpty": "手牌为空",
   "battle.pb.player": "⚡PB",

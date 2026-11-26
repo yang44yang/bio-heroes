@@ -95,6 +95,7 @@ export function resolveCardCombat({ attacker, defender, awakenOpts = {}, attacke
     defShieldAbsorbed: defenderHit.absorbed,
     atkShieldAbsorbed: attackerHit.absorbed,
     defImmune: Boolean(battle.defImmune),
+    atkImmune: battle.atkImmune,
     atkFactionBonus: Boolean(battle.atkFactionBonus),
     defFactionBonus: Boolean(battle.defFactionBonus),
     auraApplied: Boolean(battle.auraApplied),

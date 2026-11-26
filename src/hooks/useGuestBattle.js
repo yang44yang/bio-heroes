@@ -189,7 +189,7 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
       // host 的权威题槽不动（下一道题 qid 不同会自然覆盖），guest 不需要发任何 intent。
       clearQuiz: () => { const q = decRef.current?.state?.player?.quiz; if (q?.qid) setDismissedQid(q.qid) },
 
-      playToField: (card, slotIdx) => { send('play', { uid: card.uid, slot: slotIdx }); return { ok: true } },
+      playToField: (card, slotIdx, _side, rallyUid) => { send('play', { uid: card.uid, slot: slotIdx, rallyUid }); return { ok: true } },
       playEventCard: (card) => { send('playEvent', { uid: card.uid }); return { ok: true } },
       endMainPhase: () => { send('endMain', {}) },
       endBattlePhase: () => { send('endTurn', {}) },

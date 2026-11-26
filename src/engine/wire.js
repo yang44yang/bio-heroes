@@ -48,7 +48,7 @@ import { MAX_FIELD_SLOTS } from '../data/deckRules.js'
  * 光有版本号不是棘轮（`1 === 1` 恒绿，最小修复是「把清单改一行」）。真正的棘轮是
  * SHAPES[PROTOCOL_VERSION] —— **版本编进形状本身，不 bump 就绿不了**。
  */
-export const PROTOCOL_VERSION = 4
+export const PROTOCOL_VERSION = 5
 
 /**
  * 事件环封顶。**测试从这里 import，不写字面量**（写死 = 让「环有多长」多一个真相源）。
@@ -104,7 +104,7 @@ export const INTENT_KINDS = Object.freeze([
  *    host 的浏览器**确实**持有 guest 的手牌（BattleScreen 把两副手牌数组本体注入 setHandRefs）。
  */
 export const INTENT_FIELDS = Object.freeze({
-  play: Object.freeze(['uid', 'slot']),
+  play: Object.freeze(['uid', 'slot', 'rallyUid']),
   playEvent: Object.freeze(['uid']),
   attack: Object.freeze(['atkSlot', 'defSlot']),
   answer: Object.freeze(['qid', 'choice']),
@@ -311,6 +311,8 @@ export const SHAPES = Object.freeze({
     'turn',
     'winner',
   ]),
+  // v5 adds the optional companion UID to play intents. Public board fields match v4.
+  get 5() { return this[4] },
 })
 
 // ================================================================
@@ -750,7 +752,7 @@ const ckFieldSlot = (v) => Number.isInteger(v) && v >= 0 && v < MAX_FIELD_SLOTS
 // 每个 kind 的载荷判据。**只查形状，不查规则** —— {atkSlot: 999} 形状非法（越界），
 // 但 {atkSlot: 0} 指着一个空槽是**规则**问题，交给 rules.js 拒。
 const PAYLOAD_OK = {
-  play: (p) => ckUid(p.uid) && ckFieldSlot(p.slot),
+  play: (p) => ckUid(p.uid) && ckFieldSlot(p.slot) && (p.rallyUid == null || ckUid(p.rallyUid)),
   playEvent: (p) => ckUid(p.uid),
   attack: (p) => ckFieldSlot(p.atkSlot) && (ckFieldSlot(p.defSlot) || p.defSlot === LEADER_SLOT),
   answer: (p) => ckUid(p.qid) && Number.isInteger(p.choice) && p.choice >= 0,

@@ -1,3 +1,4 @@
+import { rallyCandidates } from '../engine/skillTemplates.js'
 import { damageTargetSlot } from '../utils/damage.js'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import CardPortrait from '../appearance/CardPortrait'
@@ -98,6 +99,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }, [])
 
   // 选中状态
+  const [rallyChoice, setRallyChoice] = useState(null)
   const [selectedHandIdx, setSelectedHandIdx] = useState(null)  // 手牌中选中的卡
   const [selectedAtkSlot, setSelectedAtkSlot] = useState(null)  // 战场中选中的攻击者
   const [awakenOpts, setAwakenOpts] = useState({})
@@ -472,7 +474,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     }
 
     // Character card: place on field
-    const result = battle.playToField(card, slotIdx)
+    const rallyUid = rallyChoice?.cardUid === card.uid ? rallyChoice.targetUid : undefined
+    const result = battle.playToField(card, slotIdx, 'player', rallyUid)
     if (result.ok) {
       playSound('cardPlay')
       playerHand.playCard(card.uid)
@@ -483,7 +486,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         showSkillFloats(result.skillEvents, 'player')
       }
     }
-  }, [battle, playerHand, selectedHandIdx, showSkillFloats])
+  }, [battle, playerHand, selectedHandIdx, rallyChoice, showSkillFloats])
 
   // === 选择攻击者 ===
   const handleSelectAttacker = useCallback((slotIdx) => {
@@ -649,6 +652,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // A column has one width for both sides. Selection never changes its width.
   const columns = layout?.fieldColumns(battle.playerField, battle.enemyField)
   const selectedHand = playerHand.hand[selectedHandIdx]
+  const companions = isMainPhase && selectedHand?.skills?.some(s => s.nameEn === 'Pheromone Rally')
+    && battle.playerField.some(c => !c || c.currentHp <= 0) ? rallyCandidates(playerHand.hand, selectedHand) : []
   const placingUnit = isMainPhase && selectedHand && selectedHand.type !== 'event'
 
   // === 即时提示触发（Sprint 21）===
@@ -1224,6 +1229,15 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               {t('battle.useEvent')}
             </motion.button>
           )}
+          {companions.length > 0 && <label className="flex items-center gap-1 text-xs">
+            {t('battle.rally')}
+            <select className="max-w-36 min-h-8 rounded border px-1 bg-inherit" aria-label={t('battle.rally')}
+              value={rallyChoice?.cardUid === selectedHand.uid ? rallyChoice.targetUid ?? '' : companions[0].uid}
+              onChange={e => setRallyChoice({ cardUid: selectedHand.uid, targetUid: e.target.value || null })}>
+              {companions.map(c => <option key={c.uid} value={c.uid}>{cardName(c)}</option>)}
+              <option value="">{t('battle.rallySkip')}</option>
+            </select>
+          </label>}
           {!layout && <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {isMainPhase && (
               <motion.button

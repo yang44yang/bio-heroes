@@ -8,11 +8,11 @@ import { applyCardDamage } from '../utils/damage.js'
  * 每回合结束时调用 processStatuses 处理一次
  */
 
-/**
- * 处理一张卡的所有状态效果（每回合结束调用）
- * @param {Object} card - 场上卡牌（会直接修改 hp / statuses）
- * @returns {Array} 事件列表（供日志 / 动画使用）
- */
+export function isResistanceProtection(status) {
+  return status.type === 'immune_tech' && status.source === 'event_drug_resistance'
+}
+
+/** 处理己方回合末的状态，更新卡牌并返回实际发生的事件。 */
 export function processStatuses(card) {
   if (!card || !card.statuses || card.statuses.length === 0) return []
 
@@ -79,6 +79,10 @@ export function processStatuses(card) {
       }
 
       case 'immune_tech': {
+        if (isResistanceProtection(status)) {
+          remaining.push(status)
+          break
+        }
         // 科技免疫通常持续到战斗结束（turnsLeft=99），但仍支持回合递减
         if (status.turnsLeft > 1) {
           remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })

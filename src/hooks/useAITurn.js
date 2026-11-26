@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { playSound } from '../audio/soundManager.js'
+import { useLatestRef } from './useLatestRef.js'
 import { pickAiTarget } from '../engine/aiTarget.js'
 import { MAX_FIELD_SLOTS, LEADER_HP } from '../data/deckRules.js'
 import { canPlayWithMarkers } from '../utils/factionMarkers.js'
@@ -14,6 +15,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 // ================================================================
 export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showFloat, showDamageFloat, t, disabled = false }) {
   const aiRunning = useRef(false)
+  const currentEnemyHand = useLatestRef(enemyHand.hand)
 
   useEffect(() => {
     // ★ PvP 第 4c 步：disabled = 对手是远端真人（remoteEnemy）。敌方回合由 usePvpHost 驱动
@@ -56,7 +58,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
       // --- AI Power Bank 打破决策 ---
       const aiPB = battle.latest.enemyPowerBank
       if (aiPB.intact && aiPB.stored > 0) {
-        const aiHand = enemyHand.hand
+        const aiHand = currentEnemyHand.current
         const highCostCards = aiHand.filter(c => c.cost >= 4)
         const aiLeaderHP = battle.latest.enemyLeaderHp
         const totalWithBank = battle.latest.enemyEnergy + aiPB.stored
@@ -94,7 +96,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
 
       // --- AI: 先出事件卡，再出生物卡 ---
       for (let attempt = 0; attempt < 4; attempt++) {
-        const aiHand = enemyHand.hand
+        const aiHand = currentEnemyHand.current
         if (aiHand.length === 0) break
 
         // Try event cards first (buff/heal when field has cards, damage when enemy has cards)

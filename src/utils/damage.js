@@ -51,6 +51,10 @@ export function applyFactionAdvantage(attacker, defender, baseDmg) {
 //    这两张的「反弹/守护/日志」那半有实现，造成「看着免疫、照样被科技系打满血」的假象。
 const TECH_IMMUNE_SKILLS = new Set(['Drug Immunity', 'Antibiotic Resistance', 'Biofilm Shield'])
 
+export function isImmuneToTech(card) {
+  return Boolean(card.statuses?.some(s => s.type === 'immune_tech') || card.skills?.some(s => TECH_IMMUNE_SKILLS.has(s.nameEn)))
+}
+
 /**
  * 检查卡牌是否免疫该次攻击
  * - immune: 完全免疫所有伤害
@@ -60,8 +64,7 @@ const TECH_IMMUNE_SKILLS = new Set(['Drug Immunity', 'Antibiotic Resistance', 'B
 function isImmune(defender, attacker) {
   const statuses = defender.statuses || [] // 不因缺 statuses 数组而漏掉下方技能判定
   if (statuses.some(s => s.type === 'immune')) return true
-  if (statuses.some(s => s.type === 'immune_tech') && attacker?.faction === 'tech') return true
-  if (attacker?.faction === 'tech' && defender.skills?.some(s => TECH_IMMUNE_SKILLS.has(s.nameEn))) return true
+  if (attacker?.faction === 'tech' && isImmuneToTech(defender)) return true
   return false
 }
 
@@ -103,16 +106,18 @@ export function damageTargetSlot(field, event) {
  * 返回 { atkDmg, defDmg, atkFactionBonus, defFactionBonus, defImmune, markBonus, auraEffects }
  */
 export function calcCardBattle(attacker, defender, opts = {}) {
+  const atkImmune = defender.atk > 0 && isImmune(attacker, defender)
+  const rawDefDmg = atkImmune ? 0 : defender.atk
+  const defResult = applyFactionAdvantage(defender, attacker, rawDefDmg)
   // 防守方免疫检查
   if (isImmune(defender, attacker)) {
-    const rawDefDmg = isImmune(attacker, defender) ? 0 : defender.atk
-    const defResult = applyFactionAdvantage(defender, attacker, rawDefDmg)
     return {
       atkDmg: 0,
       defDmg: defResult.dmg,
       atkFactionBonus: false,
       defFactionBonus: defResult.factionBonus,
       defImmune: true,
+      atkImmune,
     }
   }
 
@@ -123,11 +128,9 @@ export function calcCardBattle(attacker, defender, opts = {}) {
 
   // 攻击方 ATK = 基础 + 觉醒 + 光环修饰
   const effectiveAtk = Math.max(0, getEffectiveAtk(attacker.atk, opts) + aura.atkModifier)
-  const rawDefDmg = defender.atk // 反击不受觉醒加成
 
   // 阵营克制加成
   const atkResult = applyFactionAdvantage(attacker, defender, effectiveAtk)
-  const defResult = applyFactionAdvantage(defender, attacker, rawDefDmg)
 
   // 光环减伤（防守方光环生效）
   let auraReducedAtk = atkResult.dmg
@@ -154,6 +157,7 @@ export function calcCardBattle(attacker, defender, opts = {}) {
     atkFactionBonus: atkResult.factionBonus,
     defFactionBonus: defResult.factionBonus,
     defImmune: false,
+    atkImmune,
     markBonus: markBonus > 0,
     auraApplied: aura.atkModifier !== 0 || aura.dmgReduction > 0,
   }

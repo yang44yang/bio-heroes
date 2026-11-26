@@ -9,8 +9,9 @@ import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import {
-  passiveEnergy, passiveSummon, passiveRandomBuff, passiveAura, cleanse,
+  passiveEnergy, passiveRandomBuff, passiveAura, cleanse,
 } from '../src/engine/skillTemplates.js'
+import { triggerSkills } from '../src/engine/skillTriggers.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 let pass = 0, fail = 0
@@ -86,19 +87,23 @@ ok('③ passiveEnergy → ENERGY_BOOST', eb && eb.type === 'ENERGY_BOOST')
 ok('③ passiveEnergy amount=1', eb && eb.amount === 1)
 
 // Colony Summon → SUMMON_CARD（1500/1000 蚂蚁，带召唤疲劳）
-const queen = { uid: 'queen', name: '蚁后', currentHp: 1000, maxHp: 1000 }
-const summonParams = { id: 'ant_soldier', name: '蚂蚁·微型战士', nameEn: 'Ant Soldier', atk: 1500, hp: 1000, faction: 'nature' }
-const sm = passiveSummon({ card: queen, friendlyField: [queen, null, null, null, null] }, summonParams)
-ok('③ passiveSummon → SUMMON_CARD', sm && sm.type === 'SUMMON_CARD')
-ok('③ 蚂蚁 ATK=1500 HP=1000', sm && sm.card.atk === 1500 && sm.card.hp === 1000 && sm.card.currentHp === 1000)
-ok('③ 蚂蚁带召唤疲劳 summonSick=true', sm && sm.card.summonSick === true)
-ok('③ 蚂蚁阵营=nature', sm && sm.card.faction === 'nature')
-ok('③ 召唤进首个空位 slot=1', sm && sm.slot === 1)
-
-// 边界：战场满（5 张存活）→ findEmptySlot 返回 -1 → 不召唤（杜绝无限刷场/破坏 5 位上限）
-const full = Array.from({ length: 5 }, (_, i) => ({ uid: 'f' + i, currentHp: 1000, maxHp: 1000 }))
-const smFull = passiveSummon({ card: queen, friendlyField: full }, summonParams)
-ok('③ 战场满时蚁后不召唤（返回 null，不破坏 5 位上限）', smFull === null)
+const queen = { uid: 'queen', name: '蚁后', currentHp: 1000, skills: [{ nameEn: 'Colony Summon' }] }
+const block = { currentHp: 1000 }
+const board = [queen, null, block, block, null, block]
+const summon = (timing, field) => triggerSkills(timing, { friendlyField: field.filter(Boolean), friendlyFieldRaw: field })
+const originalRandom = Math.random
+try {
+  for (const [roll, slot] of [[0, 1], [0.999, 4]]) {
+    Math.random = () => roll
+    const [sm] = summon('onTurnStart', board)
+    ok('③ 蚁后召到随机空位 ' + slot, sm?.type === 'SUMMON_CARD' && sm.slot === slot)
+    ok('③ 微型战士保留卡面技能、1500/1000 和出场疲劳', sm?.card.id === 'ant_soldier'
+      && sm.card.skills.some(s => s.nameEn === 'Pheromone Rally') && sm.card.atk === 1500
+      && sm.card.currentHp === 1000 && sm.card.summonSick === true)
+  }
+} finally { Math.random = originalRandom }
+ok('③ 满场时不召唤', summon('onTurnStart', board.map(c => c ?? block)).length === 0)
+ok('③ 回合末不召唤', summon('onTurnEnd', board).length === 0)
 
 // Rapid Mutation → BUFF(atk) 或 HEAL(hp)，amount 500（随机，多跑确保两分支都合法）
 let sawBuff = false, sawHeal = false, rbValid = true

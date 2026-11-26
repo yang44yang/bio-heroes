@@ -10,12 +10,12 @@ import {
   SP_QUIZ_STREAK, SP_LEADER_HP_RATIO, SP_TURN_TRIGGER,
 } from '../data/deckRules.js'
 import { canPlayWithMarkers, consumeFactionMarkers, getFactionMarkers } from '../utils/factionMarkers.js'
-import { applyCardDamage, damageTargetSlot, calcLeaderDamage } from '../utils/damage.js'
+import { applyCardDamage, damageTargetSlot, calcLeaderDamage, isImmuneToTech } from '../utils/damage.js'
 import { getRandomQuiz, resetQuizHistory } from '../data/quizzes.js'
 import { recordQuizResult } from '../data/quizLeitner.js'
 import { getQuizMode } from '../utils/settings.js'
 import { triggerSkills } from '../engine/skillTriggers.js'
-import { processStatuses, removeNegativeStatuses } from '../engine/statusEffects.js'
+import { processStatuses, removeNegativeStatuses, isResistanceProtection } from '../engine/statusEffects.js'
 import { settleCombatHit, resolveCardCombat, aggregateCombatMods, canCardAttack } from '../engine/combat.js'
 // S1: 规则守门人抽成 side 参数化的纯谓词（Node 可直测 → scripts/test-rules-gates.mjs）。
 // 本 commit 只把**玩家路径**接过去；ai* 仍是另一份实现，fork 还在（S4/S5 才拆）。
@@ -806,6 +806,12 @@ export function useBattle({ remoteEnemy = false } = {}) {
     }
     // 一次性提交 onTurnEnd 的全部己方场地改动（HEAL+SUMMON+状态 tick）
     dispatch({ type: 'FIELD_UPDATE', side, value: nextField })
+    // The other side's resistance covers this entire turn, including end-of-turn damage.
+    if (battleStateRef.current[oppSide].field.some(c => c?.statuses?.some(isResistanceProtection))) {
+      dispatch({ type: 'FIELD_UPDATE', side: oppSide, value: field => field.map(c =>
+        c?.statuses?.some(isResistanceProtection)
+          ? { ...c, statuses: c.statuses.filter(s => !isResistanceProtection(s)) } : c) })
+    }
     // 中毒/状态 tick 可能致死 → 清理死卡并触发其 onDeath（干细胞分化/复活/分裂/孢子散播等）由提交后 useEffect 处理。
 
     return allEvents
@@ -826,6 +832,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // 遍历己方场上存活卡触发 onTurnStart（triggerSkills 内部逐卡注入 ctx.card）
     const events = triggerSkills('onTurnStart', {
       friendlyField: battleStateRef.current[side].field.filter(c => c && c.currentHp > 0),
+      friendlyFieldRaw: battleStateRef.current[side].field,
       enemyField: battleStateRef.current[oppSide].field,
       playerHand: side === 'player' ? handsRef.current.playerHand : handsRef.current.enemyHand,
       enemyHand: side === 'player' ? handsRef.current.enemyHand : handsRef.current.playerHand,
@@ -982,6 +989,21 @@ export function useBattle({ remoteEnemy = false } = {}) {
         // 同时立即把 amount 加到 c.atk（让攻击/显示逻辑无需改）
         // 回合结束 processStatuses 会回退 atk 并移除 status
         const target = card.effectTarget
+        if (target === 'one_ally_pathogen_immune_tech') {
+          const candidates = battleStateRef.current[side].field.filter(c => c?.currentHp > 0 && c.faction === 'pathogen')
+          if (!candidates.length) {
+            addLog(`${card.name}：场上没有己方病原卡。`)
+            return { success: true }
+          }
+          const chosen = candidates[Math.floor(Math.random() * candidates.length)]
+          friendlySetter(field => field.map(c => {
+            if (c?.uid !== chosen.uid || c.currentHp <= 0) return c
+            const statuses = (c.statuses || []).filter(s => !isResistanceProtection(s))
+            return { ...c, statuses: [...statuses, { type: 'immune_tech', turnsLeft: 1, source: card.id }] }
+          }))
+          addLog(`${card.name}：${chosen.name} 免疫科技系伤害，直到己方下回合开始。`)
+          return { success: true }
+        }
         if (target.startsWith('all_friendly')) {
           const factionFilter = target.includes('nature') ? 'nature'
             : target.includes('body') ? 'body'
@@ -1149,20 +1171,6 @@ export function useBattle({ remoteEnemy = false } = {}) {
               return { ...c, atk: newAtk, currentHp: Math.max(500, newHp), maxHp: Math.max(500, Math.floor(c.maxHp * 0.5 / 500) * 500) }
             }))
             addLog(`🧬 ${card.name}：${chosen.name} ATK ×1.5, HP ×0.5！突变！`)
-          }
-        } else if (target === 'one_ally_pathogen_immune_tech') {
-          // Immune to tech for 1 turn
-          const field = battleStateRef.current[side].field
-          const pathAlive = field.filter(c => c && c.currentHp > 0 && c.faction === 'pathogen')
-          if (pathAlive.length > 0) {
-            const chosen = pathAlive[Math.floor(Math.random() * pathAlive.length)]
-            friendlySetter(prev => prev.map(c => {
-              if (!c || c.uid !== chosen.uid) return c
-              const statuses = c.statuses ? [...c.statuses] : []
-              statuses.push({ type: 'immune_tech', turnsLeft: 1 })
-              return { ...c, statuses }
-            }))
-            addLog(`🛡️ ${card.name}：${chosen.name} 获得1回合科技系免疫！`)
           }
         } else if (target === 'all_friendly_buff_and_powerbank') {
           // ATK +2000 to all + Power Bank +5（持续 N 回合，加 atk_boost status）
@@ -1699,10 +1707,12 @@ export function useBattle({ remoteEnemy = false } = {}) {
    * 血小板「凝血屏障」、红细胞「氧气输送」…），静默丢掉近一半开局卡的技能是真回归。
    *
    * @param {'player'|'enemy'} side - 出牌方
-   * @param {Object} card - 原始卡（内部自己 makeFieldCard）
+   * @param {Object} fieldCard - 已落位的实例，计算召唤空位时包括它占用的格子
+   * @param {number} slotIdx
+   * @param {string|null} [rallyUid] - 指定同伴，null 表示不召集
    * @returns {Array} playEvents
    */
-  const runOnPlaySkills = useCallback((side, card) => {
+  const runOnPlaySkills = useCallback((side, fieldCard, slotIdx, rallyUid) => {
     const foe = opp(side)
     const friendlySetter = side === 'player' ? setPlayerField : setEnemyField
     const enemySetter = side === 'player' ? setEnemyField : setPlayerField
@@ -1710,13 +1720,14 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // ⚠️ ctx 里的 playerHand/enemyHand 语义是「行动方的手牌 / 对面的手牌」，不是字面的
     //   玩家/敌方 —— 沿用 aiPlayToField 既有的对调写法，别按名字直觉「修正」。
     const playEvents = triggerSkills('onPlay', {
-      card: makeFieldCard(card),
-      friendlyField: battleStateRef.current[side].field.filter(Boolean),
+      card: fieldCard, rallyUid: handsRef.current[side + 'PlayCard'] ? rallyUid : null,
+      friendlyField: battleStateRef.current[side].field.filter((c, i) => c && i !== slotIdx),
+      friendlyFieldRaw: battleStateRef.current[side].field.map((c, i) => i === slotIdx ? fieldCard : c),
       enemyField: battleStateRef.current[foe].field,
       playerHand: side === 'player' ? handsRef.current.playerHand : handsRef.current.enemyHand,
       enemyHand: side === 'player' ? handsRef.current.enemyHand : handsRef.current.playerHand,
       discardPile: battleStateRef.current[side].discard,
-      turn,
+      turn: battleStateRef.current.turn,
     })
     applySkillEvents(playEvents, friendlySetter, enemySetter, side)
     applyHandEvents(playEvents, side)
@@ -1748,7 +1759,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
    *        只活在 React 外壳里、永不进 rules.js（side-blind 约定见 engine/rules.js）
    * @returns {{ok:boolean, reason?:string, msg?:string, replaced?:Object, skillEvents?:Array}}
    */
-  const playToField = useCallback((card, slotIdx, side = 'player') => {
+  const playToField = useCallback((card, slotIdx, side = 'player', rallyUid) => {
     // gate 走 engine/rules.js 的纯谓词（S1）。文案留在这里 —— 它是表现层
     // （要拼 FACTIONS 名字、将来要走 i18n），rules.js 只返回 reason code。
     const gate = canPlayCard(battleStateRef.current, side, card, slotIdx)
@@ -1765,9 +1776,10 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // E5c-5：被替换下场的卡在 dispatch 前用 battleStateRef 确定性取（updater 闭包读回失效）
     const prevOccupant = battleStateRef.current[side].field[slotIdx]
     const replaced = (prevOccupant && prevOccupant.currentHp > 0) ? prevOccupant : null
+    const fieldCard = makeFieldCard(card)
     friendlySetter(prev => {
       const next = [...prev]
-      next[slotIdx] = makeFieldCard(card)
+      next[slotIdx] = fieldCard
       return next
     })
 
@@ -1783,7 +1795,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
       dispatch({ type: 'DISCARD_SET', side, pile: updatedPile })
     }
 
-    dispatch({ type: 'MARK_SUMMONED', side, uid: card.uid })
+    dispatch({ type: 'MARK_SUMMONED', side, uid: fieldCard.uid })
     // ⚠️ battleStats 是**玩家的战报**（结算界面 + 成就），不是棋盘状态 → 只记玩家侧。
     //   这四处 side 守卫是 side 化的**前置**不是收尾：漏了 → AI 每出一张牌就给齐齐的
     //   cardsPlayed +1。PvP 铁律是零持久化收益，第二份 stats 没有消费者。
@@ -1798,7 +1810,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     }
     addLog(`${side === 'player' ? '出牌' : '🔴 敌方出牌'}：${card.name}（费用 ${card.cost}）→ 位置 ${slotIdx + 1}`)
 
-    const playEvents = runOnPlaySkills(side, card)
+    const playEvents = runOnPlaySkills(side, fieldCard, slotIdx, rallyUid)
     // onPlay AOE（声纳震荡/古老瘟疫等）可能击杀对方卡 → 清理 + 触发其 onDeath。
 
     // 关卡特殊规则：敌方出牌后触发（丛林迷雾隐身等）—— 玩家侧无对应钩子
@@ -1950,7 +1962,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
       if (friendlyTargets.length > 0) {
         const pick = friendlyTargets[Math.floor(Math.random() * friendlyTargets.length)]
         addLog(`🧠 ${prefix}${atkCard.name} 被操控了！攻击了自己人 ${pick.c.name}！`)
-        const dmg = atkCard.atk
+        const dmg = atkCard.faction === 'tech' && isImmuneToTech(pick.c) ? 0 : atkCard.atk
         friendlySetter(prev => {
           return prev.map(c => c && c.uid === pick.c.uid ? applyCardDamage(c, dmg) : c)
         })
@@ -2041,7 +2053,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // 技能战斗修饰符（克制加倍/无视护盾/闪避/减伤）从 onAttack/onHit 事件聚合，交结算消费
     const mods = aggregateCombatMods(allPreEvents)
     const {
-      atkDmg, defDmg, defImmune, atkFactionBonus, defFactionBonus, auraApplied,
+      atkDmg, defDmg, defImmune, atkImmune, atkFactionBonus, defFactionBonus, auraApplied,
     } = resolveCardCombat({
       attacker: atkCard, defender: defCard, awakenOpts, mods,
       attackerField: battleStateRef.current[side].field, defenderField: battleStateRef.current[foe].field,
@@ -2049,6 +2061,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // ⚠️ defImmune / auraApplied 此前**只有玩家侧记日志** —— 统一后敌方的免疫/光环也会
     //   现身。不是 bug，是敌方一直在静默地享用这些效果。
     if (defImmune) addLog(`${prefix}🛡️ ${defCard.name} 免疫了攻击！`)
+    if (atkImmune) addLog(`${prefix}${atkCard.name} 免疫了反击！`)
     if (atkFactionBonus) addLog(`${prefix}⚡ ${atkCard.name} 克制 ${defCard.name}！伤害 +20%`)
     if (defFactionBonus) addLog(`⚡ ${defCard.name} 克制 ${atkCard.name}！反击 +20%`)
     if (auraApplied) addLog(`${prefix}🌀 光环效果生效！`)
@@ -2071,7 +2084,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
         guarded: cardHasGuard(defCard) && !attackerBypassesGuard(atkCard, defCard),
         bypassedGuard: !cardHasGuard(defCard) && defendingGuard && attackerBypassesGuard(atkCard, defCard),
         absorbed: defShieldAbsorbed, dodged: mods.dodged, immune: defImmune },
-      { type: 'CARD_IMPACT', targetUid: atkCard.uid, damage: atkActualDmg, absorbed: atkShieldAbsorbed },
+      { type: 'CARD_IMPACT', targetUid: atkCard.uid, damage: atkActualDmg, absorbed: atkShieldAbsorbed, immune: atkImmune },
     ])
 
     // Stats tracking —— 只记玩家（battleStats 是玩家的战报，不是棋盘状态）
@@ -2190,7 +2203,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
       return next
     })
     if (opts.fatigued) dispatch({ type: 'MARK_SUMMONED', side, uid: fieldCard.uid })
-    if (opts.triggerOnPlay) runOnPlaySkills(side, card)
+    if (opts.triggerOnPlay) runOnPlaySkills(side, fieldCard, slotIdx)
     return fieldCard
   }, [runOnPlaySkills])
 
