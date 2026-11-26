@@ -2110,7 +2110,11 @@
     "motion": "守护迎击·实战.webp",
     "gallery": "二级界面与图标实测.html"
   },
-  "rulesToConfirm": [
-    "创可贴的紧急包扎，卡面为守护 1 回合，当前技能结算为 500 点护盾。"
-  ]
+  "rulesToConfirm": [],
+  "bandageResolution": {
+    "card": "bandaid_helper",
+    "skill": "紧急包扎",
+    "decision": "保留 500 点护盾，修正卡面、日志及题目解析。",
+    "verified": "离线试玩从手牌出场，满血红细胞获得 500 点护盾，日志显示正确数值。自动测试覆盖受伤队友回血、同一目标加盾、满血加盾及无队友时不触发。"
+  }
 }

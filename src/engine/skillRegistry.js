@@ -270,7 +270,7 @@ export const skillRegistry = {
   // Phase 1 — 模板 2: onPlayHeal（3 新技能）
   // ===========================================
 
-  'Emergency Bandage':  { timing: 'onPlay', execute: (ctx) => T.onPlayHeal(ctx, { effect: 'heal', target: 'one_lowest_hp', amount: 1500, bonus: { type: 'guard', duration: 1 } }) },
+  'Emergency Bandage':  { timing: 'onPlay', execute: (ctx) => T.onPlayHeal(ctx, { effect: 'heal', target: 'one_lowest_hp', amount: 1500, shieldAmount: 500 }) },
   'Hemostasis Wrap':    { timing: 'onPlay', execute: (ctx) => T.onPlayHeal(ctx, { effect: 'heal', target: 'one_lowest_hp', amount: 1500 }) },
   // Sprint 26: Diagnostic Analysis 差异化 — 增强循环/呼吸系统卡
   'Diagnostic Analysis': {

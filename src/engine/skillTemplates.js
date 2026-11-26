@@ -151,7 +151,7 @@ export function onPlayHeal(ctx, params) {
 
   const events = []
 
-  if (params.effect === 'heal' || params.effect === 'heal_and_guard') {
+  if (params.effect === 'heal') {
     const heal = Math.min(params.amount, target.maxHp - target.currentHp)
     if (heal > 0) {
       events.push({
@@ -165,26 +165,15 @@ export function onPlayHeal(ctx, params) {
     }
   }
 
-  if (params.effect === 'shield') {
+  const shieldAmount = params.effect === 'shield' ? params.amount : params.shieldAmount
+  if (shieldAmount > 0) {
     events.push({
       type: 'APPLY_SHIELD',
       targetUid: target.uid,
       source: cardName,
       target: target.name,
-      amount: params.amount,
-      message: `🛡️ ${cardName} 为 ${target.name} 添加 ${params.amount} 护盾`,
-    })
-  }
-
-  // bonus: guard 1 turn — 使用 APPLY_SHIELD 作为简化方案
-  if (params.bonus?.type === 'guard') {
-    events.push({
-      type: 'APPLY_SHIELD',
-      targetUid: target.uid,
-      source: cardName,
-      target: target.name,
-      amount: 500, // 小额护盾表示"守护效果"
-      message: `🛡️ ${cardName} 为 ${target.name} 提供临时守护`,
+      amount: shieldAmount,
+      message: `🛡️ ${cardName} 为 ${target.name} 添加 ${shieldAmount} 点护盾`,
     })
   }
 
