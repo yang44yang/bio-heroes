@@ -2026,8 +2026,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
   /**
    * 攻击。**唯一的一条路（S5 de-fork）** —— 玩家与 AI/guest 共用。
    *
-   * 此前 aiAttack 是另一份实现，而它**一道守护检查都没有** —— 「守护优先」是写在
-   * CLAUDE.md 速查里的核心规则，AI 从第一天起就在无视它（attack 查两次：直攻主人一次、
+   * 此前 aiAttack 是另一份实现，而它**一道守护检查都没有** —— 「守护优先」是游戏的基本规则，AI 从第一天起就在无视它（attack 查两次：直攻主人一次、
    * 打卡一次；aiAttack 对应位置一行都没有）。「一卡一回合只能攻击一次」也只靠
    * useAITurn 那个 for 循环的形状兜着（aiAttack 传 checkAttacked:false 且从不写标记）
    * —— 而那个循环正是 PvP 要删掉的代码。这是 ARCHITECTURE.md:51 那笔债的另一半。

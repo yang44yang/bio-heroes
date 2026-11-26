@@ -2,7 +2,7 @@
 //
 // 背景：项目原本零静态检查。Vite/esbuild 把未知标识符当全局、**不报错**，grep 锚点测试也查不出
 //   → `oppSide` 那一类「用了作用域内未定义的变量」的 bug 能溜过 build + 测试、只能靠齐齐真机撞
-//   （见 CLAUDE.md 与 SESSION 的「血泪教训」：grep 全绿 ≠ 运行时没 bug）。
+//   （见 docs/VERIFY.md：grep 全绿 ≠ 运行时没 bug）。
 // 这个守卫在 build/测试阶段就能红，是那一族的一劳永逸静态解。
 //
 // 范围：**整个 src/**（含组件 .jsx）+ relay。曾只覆盖纯 JS 热路径（engine/hooks/net），

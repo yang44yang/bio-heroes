@@ -1,6 +1,6 @@
-# Bio Heroes — 事件卡 × SP 召唤攻略
+# 事件卡 × SP 召唤 · 早期版本策略记录
 
-> 速查：哪张事件卡能召出哪些 SP、最早第几回合。配合卡组构建（DeckBuilder）用。
+> 本文保存早期卡池、个人收藏和当时的组合。当前版本的召唤路径见[现行玩法](game-rules.md)。现行最低回合由 [spEarliestSummonTurn](../src/data/deckRules.js) 计算，事件卡可选范围见[事件卡数据](../src/data/eventCards.js)。下文的旧回合表和卡组建议仅供回看当时的设计。
 > 数据同步自 `src/data/eventCards.js` / `src/data/spCards.js` / `src/data/deckRules.js`。
 > 生成工具：`outputs/analyze-sp-combos.mjs`（全组合穷举）、`outputs/scan-my-cards.mjs`（个人卡库扫描，均 gitignore）。
 

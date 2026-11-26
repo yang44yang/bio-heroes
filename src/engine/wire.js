@@ -140,7 +140,7 @@ export const EVENT_FIELDS = Object.freeze({
  * 语义色调。**不是 tailwind class。** 两个理由：
  *   ① 表现层不入协议（guest 的渲染层自己决定 -8000 是什么颜色）
  *   ② Tailwind v4 无 config → 扫**全项目**（含 scripts/、含注释）→ 写在协议或测试里的
- *      class 字面量会被编译进生产 CSS 里的死规则。这是 CLAUDE.md 记着的既有教训。
+ *      class 字面量会被编译进生产 CSS 里的死规则。
  *
  * ⚠️ 扩展纪律：环是**装饰**，但构造器抛错会炸掉 host 的**权威**路径。第 4 步加新 tone 时
  *    先补这里，或给 emit 层加 try/catch。

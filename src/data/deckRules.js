@@ -27,7 +27,7 @@ export const LEADER_HP = 30000       // 主人初始 HP
 // ⚠️ QUIZ_CHANCE 未接线 —— 触发是**确定性**的，不是概率的。
 //    真实规则在 useBattle.tryQuiz：首次攻击必触发，之后每 ≥3 回合触发一次。
 //    这个常量从来没被读过（useBattle 只 import 了它，然后再没引用）。
-//    CLAUDE.md 与 .claude/rules/factions-events.md 写的「战斗中 25% 概率触发」
+//    早期设计笔记写的「战斗中 25% 概率触发」
 //    描述的是一条从未存在过的代码路径 —— 已在那两处更正为实际行为。
 //    保留常量本身是因为「概率触发 vs 确定触发」是个设计决策（确定性对 PvP 更友好：
 //    双方无需就掷骰结果达成一致），要改是设计上的事，不该由清理死代码顺手决定。
@@ -37,7 +37,7 @@ export const AWAKEN_FULL = 2.0       // 答对：ATK 倍率（由 utils/damage.j
 //    （chosenIdx === currentQuiz.correct），题库也没有「哪些选项算接近」的标注。
 //    damage.js 读它（传了就按 ×1.3 算），但全项目没有任何一处写 partialAwaken:true。
 //    要激活它需要给 805 道题标注 near-miss 选项 —— 那是内容工作，不是接线。
-//    CLAUDE.md 的伤害表写了这一档，实际不可达 —— 已在文档侧标注。
+//    早期伤害表写了这一档，实际不可达 —— 已在文档侧标注。
 export const AWAKEN_PARTIAL = 1.3    // ⚠️ 引擎从不产生此档，见上
 
 // === SP 觉醒触发条件 ===
@@ -60,9 +60,9 @@ export const spEarliestSummonTurn = (spCost) =>
 export const EVENT_INTERVAL = 3      // 每 N 回合触发环境事件
 
 // === 费用-属性对应表（Power Curve，属性预算上限：ATK+HP ≤ 此值）===
-// ⚠️ 单一权威常量。数值与卡牌设计器 `.claude/skills/bio-heroes-card-designer/SKILL.md` §3
+// ⚠️ 单一权威常量。数值与`docs/card-design.md` 中的属性预算
 //    保持一致（设计文档为准、本表为可执行副本）。两者漂移由 scripts/test-power-curve.mjs 抓出。
-// 历史：旧表 cost3=8000/cost5=12000/cost6=14000… 与 SKILL.md 打架且无人 import（决策1 收口）。
+// 历史：旧表 cost3=8000/cost5=12000/cost6=14000… 与设计手册打架且无人 import（决策1 收口）。
 export const POWER_CURVE = {
   0: 2000,
   1: 4000,
