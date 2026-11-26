@@ -25,13 +25,14 @@ function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRest
   </div>
 }
 
-function Leader({ isEnemy, title, hp, maxHp, targetable, onAttack }) {
+function Leader({ isEnemy, title, hp, maxHp, targetable, onAttack, guideId }) {
   const { lang } = useLanguage()
   const en = lang === 'en'
   const side = isEnemy ? (en ? 'Enemy' : '敌方') : (en ? 'Ally' : '我方')
   return <div className="field-leader" data-side={isEnemy ? 'enemy' : 'player'}>
     <div className="leader-heading"><strong>{title || (en ? side + ' leader' : side + '主将')}</strong>
-      {targetable && <button onClick={e => { e.stopPropagation(); onAttack() }}>{en ? 'Target leader' : '攻击主将'}</button>}
+      {targetable && <button data-lesson-action={guideId ? true : undefined} aria-describedby={guideId}
+        onClick={e => { e.stopPropagation(); onAttack() }}>{en ? 'Target leader' : '攻击主将'}</button>}
     </div>
     <div className="leader-health"><span>{en ? 'Health' : '生命'}</span>
       <span className="field-vital">{hp.toLocaleString()} <small>/ {maxHp.toLocaleString()}</small></span>

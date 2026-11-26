@@ -1,9 +1,9 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-11-26
 
-- 本地预览分支 `codex/bio-theme-preview`。已验收的游戏版本为 `a2611cf`，离线包在 [生物英雄传·全游戏试玩.html](outputs/ui-review/生物英雄传·全游戏试玩.html)。当前分支与提交用 `git status --short --branch`、`git log -1 --oneline` 确认。
+- 本地预览分支 `codex/bio-theme-preview`。五关教学引导已纳入[离线试玩](outputs/ui-review/生物英雄传·全游戏试玩.html)，从「开始教学」进入。当前版本用 `git log -1 --oneline` 确认。
 - 四阵营全卡面、抽卡与教学已走查，双方战场和手牌可点稀有度纸签查看详情。实测范围和截图见[试玩记录](docs/watercolor-playtest.md)。
-- 下一步是在实体 iPad Safari 复测触控、横竖屏切换、从主屏启动；记录六格战场里容易误点或认错的卡。此前的平板视口结果来自桌面浏览器模拟。
+- 下一步是在实体 iPad Safari 复测触控、横竖屏切换和从主屏启动。请孩子独立完成第一关出牌与第三关守护选靶，观察是否还需要口头提示。现有五种视口的结果来自桌面浏览器模拟。
 - GitHub 同步与生产发布待决定。国内正式站最近一次在本项目记录的产物基线为 `ec5f975`；本地试玩与正式发布分别记录。
 - 接手入口为 [README](README.md) 和 [AGENTS.md](AGENTS.md)。玩法、卡牌设计、当前代码架构均可从仓库独立查阅。
 

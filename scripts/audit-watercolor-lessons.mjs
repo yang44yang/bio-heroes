@@ -1,0 +1,105 @@
+// Walk each lesson by clicking only the actions visibly marked on the board.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { TUTORIAL_LEVELS } from '../src/data/tutorialData.js'
+
+const require = createRequire(import.meta.url)
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const url = process.argv[2] || new URL('../outputs/ui-review/生物英雄传·全游戏试玩.html', import.meta.url).href
+const [width, height] = (process.env.QA_SIZE || '390x844').split('x').map(Number)
+const output = process.env.QA_OUT
+if (output) await mkdir(output, { recursive: true })
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
+try {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: process.env.QA_MOTION || 'reduce' })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(5000)
+  const button = name => page.getByRole('button', { name })
+  const board = page.locator('[data-tutorial-board]')
+  const guided = board.locator('button[data-lesson-action]')
+  await page.goto(url)
+  await button(/开始教学/).click()
+  await button(/第一次战斗/).click()
+  for (const level of TUTORIAL_LEVELS) {
+    await button('开始！').click()
+    await board.waitFor()
+    const seen = new Set()
+    for (let n = 0; n < 60 && await board.count(); n++) {
+      const step = await board.getAttribute('data-tutorial-step')
+      const wait = await board.getAttribute('data-wait-for')
+      seen.add(step)
+      assert.equal(await board.getAttribute('data-tutorial-board'), String(level.id))
+      assert(await guided.count(), 'No guided action: ' + step)
+      assert.equal(await board.locator('[data-lesson-action]:disabled, [data-lesson-action][data-card-info]').count(), 0)
+
+      const selected = await board.locator('[data-attacker=true]').count() > 0
+      if (wait === 'acknowledge' || wait === 'end_turn') {
+        assert.equal(await guided.count(), 1)
+        assert.equal(await board.locator('.lesson-coach [data-lesson-action]').count(), 1)
+      }
+      if (wait !== 'acknowledge') {
+        assert(await guided.evaluateAll(buttons => buttons.some(button => {
+          const tab = button.querySelector('.lesson-action-tab') || button
+          return tab.getBoundingClientRect().top >= 0 && button.getBoundingClientRect().bottom <= innerHeight + 1
+        })), 'Next action is outside the viewport: ' + step)
+      }
+      if (step === 'event_effect') assert.match(await board.locator('[data-observe]').innerText(), /自然系标记 ×1/)
+      if (step === 'energy_used') {
+        const left = process.env.QA_EXPENSIVE ? '0' : '1'
+        assert.equal(await board.locator('.turn-energy b').innerText(), left)
+        assert((await board.locator('#lesson-instruction').innerText()).includes(left))
+      }
+      if (step === 'break_pb') assert.match(await guided.innerText(), /破槽取能 \+4/)
+      if (step === 'sp_entrance') {
+        assert.equal(await board.locator('[data-observe] [data-card-id=sp_trex]').count(), 1)
+        assert.equal(await board.locator('[data-side=enemy] [data-card-id]').count(), 0)
+      }
+      if (['attack', 'clear_field', 'direct_attack'].includes(wait)) {
+        const target = selected ? (wait === 'direct_attack' ? '.lesson-leader' : '[data-side=enemy]') : '[data-side=player]'
+        assert.equal(await board.locator(target + ' [data-lesson-action]').count(), await guided.count(), step)
+        if (selected && step === 'must_attack_guard') {
+          assert.equal(await guided.count(), 1)
+          assert.match(await guided.getAttribute('aria-label'), /守卫/)
+        }
+      }
+      if (step === 'play_creature_2' || step === 'play_event') {
+        assert.equal(await guided.count(), 1)
+        assert.match(await guided.getAttribute('aria-label'), step === 'play_event' ? /食物链/ : /蜜蜂/)
+      }
+      if (step === 'play_card_1') {
+        const ant = board.locator('[data-hand-card]:has([data-lesson-action])')
+        await ant.locator('[data-card-info]').click()
+        await page.getByRole('dialog').waitFor()
+        await button('关闭卡牌详情').click()
+        assert.equal(await board.getAttribute('data-tutorial-step'), step)
+      }
+      if (step === 'explain_turn') {
+        await button('经典').click()
+        await page.getByText(/刚上场的卡不能马上攻击/).waitFor()
+        await button('浅色水彩').click()
+        assert.equal(await board.getAttribute('data-tutorial-step'), step)
+      }
+      if (output && ['play_card_1', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
+        await page.screenshot({ path: join(output, step + (selected ? '-target' : '') + '.png') })
+      }
+      let action = guided.first()
+      if (step === 'try_expensive' && process.env.QA_EXPENSIVE) action = guided.filter({ hasText: /出牌/ }).last()
+      // The floating label is part of the real button. A clipped or intercepted label fails this click.
+      const tab = action.locator('.lesson-action-tab')
+      await (await tab.count() ? tab : action).click()
+      await page.waitForTimeout(50)
+    }
+    const expected = level.steps.filter(s => !(process.env.QA_EXPENSIVE && s.id === 'play_second'))
+    assert.deepEqual([...seen], expected.map(s => s.id))
+    await page.getByText(/^恭喜！你学会了/).waitFor()
+    await button(level.id === 5 ? /领取毕业奖励/ : /下一关/).click()
+    console.log('Lesson', level.id, seen.size, 'steps')
+  }
+  await page.getByRole('heading', { name: '恭喜毕业！' }).waitFor()
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

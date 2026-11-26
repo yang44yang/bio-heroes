@@ -192,6 +192,28 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     }
   }, [initialLevel, startLevel])
 
+  // Apply the scripted move with its instruction so a fast tap cannot carry damage into the next step.
+  const executeAutoAction = useCallback(action => {
+    if (action === 'enemy_attack') {
+      const attacker = enemyField.find(Boolean)
+      const slot = playerField.findIndex(Boolean)
+      if (!attacker || slot < 0) return
+      const card = playerField[slot]
+      const hp = Math.max(0, card.currentHp - attacker.atk)
+      setPlayerField(playerField.map((unit, i) => i === slot ? (hp ? { ...card, currentHp: hp } : null) : unit))
+      if (hp === 0) setPlayerDiscard(prev => [...prev, card])
+      showFloat('player', slot, `-${attacker.atk}`, 'text-red-400', cardHasGuard(card) ? 'guard' : undefined)
+    } else if (action === 'enemy_kill_cards') {
+      const killed = playerField.filter(Boolean).slice(0, 2)
+      setPlayerField(playerField.map((card, slot) => {
+        if (!killed.includes(card)) return card
+        showFloat('player', slot, `-${card.currentHp}`, 'text-red-400')
+        return null
+      }))
+      setPlayerDiscard(prev => [...prev, ...killed])
+    }
+  }, [enemyField, playerField, showFloat])
+
   // === 步骤推进 ===
   const advanceStep = useCallback(() => {
     if (!level) return
@@ -214,65 +236,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       // 检查下一步是否有自动动作
       const nextStep = level.steps[nextIdx]
       if (nextStep.autoAction) {
-        setTimeout(() => executeAutoAction(nextStep.autoAction), 600)
+        executeAutoAction(nextStep.autoAction)
       }
     }
-  }, [level, stepIdx, progress])
-
-  // === 脚本AI自动动作 ===
-  const executeAutoAction = useCallback((action) => {
-    switch (action) {
-      case 'enemy_attack': {
-        // 对手用场上第一张卡攻击玩家第一张卡
-        setEnemyField(prev => {
-          const atkCard = prev.find(c => c)
-          if (!atkCard) return prev
-          setPlayerField(pf => {
-            const defIdx = pf.findIndex(c => c)
-            if (defIdx < 0) return pf
-            const next = [...pf]
-            const defCard = { ...next[defIdx] }
-            defCard.currentHp = Math.max(0, defCard.currentHp - atkCard.atk)
-            if (defCard.currentHp <= 0) {
-              // 被击败的卡进入弃牌堆
-              setPlayerDiscard(d => [...d, defCard])
-              next[defIdx] = null
-            } else {
-              next[defIdx] = defCard
-            }
-            showFloat('player', defIdx, `-${atkCard.atk}`, 'text-red-400', cardHasGuard(defCard) ? 'guard' : undefined)
-            return next
-          })
-          // 对手卡也受到反伤（如果有守方攻击力）
-          return prev
-        })
-        break
-      }
-      case 'enemy_kill_cards': {
-        // 对手攻击并击杀玩家的前2张卡
-        setTimeout(() => {
-          setPlayerField(prev => {
-            const next = [...prev]
-            const killed = []
-            for (let i = 0; i < next.length && killed.length < 2; i++) {
-              if (next[i]) {
-                killed.push(next[i])
-                showFloat('player', i, `-${next[i].currentHp}`, 'text-red-400')
-                next[i] = null
-              }
-            }
-            setPlayerDiscard(d => [...d, ...killed])
-            return next
-          })
-        }, 300)
-        break
-      }
-      case 'enemy_pass':
-      default:
-        // 什么都不做
-        break
-    }
-  }, [showFloat])
+  }, [level, stepIdx, progress, executeAutoAction])
 
   // === 玩家操作：出牌 ===
   const handlePlayCard = useCallback((handIdx) => {
@@ -441,22 +408,19 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
     // SP登场效果：全体敌方 -3000
     if (spCard.id === 'sp_trex') {
-      setTimeout(() => {
-        setEnemyField(prev => prev.map((c, i) => {
-          if (!c) return null
-          const newHp = Math.max(0, c.currentHp - 3000)
-          showFloat('enemy', i, '-3000', 'text-orange-400')
-          if (newHp <= 0) return null
-          return { ...c, currentHp: newHp }
-        }))
-        setEnemyLeaderHp(prev => Math.max(0, prev - 3000))
-        showFloat('enemy', -1, '-3000', 'text-orange-400')
-      }, 200)
+      setEnemyField(enemyField.map((card, i) => {
+        if (!card) return null
+        const hp = Math.max(0, card.currentHp - 3000)
+        showFloat('enemy', i, '-3000', 'text-orange-400')
+        return hp > 0 ? { ...card, currentHp: hp } : null
+      }))
+      setEnemyLeaderHp(prev => Math.max(0, prev - 3000))
+      showFloat('enemy', -1, '-3000', 'text-orange-400')
     }
 
     setSummonedThisTurn(prev => new Set([...prev, spCard.uid]))
     advanceStep()
-  }, [playerSpDeck, playerField, showFloat, advanceStep])
+  }, [playerSpDeck, playerField, enemyField, showFloat, advanceStep])
 
   // === 点击处理路由 ===
   const handleHandCardClick = useCallback((idx) => {
