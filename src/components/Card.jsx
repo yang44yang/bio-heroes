@@ -32,12 +32,13 @@ const eventBorder = 'border-emerald-400'
 const spBg = 'from-amber-500 via-yellow-400 to-orange-500'
 const spBorder = 'border-yellow-300'
 
-const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick }, ref) => {
+const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, battleFace, energyGap = 0 }, ref) => {
   const { t, cardName, skillName, lang, localName } = useLanguage()
   const { theme } = useAppearance()
   if (!card) return null
   const art = theme.art?.[card.id]
 
+  const face = art && battleFace
   const displayName = cardName(card)
   const isEvent = card.type === 'event'
   const isSp = card.type === 'sp'
@@ -65,6 +66,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
       ref={ref}
       data-card-id={card.id}
       data-illustrated={art ? true : undefined}
+      data-battle-face={face || undefined}
       className={`
         relative w-full h-full rounded-lg sm:rounded-xl border-2 p-1 sm:p-2 select-none
         ${borderClass} ${glowClass}
@@ -183,14 +185,14 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
       })()}
 
       {/* 费用（左上） */}
-      <div className={`absolute -top-1.5 -left-1.5 sm:-top-2 sm:-left-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full border flex items-center justify-center text-[10px] sm:text-xs font-black text-white shadow z-20
+      <div data-cq="cost" className={`absolute -top-1.5 -left-1.5 sm:-top-2 sm:-left-2 w-5 h-5 sm:w-6 sm:h-6 rounded-full border flex items-center justify-center text-[10px] sm:text-xs font-black text-white shadow z-20
         ${isSp ? 'bg-amber-500 border-amber-300' : isEvent ? 'bg-emerald-500 border-emerald-300' : 'bg-blue-500 border-blue-300'}
       `}>
         {isSp ? card.spCost : card.cost}
       </div>
 
       {/* 稀有度（右上） */}
-      <div className={`absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[9px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded z-20
+      <div data-cq="rarity" className={`absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[9px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded z-20
         ${card.rarity === 'SSR' ? 'bg-yellow-500/80 text-black' : 'bg-black/60 text-white'}
       `}>
         {isSp ? 'SP' : card.rarity}
@@ -224,6 +226,16 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick },
         <div data-cq="eventdesc" className="mt-1 mb-0.5 sm:mt-1.5 sm:mb-1 text-[7px] sm:text-[9px] text-emerald-200 text-center leading-tight px-0.5 sm:px-1 min-h-[16px] sm:min-h-[24px]">
           {card.effectDescription}
         </div>
+      ) : face ? (
+        <>
+          <div className="field-card-numbers">
+            <span aria-label={`${lang === 'en' ? 'Attack' : '攻击'} ${card.atk}`}>⚔︎ {card.atk}</span>
+            <span aria-label={`${lang === 'en' ? 'HP' : '生命'} ${hp}/${maxHp}`} title={`${hp}/${maxHp}`}>♡ {hp}</span>
+          </div>
+          {face === 'hand' && <div className="field-card-skill" data-shortfall={energyGap || undefined}>
+            {energyGap ? (lang === 'en' ? `Need ${energyGap} more` : `差 ${energyGap} 能量`) : card.skills?.length ? skillName(card.skills[0]) : null}
+          </div>}
+        </>
       ) : (
         <>
           <div data-cq="hpbar" className="relative h-2 sm:h-3 bg-gray-800 rounded-full overflow-hidden mt-1 mb-0.5 sm:mt-1.5 sm:mb-1">

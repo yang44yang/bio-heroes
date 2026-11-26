@@ -45,5 +45,6 @@ const isolatedStorage = `const previewStorage = (() => {
     }
   };
 })();`
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>四阵营卡面 · 生物英雄传</title><style>${styles}</style></head><body><div id="root"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
+const startInBattle = process.argv.includes('--battle')
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${startInBattle ? '浅色战场' : '四阵营卡面'} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${startInBattle ? 'battle' : 'gallery'}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
 await writeFile(destination, html)

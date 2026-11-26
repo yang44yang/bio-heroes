@@ -17,7 +17,7 @@ const [blood, cat, scope, cavity] = specimens
 const playerDeck = [blood, cat, scope, blood, cat, scope, blood, scope, cat]
 const enemyDeck = [cavity, cavity, cavity, cavity, cavity, cavity]
 const testBoard = { playerField: [blood, cat], enemyField: [cavity], startEnergy: 3 }
-const options = { leaderHP: 12000, aiStrength: 0.2, aiPersonality: 'aggressive' }
+const options = { opponentName: '蛀牙军团', opponentNameEn: 'Cavity Brigade', leaderHP: 12000, aiStrength: 0.2, aiPersonality: 'aggressive' }
 const short = card => card.name.split('·')[0]
 
 function Switcher() {
@@ -54,7 +54,7 @@ function CardDetail({ card, close }) {
 }
 
 function Preview() {
-  const [inBattle,setInBattle] = useState(false)
+  const [inBattle,setInBattle] = useState(() => document.getElementById('root').dataset.start === 'battle')
   const [detail,setDetail] = useState(null)
   return <div className={'appearance-preview'+(inBattle?' in-battle':'')}>
     <header className="preview-header"><div className="preview-bar">

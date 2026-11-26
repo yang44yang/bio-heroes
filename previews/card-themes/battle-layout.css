@@ -1,0 +1,111 @@
+/* Both field rows use the track list computed from their combined occupancy. */
+.appearance-preview [data-battle-container][data-board-layout=field-guide] {
+  --page: #f8f7ef; --ink: #253e36; --muted-ink: #53685c;
+  --green: #365e4e; --foe: #f3e8df; --own: #e8efe4;
+  width: 100%; max-width: 860px !important; height: auto; min-height: 0;
+  overflow: visible; background: var(--page); color: var(--ink);
+  padding: 5px clamp(6px,2vw,18px) max(16px,env(safe-area-inset-bottom));
+  font-variant-numeric: tabular-nums;
+}
+[data-battle-container][data-board-layout=field-guide] button { cursor: pointer; }
+.field-toolbar,.field-leader,.field-actions { display: flex; align-items: center; gap: 9px; }
+.field-toolbar { min-height: 44px; color: var(--muted-ink); font-size: 12px; }
+.field-toolbar strong,.field-leader strong { font: 500 clamp(17px,2vw,22px)/1.25 "Songti SC","STSong",serif; color: var(--ink); }
+.field-toolbar strong { padding-right: 9px; border-right: 1px solid #c5cebf; }
+.field-menu { margin-left: auto; position: relative; z-index: 45; }
+.field-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; min-width: 44px; min-height: 44px; letter-spacing: 2px; }
+.field-menu summary::-webkit-details-marker { display: none; }
+.field-menu > div { position: absolute; right: 0; width: 138px; padding: 5px; background: #fffdf5; border: 1px solid #c4cdbc; border-radius: 9px; box-shadow: 0 4px 18px #23392e24; }
+.field-menu button,.field-menu small { display: block; width: 100%; text-align: left; padding: 6px 12px; }
+.field-menu button { min-height: 44px; font-size: 14px; color: var(--ink); }
+.field-menu button:hover { background: var(--own); }
+.field-leader { position: relative; min-height: 44px; padding: 4px 10px 9px; border-radius: 12px 12px 0 0; color: var(--muted-ink); font-size: 12px; }
+.field-leader[data-side=enemy] { background: var(--foe); --vital: #bd8772; }
+.field-leader[data-side=player] { background: var(--own); --vital: #769781; }
+.field-leader strong { font-size: clamp(15px,2vw,19px); }
+.field-vital { margin-left: auto; font-size: 14px; color: var(--ink); }
+.field-leader progress { position: absolute; bottom: 3px; left: 9px; width: calc(100% - 18px); height: 3px; appearance: none; background: #d5d7cb; border: 0; border-radius: 3px; overflow: hidden; }
+.field-leader progress::-webkit-progress-bar { background: #d5d7cb; }
+.field-leader progress::-webkit-progress-value { background: var(--vital); }
+.field-leader progress::-moz-progress-bar { background: var(--vital); }
+.field-leader button { color: #744b3c; font-size: 12px; font-weight: 600; padding: 0 5px; text-decoration: underline; align-self: stretch; }
+[data-battle-container][data-board-layout=field-guide] [data-vs-divider] { display: none; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] {
+  display: grid; grid-template-columns: var(--field-columns); gap: clamp(3px,.75vw,7px);
+  justify-content: stretch; align-items: stretch; flex: none; max-height: none !important;
+  padding: 5px clamp(4px,1vw,9px) 9px !important; border-radius: 0 0 12px 12px;
+}
+[data-battle-container][data-board-layout=field-guide] [data-field-area][data-side=enemy] { background: var(--foe); margin-bottom: 6px; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area][data-side=player] { background: var(--own); }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > div {
+  width: 100% !important; height: clamp(100px,19cqw,159px) !important; aspect-ratio: auto !important;
+  border: 1px solid #87988455; border-radius: 7px; transition: none;
+}
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > div:has([data-card-id]) { border-color: transparent; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > div > span.text-gray-700 { color: #576855; font-size: 11px; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-placeable=true] { border: 1px dashed #5b8266; background: #f7faed; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-attacker=true],
+[data-battle-container][data-board-layout=field-guide] [data-hand-card].ring-green-400 { outline: 2px solid #36694e; outline-offset: -1px; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-ready=true] { outline: 1px solid #8d6f33; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-attack-target] { outline: 2px solid #ac6651; outline-offset: -1px; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-attack-target]::after { content: '◎'; position: absolute; top: 1px; left: 2px; font-size: 14px; color: #70422e; background: #fff8eb; border-radius: 4px; z-index: 10; pointer-events: none; }
+[data-battle-container][data-board-layout=field-guide] [data-attacker=true] > [data-attack-marker] { top: 1px; left: 1px; right: auto; color: #fffdf2; background: #3a624e; }
+[data-battle-container][data-board-layout=field-guide] [data-hand-area] { margin-top: 9px; padding-top: 5px; border-top: 1px solid #cdd2c4; }
+[data-battle-container][data-board-layout=field-guide] [data-hand-area] > div:first-child { min-height: 35px; }
+[data-battle-container][data-board-layout=field-guide] [data-hand-area] > div:first-child > span { font-size: 13px; color: var(--muted-ink); }
+[data-battle-container][data-board-layout=field-guide] [data-hand-area] .field-energy { margin-left: auto; border-radius: 6px; padding: 3px 9px; background: #dce9d9; color: #305343; font-weight: 550; }
+[data-battle-container][data-board-layout=field-guide] [data-hand-area] .snap-x { gap: 5px; padding: 4px; width: 100%; align-items: start; }
+[data-battle-container][data-board-layout=field-guide] [data-hand-area] [data-hand-card] {
+  width: max(72px,calc((100% - 15px)/4)) !important; height: clamp(129px,23vw,167px) !important;
+  max-height: none; aspect-ratio: auto; transform: none; box-shadow: none;
+}
+[data-battle-container][data-board-layout=field-guide] [data-hand-card].opacity-50 { opacity: 1; }
+[data-battle-container][data-board-layout=field-guide] [data-hand-card]:has([data-shortfall]) [data-cq=icon] { filter: saturate(.65); }
+[data-battle-container][data-board-layout=field-guide] [data-battle-face] {
+  display: flex; flex-direction: column; padding: 0 0 4px; gap: 2px; border: 1px solid #b6c3b0;
+  color: #283f39; background: #fffdf5; border-radius: 7px; box-shadow: 0 2px 4px #31493912;
+}
+[data-battle-container][data-board-layout=field-guide] :is([data-field-area],[data-cq-card]) [data-battle-face] [data-cq=icon] {
+  width: 100%; flex: 1 1 0; min-height: 0; height: auto; margin: 0; border-radius: 6px 6px 0 0;
+}
+[data-battle-container][data-board-layout=field-guide] [data-battle-face] [data-cq=icon] img { width: 100%; height: 100%; object-fit: cover; }
+[data-battle-container][data-board-layout=field-guide] :is([data-field-area],[data-cq-card]) [data-battle-face] [data-cq=name] {
+  margin: 0; padding-inline: 4px; text-align: left; font-size: clamp(12px,1.6vw,16px) !important; line-height: 1.25; font-weight: 550;
+}
+[data-battle-container][data-board-layout=field-guide] [data-battle-face] :is([data-cq=faction],[data-cq=rarity]),
+[data-battle-container][data-board-layout=field-guide] [data-battle-face=field] [data-cq=cost] { display: none; }
+[data-battle-container][data-board-layout=field-guide] [data-battle-face=hand] [data-cq=cost] { top: 2px; left: 2px; border-radius: 4px; border: 0; height: 18px; width: auto; min-width: 20px; padding-inline: 3px; font-weight: 550; }
+.field-card-numbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 3px; padding-inline: 4px; font: 500 clamp(11px,1.4vw,14px)/1.22 "Helvetica Neue",sans-serif; color: #37473e; }
+.field-card-numbers span { white-space: nowrap; }
+.field-card-numbers span + span { color: #345b46; }
+.field-card-skill { min-height: 15px; border-top: 1px solid #d4dacb; padding: 2px 4px 0; color: #4c6753; font-size: clamp(11px,1.3vw,13px); line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.field-card-skill[data-shortfall] { color: #785635; }
+[data-battle-container][data-board-layout=field-guide] [data-face-action] { position: absolute; inset: 0; z-index: 5; background: transparent; border-radius: 7px; }
+[data-battle-container][data-board-layout=field-guide] [data-face-action]::before { display: none; }
+[data-battle-container][data-board-layout=field-guide] button[aria-label]:not([data-face-action]) { top: 2px; right: 2px; width: 20px; height: 20px; background: #fffaf0; color: #425d50; border-color: #aabbab; }
+[data-battle-container][data-board-layout=field-guide] button[aria-label]:not([data-face-action])::before { inset: -2px -2px -22px -22px; }
+.field-actions { justify-content: space-between; min-height: 44px; margin: 6px 4px; color: var(--muted-ink); font-size: 13px; }
+.field-actions button { flex-shrink: 0; min-height: 44px; border-radius: 9px; padding-inline: 15px; color: #fffdf5; background: var(--green); }
+[data-battle-container][data-board-layout=field-guide] [data-control-bar] { display: none; }
+[data-battle-container][data-board-layout=field-guide] [data-info-row] { color: var(--muted-ink); }
+@media (max-width: 480px) {
+  .field-card-numbers { flex-direction: column; }
+  .field-vital { font-size: 12px; }
+  .field-leader { gap: 5px; padding-inline: 6px; }
+}
+
+[data-battle-container][data-board-layout=field-guide] [data-attack-target] { animation: none; border-width: 1px !important; }
+@media (min-width: 640px) and (max-height: 850px) {
+  [data-battle-container][data-board-layout=field-guide] [data-field-area] > div {
+    height: clamp(89px,16.5dvh,138px) !important;
+  }
+  [data-battle-container][data-board-layout=field-guide] [data-hand-area] [data-hand-card] {
+    height: clamp(105px,18dvh,148px) !important;
+  }
+}
+@media (max-width: 480px) and (max-height: 720px) {
+  .in-battle { --header: 46px; }
+  [data-battle-container][data-board-layout=field-guide] [data-field-area] > div { height: 91px !important; }
+  [data-battle-container][data-board-layout=field-guide] [data-hand-area] [data-hand-card] { height: 111px !important; }
+  .field-leader { min-height: 36px; }
+}
