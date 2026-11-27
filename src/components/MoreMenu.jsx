@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useLayoutEffect, useState, useRef } from 'react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
 import { exportSave, readSaveFile, applySaveData, resetSave } from '../utils/saveManager'
@@ -70,9 +70,16 @@ export default function MoreMenu({ open, openerRef, onClose, graduated, onOpenCo
   }
 
   const importButton = useRef(null)
+  const returnToImport = useRef(false)
+  useLayoutEffect(() => {
+    if (!pendingImport && returnToImport.current) {
+      returnToImport.current = false
+      if (open) importButton.current?.focus({ preventScroll: true })
+    }
+  }, [open, pendingImport])
   const cancelImport = () => {
+    returnToImport.current = true
     setPendingImport(null)
-    requestAnimationFrame(() => importButton.current?.focus())
   }
   const dialog = useDialogFocus(open, pendingImport ? cancelImport : closeMenu)
 
