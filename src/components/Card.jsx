@@ -216,7 +216,11 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 阵营标记 —— data-cq 是给「战场卡容器查询排版」(P1 A) 的惰性钩子，只被
           index.css 里 `[data-field-area]` 作用域的 cqh 规则消费；其它 7 个用 Card 的界面无此祖先，零影响。 */}
-      {fieldShield && <span className="field-shield-art" aria-hidden="true"><i className="shield-surface" /></span>}
+      {(fieldGuard || fieldShield) && (
+        <span className="field-shield-art" data-defense={fieldShield ? 'shield' : 'guard'} aria-hidden="true">
+          <i className="shield-surface" />
+        </span>
+      )}
       <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">
         {art ? <img src={art.src} alt="" style={{ objectPosition: art.focus }} /> : faction?.icon}
         {(fieldGuard || fieldShield) && <div className="field-defenses">

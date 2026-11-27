@@ -63,6 +63,9 @@ try {
         if (selected && step === 'must_attack_guard') {
           assert.equal(await guided.count(), 1)
           assert.match(await guided.getAttribute('aria-label'), /守卫/)
+          const defender = board.locator('[data-guard-target] [data-battle-face="field"]')
+          assert(await defender.locator('[data-defense="guard"] .shield-surface').isVisible())
+          assert.equal(await defender.locator('[data-shield-value]').count(), 0)
         }
       }
       if (step === 'play_creature_2' || step === 'play_event') {
@@ -117,7 +120,7 @@ try {
   assert(finishBox.height >= 44 && finishBox.x + finishBox.width <= width)
   if (output) await page.screenshot({ path: join(output, 'graduation.png') })
   await button('经典').click()
-  await button(/开始自由对战/).waitFor()
+  await finish.waitFor()
   await button('浅色水彩').click()
   const balance = () => page.evaluate(() => {
     const save = localStorage.getItem('bio-heroes-full-preview/bio-heroes-economy') ?? localStorage.getItem('bio-heroes-economy')

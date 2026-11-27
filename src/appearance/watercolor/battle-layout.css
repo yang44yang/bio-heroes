@@ -222,6 +222,17 @@
 [data-faction=nature] .field-shield-art .shield-surface::after {
   inset: 9% 7%; border-block: 1px solid #63a29a;
 }
+/* An open outline marks a guarding unit; the filled material accompanies shield points. */
+[data-defense=guard] .shield-surface {
+  background: none; box-shadow: inset 0 0 0 1px #fffdf3d9;
+}
+[data-faction=tech] [data-defense=guard] .shield-surface {
+  background: transparent; box-shadow: none;
+}
+[data-faction=nature] [data-defense=guard] .shield-surface {
+  box-shadow: none;
+}
+[data-faction=nature] [data-defense=guard] .shield-surface::after { display: none; }
 @container bh-slot (max-width: 80px) {
   .battle-paper-tag [data-rarity-tag] { padding: 1px 2px; font-size: 10px; line-height: 1.1; }
   .field-defenses { inset-inline: 1px; }
