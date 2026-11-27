@@ -69,8 +69,16 @@ const mosquitoRule = {
 }
 
 // ================================================================
-//  stage_3_2 深海压力：非marine子类型的卡ATK -500（战斗开始时+每回合检查）
+//  深海压力：我方新回合开始时，非海洋卡首次受压，攻击最多降低 500。
 // ================================================================
+function resistsDeepPressure(card) {
+  return card.tags?.includes('marine') || card.subType === 'fish'
+}
+
+export function deepPressureLoss(card) {
+  return resistsDeepPressure(card) ? 0 : Math.min(500, Math.max(0, card.atk))
+}
+
 const deepSeaRule = {
   id: 'deep_sea_pressure',
   // 标记已被深海压力影响的卡（通过 status）
@@ -80,16 +88,17 @@ const deepSeaRule = {
     //   ATK 扣减仍走 updater（对运行中场跑）。
     const notMarineNoDebuff = c =>
       c && c.currentHp > 0 &&
-      !(c.tags?.includes('marine') || c.subType === 'fish') &&
+      !resistsDeepPressure(c) &&
       !c.statuses?.some(s => s.type === 'deep_pressure')
     const affected = playerField.filter(notMarineNoDebuff).length
     setPlayerField(prev =>
       prev.map(c => {
         if (!notMarineNoDebuff(c)) return c
+        const loss = deepPressureLoss(c)
         return {
           ...c,
-          atk: Math.max(0, c.atk - 500),
-          statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99, amount: Math.min(c.atk, 500) }],
+          atk: Math.max(0, c.atk - loss),
+          statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99, amount: loss }],
         }
       })
     )

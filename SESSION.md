@@ -1,7 +1,7 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-11-27
-
-- 本次修复 AI 遇到标记或隐身守护时漏攻，以及测试场能误关原生守护的问题。10 张守护卡已逐张验过。发布前版本为 `e365283`，回退包为 `/var/backups/bio-heroes/pre-guard-targets-20261127.F221L1/site.tar.gz`。[正式发布及睫毛对局记录](https://app.notion.com/p/324264d1849280d2a69bfe448e64ff26)
+- 第 5 章「海洋深渊」在本地预览分支可试两关。[五关航线](outputs/ui-review/第五章·五关航线.png)和[独立试玩](outputs/ui-review/第五章·海洋深渊试玩.html)已用 Chrome 实机浏览器走通；5-1 看海龟、寄居蟹分别得到 2000 护盾，5-3 看蜜蜂攻击从 2000 变 1500、水母维持 2000。84/84 套测试、lint 和构建通过。下一步请齐齐独立试这两关，再决定其余三站的关卡设计。
+- 上次正式发布修复 AI 遇到标记或隐身守护时漏攻，以及测试场能误关原生守护的问题。10 张守护卡已逐张验过。发布前版本为 `e365283`，回退包为 `/var/backups/bio-heroes/pre-guard-targets-20261127.F221L1/site.tar.gz`。[正式发布及睫毛对局记录](https://app.notion.com/p/324264d1849280d2a69bfe448e64ff26)
 
 - 水彩战场和教学的守护卡在只有守护时也显示阵营外罩，另有护盾时才标剩余点数。[睫毛实战对照](outputs/ui-review/睫毛·守护与护盾.png)中左卡只有守护，右卡另有 3000 护盾。此修补的上一版为 `5ddbfa4`，发布前归档在 `/var/backups/bio-heroes/pre-guard-art-20261127.Eg3FRC/site.tar.gz`。
 - 教学毕业页采用双联奖票，两张分别展示 500 金币和够十连抽的 900 金币。Chrome 手机、平板视口走完五关，首次领取增加 1400 金币，重玩显示已领。[手机画面](outputs/ui-review/教学毕业·手机.png) · [平板画面](outputs/ui-review/教学毕业·平板.png)

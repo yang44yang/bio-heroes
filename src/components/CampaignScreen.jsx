@@ -24,7 +24,7 @@ import { useLanguage } from '../i18n/LanguageContext'
  *   onStartTutorial: (tutorialLevel) => void — 启动教学关卡
  *   economy: useEconomy()
  */
-export default function CampaignScreen({ activeChapter, onChapterChange, onBack, onStartBattle, onStartTutorial, economy }) {
+export default function CampaignScreen({ activeChapter, onChapterChange, onBack, onOpenOcean, onStartBattle, onStartTutorial, economy }) {
   const { t, lang, cardName } = useLanguage()
   const { theme } = useAppearance()
   const [progress, setProgress] = useState(() => loadCampaignProgress())
@@ -140,6 +140,9 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
         </div>
       </div>
 
+      {onOpenOcean && <button className="mx-4 my-2 min-h-11 text-start border-b border-gray-600 text-sm" onClick={onOpenOcean}>
+        {lang === 'en' ? 'Chapter 5 · Ocean Abyss — Open trial route →' : '第 5 章 · 海洋深渊　查看试玩航线 →'}
+      </button>}
       {/* 章节 Tab */}
       <div className="flex border-b border-gray-800 overflow-x-auto">
         {campaignData.chapters.map((ch, idx) => {

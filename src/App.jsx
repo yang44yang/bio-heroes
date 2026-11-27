@@ -38,6 +38,7 @@ const DeckBuilder = lazy(() => import('./components/DeckBuilder'))
 const Collection = lazy(() => import('./components/Collection'))
 const TutorialScreen = lazy(() => import('./components/TutorialScreen'))
 const CampaignScreen = lazy(() => import('./components/CampaignScreen'))
+const OceanExpedition = lazy(() => import('./components/OceanExpedition'))
 const DailyChallenge = lazy(() => import('./components/DailyChallenge'))
 const TestArena = lazy(() => import('./components/TestArena'))
 
@@ -71,6 +72,8 @@ function buildEnemyDeck(deckIds) {
 export default function App() {
   // 首次进入：检查是否需要自动开始教学
   const [screen, setScreen] = useState(() => {
+    if (document.getElementById('root')?.dataset.start === 'ocean' ||
+        new URLSearchParams(window.location.search).get('preview') === 'ocean') return 'ocean'
     // 首次进入：显示主菜单+IntroModal（而不是直接跳教学）
     if (!localStorage.getItem('bio-heroes-intro-seen')) return 'title'
     const tut = loadTutorialProgress()
@@ -452,8 +455,10 @@ export default function App() {
             economy={economy}
           />
         )}
+        {screen === 'ocean' && <OceanExpedition onBack={() => setScreen('campaign')}/>}
         {screen === 'campaign' && (
           <CampaignScreen
+            onOpenOcean={() => setScreen('ocean')}
             activeChapter={activeChapter}
             onChapterChange={setActiveChapter}
             onBack={() => setScreen('title')}

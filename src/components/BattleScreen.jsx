@@ -1,4 +1,5 @@
 import { rallyCandidates } from '../engine/skillTemplates.js'
+import ExpeditionBrief from './ExpeditionBrief'
 import { damageTargetSlot } from '../utils/damage.js'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import CardPortrait from '../appearance/CardPortrait'
@@ -252,7 +253,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     // Conundrum 未完成 → 等用户做完选择再初始化（modal onComplete 后再触发本 effect）
     if (conundrumPending) return
     initialized.current = true
-    playerHand.initHand()
+    const opening = campaignConfig?.opening
+    playerHand.initHand(opening ? 2 : 0)
     enemyHand.initHand()
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
     // 查找 bossPreplaced 卡牌数据
@@ -287,7 +289,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       // 🧪 测试场：直接摆盘到双方战场 + 满能量开局（testArenaConfig 缺省时全 undefined → 普通对战零影响）
       testPlayerField: testArenaConfig?.playerField,
       testEnemyField: testArenaConfig?.enemyField,
-      playerStartEnergy: testArenaConfig?.startEnergy,
+      openingAlly: opening?.ally && cards.find(card => card.id === opening.ally),
+      playerStartEnergy: testArenaConfig?.startEnergy ?? opening?.energy,
       enemyStartEnergy: testArenaConfig?.startEnergy,
     })
     // Conundrum 起手手牌奖励：在 initHand 之后追加
@@ -1214,6 +1217,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 手牌区 */}
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true">
+        {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}/>}
         <div className="flex items-center gap-1 sm:gap-2 px-1">
           <span className="text-[10px] sm:text-xs text-gray-400">{t('battle.hand')}({playerHand.hand.length})</span>
           <span className="text-[10px] sm:text-xs text-gray-600">{t('battle.deckPile')}{playerHand.drawPileCount}</span>
@@ -1659,8 +1663,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   whileTap={{ scale: 0.95 }}
                   onClick={() => onExit(onBattleEnd ? undefined : getBattleResult(battle))}
                 >
-                  {t(remoteEnemy ? 'battle.backRoom' : dailyBattle ? 'battle.backDaily' :
-                    campaignConfig ? 'battle.backCampaign' : 'battle.backMenu')}
+                  {campaignConfig?.opening ? (lang === 'en' ? 'Back to route' : '返回航线') :
+                    t(remoteEnemy ? 'battle.backRoom' : dailyBattle ? 'battle.backDaily' :
+                      campaignConfig ? 'battle.backCampaign' : 'battle.backMenu')}
                 </motion.button>
               </div>
             </motion.div>
@@ -1703,7 +1708,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70">
           <div className="bg-gray-800 rounded-2xl p-6 mx-4 max-w-sm w-full text-center shadow-2xl border border-gray-600">
             <p className="text-white text-lg font-bold mb-2">{t('battle.exit.title')}</p>
-            {campaignConfig && (
+            {campaignConfig?.opening && <p className="text-gray-400 text-sm mb-4">
+              {lang === 'en' ? 'Return to the route? You can try this dive again.' : '回到航线图后，可以重新试玩这一站。'}
+            </p>}
+            {campaignConfig && !campaignConfig.opening && (
               <p className="text-red-400 text-sm mb-4">{t('battle.exit.campaign')}</p>
             )}
             {!campaignConfig && (

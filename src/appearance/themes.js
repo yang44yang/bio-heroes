@@ -49,6 +49,7 @@ const art = Object.fromEntries(Object.entries(images).filter(([path]) => !path.e
   return [id, { src, alt: subjects[id] || names.get(id) }]
 }))
 art.cheetah_sprinter.focus = '56% 38%'
+export { art as watercolorArt }
 
 export const themes = [classic, {
   id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', browserColor: '#f8f6ed', art,

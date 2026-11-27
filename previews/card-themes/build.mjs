@@ -8,6 +8,7 @@ import { build } from 'vite'
 const folder = path.dirname(fileURLToPath(import.meta.url))
 const destination = process.argv[2]
 const fullGame = process.argv.includes('--game')
+const ocean = fullGame && process.argv.includes('--ocean')
 if (!destination) throw new Error('Usage: node previews/card-themes/build.mjs OUTPUT.html')
 
 const { output } = await build({
@@ -30,7 +31,7 @@ const styles = output.filter(item => item.fileName.endsWith('.css')).map(item =>
 // The portable demo can share an origin with a test build without sharing player saves.
 const isolatedStorage = `const previewStorage = (() => {
   const memory = new Map();
-  const prefix = '${fullGame ? 'bio-heroes-full-preview/' : 'bio-heroes-theme-preview/'}';
+  const prefix = '${ocean ? 'bio-heroes-ocean-preview/' : fullGame ? 'bio-heroes-full-preview/' : 'bio-heroes-theme-preview/'}';
   function keys() {
     const names = new Set(memory.keys());
     try {
@@ -58,7 +59,8 @@ const isolatedStorage = `const previewStorage = (() => {
     }
   };
 })();`
-const start = process.argv.includes('--shields') ? 'shields' : process.argv.includes('--battle') ? 'battle' : 'gallery'
-const titles = { shields: '护盾实战', battle: '浅色战场', gallery: '四阵营卡面' }
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${fullGame ? '全游戏试玩' : titles[start]} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${start}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
+const start = ocean ? 'ocean' : process.argv.includes('--shields') ? 'shields' : process.argv.includes('--battle') ? 'battle' : 'gallery'
+const titles = { ocean: '第五章 · 海洋深渊试玩', shields: '护盾实战', battle: '浅色战场', gallery: '四阵营卡面' }
+const title = fullGame && !ocean ? '全游戏试玩' : titles[start]
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${start}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
 await writeFile(destination, html)

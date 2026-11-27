@@ -1,0 +1,49 @@
+.ocean-atlas {
+  --sea: #8ed4d1; --coast: #1b3042; --shore: #264659; --sound: #adc9d1; --wake: #537580;
+  max-width: 46rem; margin: auto; padding: 4px clamp(12px, 4vw, 32px) 28px;
+}
+[data-ui-theme=watercolor] .ocean-atlas {
+  --sea: #265954; --coast: #fffcf2; --shore: #e7eee5; --sound: #4d6660; --wake: #b0c4bb;
+}
+.ocean-back { min-height: 44px; color: var(--sea); cursor: pointer; font-size: .9rem; }
+.ocean-cover {
+  position: relative; isolation: isolate; background: var(--shore); border: 1px solid var(--wake);
+  border-radius: 10px; overflow: hidden; padding: clamp(18px, 4vw, 34px);
+}
+.ocean-cover img {
+  position: absolute; inset: 0 0 0 auto; width: 47%; height: 100%; object-fit: cover; z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, black 32%);
+}
+.ocean-cover > div { width: 58%; }
+.ocean-cover p { font: 550 .85rem/1.4 system-ui,sans-serif; color: var(--sound); }
+.ocean-cover h1 { margin: .25em 0; color: var(--sea); font: 600 clamp(2rem,6vw,3.1rem)/1.08 "Songti SC",Georgia,serif; }
+.ocean-cover span,.ocean-station p { color: var(--sound); font-size: .95rem; line-height: 1.5; }
+.ocean-route { padding: 0; margin: 18px 0 10px; list-style: none; }
+.ocean-route li { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 12px; position: relative; padding: 0 0 12px; }
+.ocean-route li:not(:last-child)::before {
+  content: ''; position: absolute; left: 20px; inset-block: 18px -18px; border-left: 1px dashed var(--wake);
+}
+.ocean-stop-number {
+  align-self: start; margin-top: 13px; position: relative; padding: 4px 0; text-align: center;
+  border: 1px solid var(--wake); border-radius: 20px; background: var(--coast); color: var(--sound);
+  font: 600 .9rem/1.25 Georgia,serif;
+}
+[data-open=true] > .ocean-stop-number { color: var(--coast); background: var(--sea); border-color: var(--sea); }
+.ocean-station {
+  display: grid; grid-template-columns: clamp(62px,15vw,106px) 1fr; align-items: center; gap: clamp(10px,3vw,20px);
+  padding: 9px 12px 9px 9px; border: 1px solid var(--wake); border-radius: 8px; background: var(--coast);
+}
+.ocean-station img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.ocean-station h2 { color: var(--sea); font: 600 clamp(18px,3vw,23px)/1.3 "Songti SC",Georgia,serif; }
+.ocean-station p { margin-top: 3px; }
+.ocean-station small,.ocean-footnote { font-size: .82rem; color: var(--sound); }
+.ocean-station small { display: inline-block; margin-top: 4px; }
+.ocean-station button { margin-top: 7px; min-height: 44px; padding: 6px 15px; background: var(--sea); color: var(--coast); border-radius: 5px; cursor: pointer; }
+.ocean-note { flex: none; margin: .1rem .125rem; padding: 5px 9px; border-inline-start: 3px solid #699b99; background: #21414b; color: #f4faf8; font: 500 13px/1.4 system-ui,sans-serif; }
+.ocean-note strong { margin-inline-end: .65em; }
+[data-ui-theme=watercolor] .ocean-note { background: #e5eee7; color: #264742; }
+@media (max-width: 450px) {
+  .ocean-route li { gap: 5px; }
+  .ocean-station { grid-template-columns: 54px 1fr; }
+  .ocean-cover > div { width: 66%; }
+}

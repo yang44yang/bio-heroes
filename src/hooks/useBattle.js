@@ -1608,6 +1608,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // 关卡特殊规则初始化
     const ruleId = spDecks.campaignConfig?.stageRule
     stageRuleRef.current = ruleId ? getStageRule(ruleId) : null
+    if (spDecks.openingAlly) {
+      const ally = makeFieldCard(spDecks.openingAlly)
+      ally.currentHp = spDecks.campaignConfig.opening.allyHp ?? ally.maxHp
+      setPlayerField(prev => [ally, ...prev.slice(1)])
+    }
     // bossPreplaced: 预置 Boss 卡到敌方场上
     if (spDecks.bossPreplaced) {
       const bossCard = makeFieldCard(spDecks.bossPreplaced)
@@ -1661,7 +1666,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     }
     // 开局：玩家换牌。敌方 —— 单机 AI 从不换牌 → 直接 'ended'（与旧代码逐字节一致）；
     // PvP guest 是真人 → 'mulligan'，让双方对称换牌（endMulligan(ENEMY) 由 host 收 guest 的 mulligan intent 后推进）。
-    dispatch({ type: 'SIDE_PHASE_SET', side: 'player', phase: 'mulligan' })
+    dispatch({ type: 'SIDE_PHASE_SET', side: 'player', phase: spDecks.campaignConfig?.opening ? 'main' : 'mulligan' })
     dispatch({ type: 'SIDE_PHASE_SET', side: 'enemy', phase: spDecks.enemyMulligan ? 'mulligan' : 'ended' })
   }, [])
 
