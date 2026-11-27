@@ -1,8 +1,9 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-11-27
 
-- 水彩混合音效已在 GitHub `main` 和[国内正式站](https://bio.socialcontract.capital/)发布，游戏提交 `50890ac`。版本搭配和素材来源见[变更记录](CHANGELOG.md)。iPad 外放的音量平衡待真机试听。
-- 发布回验通过。正式域名返回的 193 个构建文件与本地 SHA-256 逐个一致。Chromium 独立测试档从首页进入自由对战、测试场和抽卡，确认出牌、攻击、答对、觉醒与 SP 翻面实际播放对应样本。服务器回退包为 `/var/backups/bio-heroes/pre-audio-20261127.CnsrnZ/site.tar.gz`，发布时保留了旧标签页可能加载的静态资源。
+- 血小板加盾、护盾耗尽和实际回血的三种音效已从本地试玩合入 GitHub `main`，游戏提交 `5c2227b` 已发布到[国内正式站](https://bio.socialcontract.capital/)。版本搭配和素材来源见[变更记录](CHANGELOG.md)。
+- 82 套测试、lint、构建和 GitHub CI 通过。正式域名返回的首页和全部 193 个构建文件已逐个核验 SHA-256。Chromium 从正常首页进入自由对战和测试场，实测加盾、攻击破盾，以及第二回合创可贴先加盾、再回血。三段样本与本地试听一致。下一步是 iPad 外放听感。
+- 本版回退包为 `/var/backups/bio-heroes/pre-shield-heal-20261127.yvcce9/site.tar.gz`，归档内容已与切换前的正式站逐文件核对。此前水彩混合音效的游戏提交为 `50890ac`。
 - 11 月 26 日水彩正式版整合主线协作文档与水彩预览提交 `25b29fa`。五关教学引导已纳入[离线试玩](outputs/ui-review/生物英雄传·全游戏试玩.html)，从「开始教学」进入。当前版本用 `git log -1 --oneline` 确认。
 - 四阵营全卡面、抽卡与教学已走查，双方战场和手牌可点稀有度纸签查看详情。实测范围和截图见[试玩记录](docs/watercolor-playtest.md)。
 - [技能审计](docs/skill-effects-audit.md)覆盖 175 种技能和 16 张事件卡。本批修完苔藓、普通感冒和心脏的死亡效果，原审计列出的 17 项差异已全部复测通过。死亡技能双侧专项 72/72，全卡审计 397/397，本机已从离线试玩首页进入测试场验证。
