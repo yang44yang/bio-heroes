@@ -40,7 +40,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const { t, lang, cardName, localName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
-  const feedback = useBattleFeedback(battle, !!layout)
+  const feedback = useBattleFeedback(battle, !!layout, playSound)
   // ★ 4b：battle / playerHand / enemyHand 现从 prop 收（HostBattleScreen 供）。playerDeckCards /
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
 

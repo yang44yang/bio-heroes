@@ -43,19 +43,20 @@ export function initAudio() {
   }
 }
 
-export async function playSound(name) {
+export async function playSound(name, { delayMs = 0, signal } = {}) {
   const path = './clips/' + name + '.mp3'
   if (muted || !clips[path]) return
   const revision = muteRevision
-  const requestedAt = performance.now()
+  const dueAt = performance.now() + delayMs
   try {
     const ctx = context()
     const [buffer] = await Promise.all([
       loadClip(path),
       ctx.state === 'running' ? undefined : ctx.resume(),
+      delayMs ? new Promise(resolve => setTimeout(resolve, delayMs)) : undefined,
     ])
     // 标签页或音频设备恢复之后，跳过已经错过动画的提示音。
-    if (muted || revision !== muteRevision || performance.now() - requestedAt > 400) return
+    if (signal?.aborted || muted || revision !== muteRevision || performance.now() - dueAt > 400) return
     const source = ctx.createBufferSource()
     source.buffer = buffer
     source.connect(masterGain)

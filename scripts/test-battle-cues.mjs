@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { boardCues, captureBoard } from '../src/appearance/battleCues.js'
+import { boardCues, captureBoard, outcomeSounds } from '../src/appearance/battleCues.js'
 import { triggerSkills } from '../src/engine/skillTriggers.js'
 import cards from '../src/data/cards.js'
 
@@ -44,6 +44,19 @@ for (const reverse of [false,true]) {
   assert.deepEqual(boardCues(shield,normal,shieldHit),[{side:enemy,slot:0,name:'shieldBreak'}])
   const partial = board([cavity],[{...body,statuses:[{type:'shield',amount:250}]}])
   assert.deepEqual(positions(boardCues(shield,partial,shieldHit),'shieldLoss'),[[enemy,0]])
+  assert.deepEqual(outcomeSounds(boardCues(shield,partial,shieldHit)),[])
+  assert.deepEqual(outcomeSounds(boardCues(shield,normal,[{type:'REMOVE_SHIELD',targetUid:body.uid}])),['shieldBreak'])
+  assert.deepEqual(outcomeSounds(boardCues(shield,board([cavity],[null]),[])),[])
+  const injured = board([cavity],[{ ...body, currentHp: body.maxHp - 600 }, { ...b2, currentHp: b2.maxHp - 500 }])
+  const recovered = board([cavity],[shielded,b2])
+  assert.deepEqual(outcomeSounds(boardCues(injured,recovered,[])),['shield','heal'])
+  assert.deepEqual(outcomeSounds(boardCues(recovered,recovered,[{type:'HEAL',targetUid:body.uid,amount:500}])),[])
+  const grown = board([cavity],[{ ...body, maxHp:body.maxHp+500, currentHp:body.currentHp+500 }])
+  assert.deepEqual(outcomeSounds(boardCues(normal,grown,[])),[])
+  const sideHp = enemy+'Hp', sideShield = enemy+'Shield'
+  const leaderBefore = { ...normal, [sideHp]:20, [sideShield]:500 }
+  assert.deepEqual(outcomeSounds(boardCues(leaderBefore,normal,[])),['shieldBreak','heal'])
+  assert.deepEqual(outcomeSounds(boardCues(normal,leaderBefore,[])),['shield'])
   const hit = {type:'CARD_IMPACT',targetUid:body.uid,damage:500}
   const lost = board([cavity],[{...body,currentHp:body.currentHp-500}])
   assert.deepEqual(boardCues(normal,lost,[{...hit,guarded:true}]),[{side:enemy,slot:0,name:'guard'}])
