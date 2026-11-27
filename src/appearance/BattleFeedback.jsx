@@ -1,14 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { boardCues, captureBoard, cueLabels, visibleCues } from './battleCues'
+import { boardCues, captureBoard, cueLabels, outcomeSounds, visibleCues } from './battleCues'
 import './watercolor/feedback.css'
 
-export function useBattleFeedback(battle, enabled) {
+export function useBattleFeedback(battle, enabled, playSound) {
   const [visible, setVisible] = useState([])
   const serial = useRef(0)
   const timers = useRef(new Set())
   const previous = useRef(null)
+  const playback = useRef(null)
+  const inMulligan = battle.phase === 'mulligan'
+  useEffect(() => {
+    const controller = new AbortController()
+    playback.current = controller
+    return () => controller.abort()
+  }, [inMulligan])
   const show = useCallback((batch) => {
-    if (!enabled || !batch.length) return
+    if (!batch.length || inMulligan) return
+    // Leave room for the card landing or attack, then for each distinct result.
+    outcomeSounds(batch).forEach((name, index) => {
+      playSound(name, { delayMs: 150 + index * 230, signal: playback.current?.signal })
+    })
+    if (!enabled) return
     const id = ++serial.current
     const newCues = visibleCues(batch).map((c, index) => ({ ...c, id, renderKey: id + '-' + index }))
     setVisible(old => [...old, ...newCues])
@@ -17,7 +29,7 @@ export function useBattleFeedback(battle, enabled) {
       setVisible(old => old.filter(c => c.id !== id))
     }, 950)
     timers.current.add(timer)
-  }, [enabled])
+  }, [enabled, inMulligan, playSound])
   useEffect(() => () => { for (const t of timers.current) clearTimeout(t) }, [])
   const events = battle.skillEvents
   useEffect(() => {

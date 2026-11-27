@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useGacha } from '../hooks/useGacha'
+import { initAudio } from '../audio/soundManager'
 import { FACTIONS } from '../data/deckRules'
 import { TOTAL_DEX_CARDS, ownedDexCount } from '../data/dexSets'
 import cardsData from '../data/cards'
@@ -59,6 +60,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
   const doPull = (count) => {
     const cost = count === 1 ? economy.SINGLE_COST : economy.MULTI_COST
     if (!economy.canAfford(cost)) return
+    initAudio()
 
     const beforeCount = ownedDexCount(economy.collection)
     economy.spendCoins(cost)
@@ -82,6 +84,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
   const doSpPull = () => {
     if (pulling) return
     if (!economy.canAffordDiamonds(economy.SP_PULL_COST)) return
+    initAudio()
 
     const beforeCount = ownedDexCount(economy.collection)
     economy.spendDiamonds(economy.SP_PULL_COST)
