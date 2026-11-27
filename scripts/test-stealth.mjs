@@ -9,6 +9,8 @@ import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import cardsRaw from '../src/data/cards.js'
+import { canTargetSlot } from '../src/engine/rules.js'
+import { pickAiTarget } from '../src/engine/aiTarget.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const cards = cardsRaw.default || cardsRaw
@@ -17,7 +19,6 @@ const ok = (n, c) => { if (c) pass++; else { fail++; console.error(`❌ ${n}`) }
 
 const reg = readFileSync(join(ROOT, 'src/engine/skillRegistry.js'), 'utf8')
 const bs = readFileSync(join(ROOT, 'src/components/BattleScreen.jsx'), 'utf8')
-const ai = readFileSync(join(ROOT, 'src/engine/aiTarget.js'), 'utf8') // AI 选靶已从 useAITurn 抽到纯函数 aiTarget（执行式覆盖见 test-ai-target）
 
 // ---- ① Color Camouflage 改真隐身 ----
 const cc = reg.slice(reg.indexOf("'Color Camouflage'"), reg.indexOf("'Color Camouflage'") + 600)
@@ -27,10 +28,14 @@ ok('① Color Camouflage 不再用 9999 护盾近似隐身', !/9999/.test(cc) &&
 ok('① 死代码 _stealth 标记已移除', !/_stealth/.test(cc))
 
 // ---- ② 选靶两条路径都尊重 stealth ----
-const stealthHits = ((bs + ai).match(/!c\.statuses\?\.some\(s => s\.type === 'stealth'\)/g) || []).length
-ok('② stealth 过滤出现 2 次（AI 的 pAlive@aiTarget + 玩家的 enemyField@BattleScreen）', stealthHits >= 2)
-ok('② AI 攻击选靶(pAlive)含 stealth 过滤（纯函数 aiTarget，执行式断言见 test-ai-target）', /pAlive[\s\S]{0,140}stealth/.test(ai))
-ok('② 玩家攻击选靶(enemyField)含 stealth 过滤（未回归）', /enemyField\.map[\s\S]{0,140}stealth/.test(bs))
+const plain = cards.find(c => c.id === 'red_blood_cell')
+const hidden = { ...plain, currentHp: plain.hp, statuses: [{ type: 'stealth' }] }
+ok('② 隐身单位无法成为普通攻击目标', canTargetSlot({ enemy: { field: [hidden] } }, 'player', plain, 0).reason === 'stealth')
+ok('② 全场只有隐身普通卡时，AI 可以直攻主将',
+  pickAiTarget({ atkCard: plain, playerField: [hidden], leaderHp: 30000 }) === -1)
+ok('② 玩家界面按同一目标规则高亮',
+  bs.split('\n').filter(line => !line.trimStart().startsWith('//')).some(line =>
+    line.includes('attackTargetBlocker(battle.enemyField, selectedAttacker, slot)')))
 
 // ---- ③ 正解参照仍在（抹香鲸 Abyssal Dive 用真 stealth）----
 ok('③ 抹香鲸 Abyssal Dive 仍用真 stealth status（正解参照）',

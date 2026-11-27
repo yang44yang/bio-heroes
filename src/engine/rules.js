@@ -36,7 +36,7 @@
 
 import { MAX_FIELD_SLOTS } from '../data/deckRules.js'
 import { canCardAttack } from './combat.js'
-import { fieldHasGuard, cardHasGuard, attackerBypassesGuard } from '../utils/guardSkill.js'
+import { attackTargetBlocker } from '../utils/guardSkill.js'
 import { canPlayWithMarkers } from '../utils/factionMarkers.js'
 import { opp, isSide } from './sides.js'
 
@@ -118,19 +118,10 @@ export function canAttackFrom(state, side, atkSlot, marks) {
  * 「守护优先」是 游戏的基本规则，而 aiAttack 从第一天起就在无视它
  * （对应位置一行都没有）—— 这个函数为两侧服务，就是在还那笔债。
  *
- * @returns {{ok:boolean, reason:null|'empty'|'guard'}}
+ * @returns {{ok:boolean, reason:null|'empty'|'guard'|'stealth'}}
  */
 export function canTargetSlot(state, side, atkCard, defSlot) {
   assertSide(side, 'canTargetSlot')
-  const defField = state[opp(side)].field
-
-  if (defSlot === -1) {
-    if (fieldHasGuard(defField) && !attackerBypassesGuard(atkCard, null)) return no('guard')
-    return OK
-  }
-
-  const defCard = defField[defSlot]
-  if (!defCard || defCard.currentHp <= 0) return no('empty')
-  if (fieldHasGuard(defField) && !cardHasGuard(defCard) && !attackerBypassesGuard(atkCard, defCard)) return no('guard')
-  return OK
+  const blocker = attackTargetBlocker(state[opp(side)].field, atkCard, defSlot)
+  return blocker ? no(blocker) : OK
 }

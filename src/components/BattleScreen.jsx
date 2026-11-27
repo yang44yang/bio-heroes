@@ -13,7 +13,7 @@ import QuizModal from './QuizModal'
 // ★ PvP 第 4b 步：useBattle / useHand 上移到 HostBattleScreen wrapper，battle/playerHand/enemyHand
 //   改从 prop 收 —— 让 guest（4d）能换成 useGuestBattle 供同形状的 battle。
 import { useAITurn } from '../hooks/useAITurn'
-import { cardHasGuard, attackerBypassesGuard } from '../utils/guardSkill'
+import { cardHasGuard, fieldHasGuard, attackTargetBlocker } from '../utils/guardSkill'
 // MAX_FIELD_SLOTS 曾在此 import 但全文未使用（死 import）。删掉不是洁癖：
 // 它是**伪装色** —— 任何按「有没有 import 常量」判断安全的审计都会把本文件误判为已覆盖，
 // 而它恰恰是战场位写死值的重灾区（槽宽 calc + `|| 5` 兜底）。
@@ -682,26 +682,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }, [isBattlePhase, battle.enemyField, showHint])
 
   // 攻击目标判定
-  const hasEnemyGuard = battle.enemyField.some(c => c && c.currentHp > 0 && cardHasGuard(c))
+  const hasEnemyGuard = fieldHasGuard(battle.enemyField)
   // 当前选中的攻击卡（用于「无视守护」放行选靶）
   const selectedAttacker = selectedAtkSlot !== null ? battle.playerField[selectedAtkSlot] : null
-  const enemyLeaderTargetable = isBattlePhase && selectedAtkSlot !== null
-    && (!hasEnemyGuard || attackerBypassesGuard(selectedAttacker, null))
-  const enemyAlive = battle.enemyField.filter((c, i) => c && c.currentHp > 0).map((c, i) => {
-    const realIdx = battle.enemyField.findIndex((cc, ii) => cc === c && ii >= 0)
-    return realIdx
-  })
-  // 对面存活卡牌的 slot indexes（用于 Bug 4 高亮）
-  const validEnemyTargets = isBattlePhase && selectedAtkSlot !== null
-    ? (hasEnemyGuard
-        // 有守护：守护卡始终可选；无视守护的攻击者还可越过打非守护卡
-        ? battle.enemyField.map((c, i) => {
-            if (!c || c.currentHp <= 0) return -1
-            if (cardHasGuard(c)) return i
-            if (attackerBypassesGuard(selectedAttacker, c) && !c.statuses?.some(s => s.type === 'stealth')) return i
-            return -1
-          }).filter(i => i >= 0)
-        : battle.enemyField.map((c, i) => c && c.currentHp > 0 && !c.statuses?.some(s => s.type === 'stealth') ? i : -1).filter(i => i >= 0))
+  const aiming = isBattlePhase && !!selectedAttacker
+  const legalTarget = slot => !attackTargetBlocker(battle.enemyField, selectedAttacker, slot)
+  const enemyLeaderTargetable = aiming && legalTarget(-1)
+  const validEnemyTargets = aiming
+    ? battle.enemyField.flatMap((_, i) => legalTarget(i) ? [i] : [])
     : []
 
   const releaseBank = () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 守护机制单元测试 + 6 张守护卡数据一致性回归
+// 守护判定、全卡库的守护单位和敌我双方选靶回归
 // 跟 test-sp-gaia 同款：不 import useBattle/BattleScreen(避免 ESM 路径解析)
 // 只 import 纯逻辑模块 + 卡数据 + grep 源码确认接线
 import { readFileSync } from 'fs'
@@ -12,6 +12,8 @@ import {
 } from '../src/utils/guardSkill.js'
 import cards from '../src/data/cards.js'
 import spCards from '../src/data/spCards.js'
+import { canTargetSlot } from '../src/engine/rules.js'
+import { pickAiTarget } from '../src/engine/aiTarget.js'
 
 let pass = 0, fail = 0
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.error(`❌ ${name}`) } }
@@ -82,7 +84,7 @@ ok('fieldHasGuard: 睫毛在场也算守护(Physical Barrier)', fieldHasGuard([
 ]) === true)
 ok('fieldHasGuard: 非数组 守卫', fieldHasGuard(null) === false && fieldHasGuard(undefined) === false && fieldHasGuard('x') === false)
 
-// ============ 4. 6 张守护卡数据一致性(防未来漂移) ============
+// ============ 4. 全部自带守护的卡，逐张验证选靶 ============
 const allCards = [...cards, ...spCards]
 const findById = (id) => allCards.find(c => c.id === id)
 
@@ -93,7 +95,21 @@ const GUARD_CARD_IDS = [
   { id: 'sp_world_tree',         expectedSkillEn: 'Guard' },
   { id: 'sea_turtle_navigator',  expectedSkillEn: 'Shell Defense' },
   { id: 'eyelash_interceptor',   expectedSkillEn: 'Physical Barrier' },
+  { id: 'whale_shark_wall',      expectedSkillEn: 'Filter-Feed Guard' },
+  { id: 'anglerfish',            expectedSkillEn: 'Luring Lantern' },
+  { id: 'sp_bone_titan',         expectedSkillEn: 'Calcified Armor' },
+  { id: 'sp_biofilm_fortress',   expectedSkillEn: 'Biofilm Shield' },
 ]
+
+const unit = (id, statuses = []) => {
+  const card = findById(id)
+  return { ...card, currentHp: card.hp, maxHp: card.hp, statuses }
+}
+const ordinary = unit('red_blood_cell')
+const scalpel = unit('scalpel_blade')
+const antibody = unit('antibody_precision_ssr')
+const marked = unit('red_blood_cell', [{ type: 'marked' }])
+ok('逐张走查覆盖卡库内所有守护', allCards.filter(cardHasGuard).length === GUARD_CARD_IDS.length)
 
 for (const { id, expectedSkillEn } of GUARD_CARD_IDS) {
   const c = findById(id)
@@ -102,7 +118,31 @@ for (const { id, expectedSkillEn } of GUARD_CARD_IDS) {
   ok(`守护卡 ${id} cardHasGuard === true (统一识别)`, cardHasGuard(c) === true)
   ok(`守护卡 ${id} 技能含 nameEn='${expectedSkillEn}'`,
     c.skills?.some(s => s.nameEn === expectedSkillEn))
+  for (const side of ['player', 'enemy']) {
+    const field = [ordinary, unit(id), marked, null, null, null]
+    const state = { [side === 'player' ? 'enemy' : 'player']: { field } }
+    const allowed = (attacker, slot) => canTargetSlot(state, side, attacker, slot).ok
+    ok(`${id}/${side} 普攻只能打守护，不能打主将、队友或空位`,
+      allowed(ordinary, 1) && [-1, 0, 2, 3].every(slot => !allowed(ordinary, slot)))
+    ok(`${id}/${side} 精准切除与抗原锁定逐目标判定`,
+      [-1, 0, 1, 2].every(slot => allowed(scalpel, slot))
+      && [-1, 0].every(slot => !allowed(antibody, slot)) && [1, 2].every(slot => allowed(antibody, slot)))
+    const ai = (attacker, roll) => pickAiTarget({ atkCard: attacker, playerField: field,
+      aiPersonality: 'aggressive', leaderHp: 1, rng: () => roll })
+    ok(`${id}/${side} 主将可一击击杀时，AI 普攻与标记攻击都选合法目标`,
+      [0, 0.1, 0.99].every(roll => ai(ordinary, roll) === 1 && [1, 2].includes(ai(antibody, roll))))
+    field[2] = unit('skin_barrier')
+    ok(`${id}/${side} 两名守护都可选择`, allowed(ordinary, 1) && allowed(ordinary, 2) && !allowed(ordinary, -1))
+    field[1].currentHp = 0
+    ok(`${id}/${side} 另一名守护仍在拦截`, !allowed(ordinary, -1) && ai(ordinary, 0) === 2)
+    field[2].currentHp = 0
+    ok(`${id}/${side} 最后一名守护倒下后开放主将`, allowed(ordinary, -1) && allowed(ordinary, 0))
+  }
 }
+
+const hiddenGuardField = [ordinary, unit('eyelash_interceptor', [{ type: 'stealth' }])]
+ok('睫毛同时有隐身时，AI 与普通攻击选靶仍一致',
+  pickAiTarget({ atkCard: ordinary, playerField: hiddenGuardField, leaderHp: 1, rng: () => 0 }) === 1)
 
 // ============ 5. 反向断言: 非守护卡不被误识别 ============
 for (const id of ['red_blood_cell', 'flu_virus', 'mrna_vaccine', 'cheetah_sprinter']) {
@@ -124,8 +164,7 @@ ok('useBattle 已删除内联 nameEn === Guard 硬编码', !/skills\?\.some\(s\s
 
 ok('BattleScreen import cardHasGuard',
   /import\s*\{[^}]*\bcardHasGuard\b[^}]*\}\s*from\s*['"]\.\.\/utils\/guardSkill/.test(bs))
-ok('aiTarget AI 选靶走 pAlive.filter(cardHasGuard)（纯函数，执行式断言见 test-ai-target）',
-  /pAlive\.filter\(cardHasGuard\)/.test(aiTarget))
+ok('AI 选靶使用战场目标规则', /import\s*\{[^}]*\battackTargetBlocker\b[^}]*\}\s*from/.test(aiTarget))
 ok('BattleScreen 已删除内联 nameEn === Guard 硬编码',
   !/c\.skills\?\.some\(s\s*=>\s*s\.nameEn\s*===\s*['"]Guard['"]\)/.test(bs))
 

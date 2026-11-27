@@ -2,7 +2,7 @@ import CardPortrait from '../appearance/CardPortrait'
 import React, { useState, useMemo } from 'react'
 import cards from '../data/cards'
 import { MAX_FIELD_SLOTS } from '../data/deckRules'
-import { cardHasGuard, isGuardSkill } from '../utils/guardSkill'
+import { cardHasGuard } from '../utils/guardSkill'
 
 // 🧪 测试场 —— 直接把卡摆到双方战场任意格 + 给卡挂状态（护盾/标记/中毒…），一键开打定点验证机制（家长门后进入）。
 // 引擎支持见 useBattle.startBattle 的 testPlayerField / testEnemyField / playerStartEnergy（statuses 会补回、守护走 skills）。
@@ -88,7 +88,7 @@ export default function TestArena({ onBack, onStart }) {
   }
 
   const editCard = editing ? fieldOf(editing.side)[editing.i] : null
-  const intrinsicGuard = editCard?.skills?.some(s => s.nameEn !== 'Guard' && isGuardSkill(s))
+  const intrinsicGuard = !!editCard && cardHasGuard(characterCards.find(c => c.id === editCard.id))
 
   const Slot = ({ card, side, i }) => (
     <button

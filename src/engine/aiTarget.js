@@ -13,7 +13,7 @@
 //   T5 随机攻击（弱 AI）
 // rng 注入（默认 Math.random）→ 测试喂确定性序列即可断言 T3/T4/T5 分支；调用点保持原样（默认 rng）行为不变。
 // 显式 .js 后缀：让本模块可被 scripts/test-*.mjs 用 plain node 直接 import（Vite 亦兼容）。
-import { cardHasGuard, attackerBypassesGuard } from '../utils/guardSkill.js'
+import { cardHasGuard, attackTargetBlocker } from '../utils/guardSkill.js'
 import { LEADER_HP } from '../data/deckRules.js'
 
 /**
@@ -29,18 +29,15 @@ export function pickAiTarget({
   leaderMaxHp = LEADER_HP,
   rng = Math.random,
 } = {}) {
-  // 排除隐身 stealth 卡（与玩家选靶对称）；全员隐身/空场 → pAlive 空 → 直攻主人
-  const pAlive = (playerField || [])
-    .map((c, i) => (c && c.currentHp > 0 && !c.statuses?.some(s => s.type === 'stealth')) ? { ...c, slot: i } : null)
+  const field = playerField || []
+  const canHitLeader = !attackTargetBlocker(field, atkCard, -1)
+  const pAlive = field
+    .map((c, i) => attackTargetBlocker(field, atkCard, i) ? null : { ...c, slot: i })
     .filter(Boolean)
-  const guardCards = pAlive.filter(cardHasGuard)
-  // 无视守护的攻击者（精准切除 / 抗原锁定打标记）不被守护强制
-  const bypassGuard = attackerBypassesGuard(atkCard, null) || pAlive.some(c => attackerBypassesGuard(atkCard, c))
 
-  // T1: 守护强制
-  if (guardCards.length > 0 && !bypassGuard) return guardCards[0].slot
-  // T2: 场上零卡 → 直攻主人
+  // 仅有守护可选时，沿用先打第一张守护的习惯。
   if (pAlive.length === 0) return -1
+  if (!canHitLeader && pAlive.every(cardHasGuard)) return pAlive[0].slot
 
   // T3: 基于 aiPersonality 的直攻主人概率
   const leaderHpPercent = leaderHp / leaderMaxHp
@@ -57,7 +54,7 @@ export function pickAiTarget({
     faceChance = 0
     if (atkCard.atk >= leaderHp) faceChance = 0.6
   }
-  if (rng() < faceChance) return -1
+  if (canHitLeader && rng() < faceChance) return -1
 
   // T4: 最优攻击 — 能一击杀的里挑最大威胁；否则打最大 ATK
   if (rng() < aiStrength) {

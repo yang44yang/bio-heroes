@@ -1972,9 +1972,8 @@ export function useBattle({ remoteEnemy = false } = {}) {
 
     // ★ 先查后标（S2）—— 目标合法性在标记**之前**判完，回滚舞蹈因此不存在。
     const targetGate = canTargetSlot(battleStateRef.current, side, atkCard, defSlot)
-    if (targetGate.reason === 'empty') return null
-    if (targetGate.reason === 'guard') {
-      addLog(`${prefix}${defSlot === -1 ? '对方有守护卡，必须先攻击守护卡！' : '必须先攻击守护卡！'}`)
+    if (!targetGate.ok) {
+      if (targetGate.reason === 'guard') addLog(`${prefix}必须先攻击守护卡！`)
       return null
     }
     dispatch({ type: 'MARK_ATTACKED', side, uid: atkCard.uid })

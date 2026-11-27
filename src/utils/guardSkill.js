@@ -33,3 +33,13 @@ export function attackerBypassesGuard(attacker, defender) {
     return false
   })
 }
+
+// 界面、AI 和结算按同一块防守方场地检查目标。守护现身迎击，其他隐身卡仍不可选。
+export function attackTargetBlocker(field, attacker, slot) {
+  const defender = slot === -1 ? null : field[slot]
+  if (slot !== -1 && (!defender || defender.currentHp <= 0)) return 'empty'
+  if (cardHasGuard(defender)) return null
+  if (fieldHasGuard(field) && !attackerBypassesGuard(attacker, defender)) return 'guard'
+  if (defender?.statuses?.some(s => s.type === 'stealth')) return 'stealth'
+  return null
+}
