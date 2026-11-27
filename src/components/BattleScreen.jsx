@@ -89,7 +89,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }, [battle.skillEvents])
 
   // 音效
-  const [soundMuted, setSoundMuted] = useState(false)
+  const [soundMuted, setSoundMuted] = useState(isMuted)
   const audioInitialized = useRef(false)
   const ensureAudio = useCallback(() => {
     if (!audioInitialized.current) {

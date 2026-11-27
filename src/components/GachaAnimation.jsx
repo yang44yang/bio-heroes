@@ -115,12 +115,6 @@ export default function GachaAnimation({ cards, onDone, paused = false, onMidpoi
     const justRevealed = cards[revealedCount - 1]
     const justEff = justRevealed ? effectFor(justRevealed) : null
 
-    // 翻面音效
-    if (justRevealed) {
-      const rarity = justRevealed.type === 'sp' ? 'SP' : justRevealed.rarity
-      playSound(SOUND_FOR_RARITY[rarity] || 'cardFlipNormal')
-    }
-
     // SR+ 触发粒子爆发；SSR/SP 还附带震屏 + 全屏闪
     if (justEff && justEff.particleCount > 0) {
       setActiveBlast({ effect: justEff, key: revealedCount })
@@ -288,6 +282,11 @@ function ParticleBurst({ count, color, duration }) {
 }
 
 function CardFlip({ card, flipped, effect }) {
+  const rarity = card.type === 'sp' ? 'SP' : card.rarity
+  useEffect(() => {
+    if (flipped) playSound(SOUND_FOR_RARITY[rarity] || 'cardFlipNormal')
+  }, [flipped, rarity])
+
   return (
     <div className="relative" style={{ perspective: 800 }}>
       {/* 翻面瞬间的光晕扫过 */}
