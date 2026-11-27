@@ -14,6 +14,7 @@ export const MATCH_KEY = 'bio-heroes-pvp-match'
 const WRITE_THROTTLE_MS = 1200
 let lastWriteAt = 0
 let pendingTimer = null
+let pendingText = null
 
 const safeSet = (text) => {
   try {
@@ -24,6 +25,15 @@ const safeSet = (text) => {
     console.warn('[matchStore] 快照写入失败（续局将不可用）:', err?.name || err)
     return false
   }
+}
+
+export function flushPendingMatch() {
+  if (pendingTimer !== null) clearTimeout(pendingTimer)
+  pendingTimer = null
+  if (pendingText === null) return
+  lastWriteAt = Date.now()
+  safeSet(pendingText)
+  pendingText = null
 }
 
 /**
@@ -40,15 +50,13 @@ export function saveMatch(parts, { now = Date.now(), force = false } = {}) {
     return false
   }
   if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null }
+  pendingText = null
   if (force || now - lastWriteAt >= WRITE_THROTTLE_MS) {
     lastWriteAt = now
     return safeSet(text)
   }
-  pendingTimer = setTimeout(() => {
-    pendingTimer = null
-    lastWriteAt = Date.now()
-    safeSet(text)
-  }, WRITE_THROTTLE_MS - (now - lastWriteAt))
+  pendingText = text
+  pendingTimer = setTimeout(flushPendingMatch, WRITE_THROTTLE_MS - (now - lastWriteAt))
   return true
 }
 
@@ -62,6 +70,7 @@ export function loadMatch(now = Date.now()) {
 }
 
 export function clearMatch() {
+  pendingText = null
   if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null }
   try { localStorage.removeItem(MATCH_KEY) } catch { /* 忽略 */ }
 }

@@ -1,4 +1,5 @@
 import React from 'react'
+import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion } from 'framer-motion'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useAppearance } from '../appearance/Appearance'
@@ -11,6 +12,7 @@ import { campaignData } from '../data/campaignData'
 export default function IntroModal({ onStartTutorial, onSkip }) {
   const { t } = useLanguage()
   const { theme } = useAppearance()
+  const dialog = useDialogFocus(true)
   const stageCount = campaignData.chapters.reduce((n, ch) => n + ch.stages.length, 0)
 
   const FEATURES = [
@@ -32,16 +34,17 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
       zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <motion.div
+      <motion.div {...dialog} aria-label="Bio Heroes"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
         style={{
-          width: 'min(90vw, 380px)', maxHeight: '85vh', overflowY: 'auto',
+          width: 'min(90vw, 380px)', maxHeight: '90dvh', display: 'flex', flexDirection: 'column',
           background: 'var(--modal-sheet, #0f1729)', borderRadius: 16, padding: 24,
           border: '2px solid var(--modal-line, #9b59b6)',
         }}
       >
+        <div style={{ overflowY: 'auto', minHeight: 0 }}>
         {/* 标题区 */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           {theme.chapterArt?.ch1 ? <img className="intro-panorama" alt="" src={theme.chapterArt.ch1} /> :
@@ -86,7 +89,8 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
           ))}
         </div>
 
-        {/* 按钮区 */}
+        </div>
+        <div style={{ paddingTop: 12, flexShrink: 0 }}>
         <button
           onClick={onStartTutorial}
           style={{
@@ -106,6 +110,7 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
         >
           {t('intro.skipTutorial')}
         </button>
+        </div>
       </motion.div>
     </div>
   )

@@ -67,6 +67,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
   const isConfused = statuses.some(s => s.type === 'confused')
   const hasShield = statuses.some(s => s.type === 'shield')
   const shieldAmount = statuses.filter(s => s.type === 'shield').reduce((sum, s) => sum + (s.amount || 0), 0)
+  const fieldShield = face === 'field' && !isDead && shieldAmount > 0
 
   return (
     <div
@@ -115,7 +116,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       )}
 
       {/* 状态效果：护盾蓝罩 */}
-      {hasShield && !isDead && (
+      {hasShield && !isDead && face !== 'field' && (
         <motion.div
           className="absolute inset-0 rounded-xl border border-blue-400/50 pointer-events-none"
           style={{ boxShadow: '0 0 8px rgba(96,165,250,0.3), inset 0 0 6px rgba(96,165,250,0.15)' }}
@@ -170,7 +171,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       )}
 
       {/* 护盾数值 — 移到顶部正中，避开左角 cost 徽章 / ☠️ 中毒角标的重叠（齐齐实测：护甲数值与左上角重叠） */}
-      {hasShield && !isDead && (
+      {hasShield && !isDead && face !== 'field' && (
         <div data-shield-value className="absolute top-0 left-1/2 -translate-x-1/2 text-[10px] bg-blue-900/80 text-blue-300 px-1 rounded-b z-10">
           🛡️{shieldAmount}
         </div>
@@ -215,9 +216,18 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
       {/* 阵营标记 —— data-cq 是给「战场卡容器查询排版」(P1 A) 的惰性钩子，只被
           index.css 里 `[data-field-area]` 作用域的 cqh 规则消费；其它 7 个用 Card 的界面无此祖先，零影响。 */}
+      {fieldShield && <span className="field-shield-art" aria-hidden="true"><i className="shield-surface" /></span>}
       <div data-cq="icon" className="text-center text-sm sm:text-lg leading-none mt-0.5 sm:mt-1">
         {art ? <img src={art.src} alt="" style={{ objectPosition: art.focus }} /> : faction?.icon}
-        {fieldGuard && <span className="guard-seal" data-guard-active><i aria-hidden="true">🛡</i>{lang === 'en' ? 'Guard' : '守护'}</span>}
+        {(fieldGuard || fieldShield) && <div className="field-defenses">
+          {fieldGuard && <span className="guard-seal" data-guard-active aria-label={lang === 'en' ? 'Guard' : '守护'}>
+            <i aria-hidden="true">🛡</i><span>{lang === 'en' ? 'Guard' : '守护'}</span>
+            <abbr aria-hidden="true">{lang === 'en' ? 'G' : '守'}</abbr>
+          </span>}
+          {fieldShield && <span className="field-shield-value" data-shield-value aria-label={`${lang === 'en' ? 'Shield' : '护盾'} ${shieldAmount}`}>
+            <span aria-hidden="true">{lang === 'en' ? '🛡' : '盾'}</span>{shieldAmount}
+          </span>}
+        </div>}
       </div>
 
       {/* 名称 */}
@@ -273,7 +283,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       )}
 
       {/* SP 召唤回合门槛（看费用；与 useBattle 门槛逻辑同一公式 spEarliestSummonTurn）*/}
-      {isSp && (
+      {isSp && face !== 'field' && (
         <div className="text-center text-[8px] sm:text-[9px] text-amber-300/90 mt-0.5 leading-tight">
           🕐 {t('card.spSummonTurn', { n: spEarliestSummonTurn(card.spCost) })}
         </div>

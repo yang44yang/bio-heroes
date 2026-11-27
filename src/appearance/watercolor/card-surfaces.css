@@ -1,4 +1,20 @@
 .card-portrait { width: 28px; height: 28px; display: inline-block; vertical-align: middle; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+.field-notes {
+  width: min(100%, 610px); margin: 0 auto 16px; padding: 18px clamp(10px, 3vw, 24px);
+  background: #faf7ec; color: #33463c; font: 400 17px/1.72 "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  text-align: start; overflow-wrap: anywhere;
+}
+.field-note-entry { display: grid; grid-template-columns: 3.9rem minmax(0,1fr); gap: clamp(10px, 3vw, 20px); }
+.field-notes:lang(en) .field-note-entry { grid-template-columns: minmax(0, 5rem) minmax(0,1fr); }
+.field-note-entry + .field-note-entry { margin-top: 20px; border-top: 1px solid #c3c6b5; padding-top: 18px; }
+.field-notes .field-note-entry h4 {
+  font: 700 24px/1.35 "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  color: #605540; border-inline-end: 1px solid #c3c6b5; margin: 0; padding-inline-end: 8px;
+}
+.field-notes .field-note-entry h5 { font: 700 21px/1.45 "Songti SC", "Noto Serif CJK SC", "STSong", serif; color: #2d483a; }
+.field-note-copy p { margin-top: 5px; white-space: pre-line; }
+.field-note-copy > div + div, .field-note-copy details { margin-top: 12px; }
+.field-note-copy summary { cursor: pointer; font-size: 15px; }
 .card-vitals {
   display: flex; justify-content: center; padding-block: 8px; margin: 4px auto 16px;
   width: fit-content; max-width: 100%; border-block: 1px solid var(--line); text-align: center;

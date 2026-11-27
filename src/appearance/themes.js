@@ -2,6 +2,8 @@ import { classic } from './Appearance'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import SpecimenCard from './watercolor/SpecimenCard'
 import CardVitals from './watercolor/CardVitals'
+import CardNotes from './watercolor/CardNotes'
+import GraduationPage from './watercolor/GraduationPage'
 import { fieldGuideLayout } from './watercolor/BattleLayout'
 import campaignArt from './watercolor/art/campaign.webp'
 import trainingArt from './watercolor/chapters/training.webp'
@@ -51,5 +53,5 @@ art.cheetah_sprinter.focus = '56% 38%'
 export const themes = [classic, {
   id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', browserColor: '#f8f6ed', art,
   campaignArt, chapterArt: { ch1: trainingArt, ch2: campaignArt, ch3: ecologyArt, ch4: medicineArt },
-  CatalogCard: SpecimenCard, CardVitals, collectionArchive: true, battleLayout: fieldGuideLayout,
+  CatalogCard: SpecimenCard, CardVitals, CardNotes, GraduationPage, collectionArchive: true, battleLayout: fieldGuideLayout,
 }]

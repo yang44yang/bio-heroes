@@ -32,7 +32,7 @@ const rarityBg = {
   SSR: 'border-yellow-400/50 shadow-yellow-400/30 shadow-xl',
 }
 
-export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initialResults = [] }) {
+export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGotoDaily, initialResults = [] }) {
   const { t } = useLanguage()
   const { pull, pullSp } = useGacha()
   const [pulled, setPulled] = useState([])
@@ -70,7 +70,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initia
     const enriched = economy.pullCards(newCards)
     const newOwned = enriched.filter(c => c.isNew).length
     const afterCount = beforeCount + newOwned
-    const crossed = MILESTONES.find(m => beforeCount < m && afterCount >= m)
+    const crossed = MILESTONES.filter(m => beforeCount < m && afterCount >= m).at(-1)
     setPendingMilestone(crossed || null)
     setPulled(newCards)
     setAnimatingCards(enriched)
@@ -93,7 +93,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initia
     const enriched = economy.pullCards(newCards, { advancePity: false })
     const newOwned = enriched.filter(c => c.isNew).length
     const afterCount = beforeCount + newOwned
-    const crossed = MILESTONES.find(m => beforeCount < m && afterCount >= m)
+    const crossed = MILESTONES.filter(m => beforeCount < m && afterCount >= m).at(-1)
     setPendingMilestone(crossed || null)
     setPulled(newCards)
     setAnimatingCards(enriched)
@@ -134,7 +134,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initia
   const handleMilestoneClose = () => setActiveMilestone(null)
   const handleAchievementClose = () => setActiveAchievement(null)
 
-  const pityDisplay = economy.SSR_PITY - economy.pityCounter
+  const pityDisplay = Math.max(1, economy.SSR_PITY - economy.pityCounter)
 
   return (
     <div className="min-h-screen flex flex-col items-center py-8 px-4">
@@ -152,13 +152,8 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initia
           <div className="text-base font-bold text-white mb-2">{banner.title}</div>
           <div className="flex gap-2 justify-center mb-2">
             {featuredCards.map(card => (
-              <div key={card.id} className="relative w-[68px] h-[92px]">
+              <div key={card.id} className="w-[68px] h-[92px]">
                 <BattleCard catalogFace="mini" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
-                {banner.boostFactor && (
-                  <div className="absolute -top-1 -right-1 bg-yellow-400 text-black text-[8px] px-1 rounded-full font-black shadow">
-                    +{Math.round((banner.boostFactor - 1) * 100)}%
-                  </div>
-                )}
               </div>
             ))}
           </div>
@@ -246,6 +241,11 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, initia
         </motion.button>
       </div>
 
+      {!economy.canAfford(economy.MULTI_COST) && <div className="mb-5 text-center text-sm">
+        <p>{[!economy.canAfford(economy.SINGLE_COST) && t('gacha.shortSingle', { n: economy.SINGLE_COST - economy.coins }),
+          t('gacha.shortTen', { n: economy.MULTI_COST - economy.coins })].filter(Boolean).join(' · ')}</p>
+        {onGotoDaily && <button onClick={onGotoDaily} className="underline py-2">{t('gacha.earnDaily')}</button>}
+      </div>}
       {/* 钻石抽卡 —— 另一条经济线，单独一行。
           齐齐反馈过"抽不到 SP"（见 useGacha.js 注释），金币池给的是 2% 基础概率
           ≈ 平均 50 抽才见一张；钻石是那条**确定的**路。 */}

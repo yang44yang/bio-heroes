@@ -210,7 +210,7 @@ export function computeReward(challenge, battleResult, newStreak) {
   if (speedBonus) { coins += 50; parts.push({ label: fast ? '速通加成' : '满血加成', coins: 50 }) }
 
   const ssrTicket = newStreak % 7 === 0
-  if (ssrTicket) parts.push({ label: '🎟️ 周奖励 SSR 券' })
+  if (ssrTicket) parts.push({ label: '下一次金币抽卡首张保底 SSR' })
 
   let fragmentCardId = null, fragmentCount = 0
   if (newStreak % 3 === 0) {

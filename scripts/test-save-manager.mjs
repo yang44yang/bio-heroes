@@ -98,6 +98,7 @@ const REAL_DECKS = [
 function seedFullSave() {
   localStorage.clear()
   localStorage.setItem('bio-heroes-economy', JSON.stringify({ saveVersion: 4, coins: 12500, collection: { ant_soldier: 3 }, gems: 40 }))
+  localStorage.setItem('bio-heroes-deck-drafts', JSON.stringify([{ main: ['ant_soldier'], sp: [] }]))
   localStorage.setItem('bio-heroes-decks', JSON.stringify(REAL_DECKS))
   localStorage.setItem('bio-heroes-campaign', JSON.stringify({ stageStars: { c1s1: 3 }, claimedRewards: { c1s1: true } }))
   localStorage.setItem('bio-heroes-daily', JSON.stringify({ streak: 12, history: ['2026-07-15'] }))
@@ -192,6 +193,32 @@ ok('旧格式存档仍可导入', rLegacy.success === true)
 const legacyDecks = readJson('bio-heroes-decks')
 ok('★ 旧格式存档的卡组不再被清空（历史 bug 的原始触发路径）', Array.isArray(legacyDecks) && legacyDecks[0]?.name === '齐齐的主力')
 ok('旧格式存档的 economy 正常', readJson('bio-heroes-economy')?.coins === 777)
+
+// ───────────────────────────────────────────────────────────
+// 恢复旧版数组收藏，同时接收没有 SP 字段的早期卡组。
+const oldWallet = await importSave(asFile({ ...legacy,
+  'bio-heroes-economy': { saveVersion: 3, coins: 321, collection: ['ant_soldier'] },
+  'bio-heroes-decks': [{ main: ['ant_soldier'] }],
+}))
+ok('v3 收藏和旧卡组一起迁移', oldWallet.success && readJson('bio-heroes-economy').collection.ant_soldier === 1 &&
+  readJson('bio-heroes-decks')[0].sp.length === 0)
+
+// 后面的记录损坏或无法写入时，前面的钱包也要保住。
+for (const bad of [
+  { 'bio-heroes-tutorial': { completedLevels: {} } },
+  { 'bio-heroes-daily': { history: [null] } },
+]) {
+  const rejected = await importSave(asFile({ ...legacy, ...bad }))
+  ok('后续记录损坏时保留原余额', !rejected.success && readJson('bio-heroes-economy').coins === 321)
+}
+const write = localStorage.setItem.bind(localStorage)
+localStorage.setItem = (key, value) => {
+  if (key === 'bio-heroes-decks') throw new Error('QuotaExceededError')
+  write(key, value)
+}
+const noSpace = await importSave(asFile(legacy))
+localStorage.setItem = write
+ok('第二项写入失败时回滚第一项', !noSpace.success && readJson('bio-heroes-economy').coins === 321)
 
 // ───────────────────────────────────────────────────────────
 // ⑦ resetSave：按前缀清扫干净（含动态 key）

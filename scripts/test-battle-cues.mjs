@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { boardCues, captureBoard } from '../src/appearance/battleCues.js'
+import { boardCues, captureBoard, visibleCues } from '../src/appearance/battleCues.js'
 import { triggerSkills } from '../src/engine/skillTriggers.js'
+import { fxEvent, toViewEvent } from '../src/engine/wire.js'
 import cards from '../src/data/cards.js'
 
 const unit = (id, uid, props = {}) => {
@@ -41,9 +42,23 @@ for (const reverse of [false,true]) {
   const shield=board([cavity],[shielded]), normal=board([cavity],[body])
   assert.deepEqual(positions(boardCues(normal,shield,[]),'shield'),[[enemy,0]])
   const shieldHit=[{type:'CARD_IMPACT',targetUid:body.uid,damage:0,absorbed:800}]
-  assert.deepEqual(boardCues(shield,normal,shieldHit),[{side:enemy,slot:0,name:'shieldBreak'}])
+  assert.deepEqual(visibleCues(boardCues(shield,normal,shieldHit)),[{side:enemy,slot:0,name:'shieldBreak',shieldFaction:'body'}])
   const partial = board([cavity],[{...body,statuses:[{type:'shield',amount:250}]}])
   assert.deepEqual(positions(boardCues(shield,partial,shieldHit),'shieldLoss'),[[enemy,0]])
+  for (const faction of ['body','pathogen','nature','tech']) {
+    const start = board([cavity],[{...shielded, faction}])
+    for (const [end, name] of [[partial,'shieldLoss'],[normal,'shieldBreak'],[board([cavity],[null]),'shieldBreak'],
+      [board([cavity],[{...cat, uid:'replacement'}]),'shieldBreak']]) {
+      const settled = boardCues(start,end,shieldHit)
+      assert.deepEqual(visibleCues(settled).filter(c=>c.shieldFaction),
+        [{side:enemy,slot:0,name,shieldFaction:faction}])
+      const remote = settled.map(c => toViewEvent(fxEvent(c.side,c.slot,c.name),'enemy'))
+      assert.equal(visibleCues(remote).find(c=>c.side===owner && c.slot===0 && c.name===name)?.shieldFaction,faction)
+    }
+    assert.deepEqual(visibleCues(boardCues(start,normal,[])).filter(c=>c.shieldFaction),[])
+  }
+  assert.deepEqual(visibleCues([{side:enemy,slot:1,name:'frostedShield'},{side:enemy,slot:0,name:'shieldBreak'}]),
+    [{side:enemy,slot:0,name:'shieldBreak'}])
   const hit = {type:'CARD_IMPACT',targetUid:body.uid,damage:500}
   const lost = board([cavity],[{...body,currentHp:body.currentHp-500}])
   assert.deepEqual(boardCues(normal,lost,[{...hit,guarded:true}]),[{side:enemy,slot:0,name:'guard'}])

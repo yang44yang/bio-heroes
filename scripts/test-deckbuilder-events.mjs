@@ -31,7 +31,7 @@ ok('DeckBuilder: 有 filterType 状态', /const \[filterType, setFilterType\] = 
 ok('DeckBuilder: filteredCards 按 type 过滤（event vs character）',
   /filterType === 'event' \? c\.type === 'event' : c\.type === 'character'/.test(db))
 ok('DeckBuilder: filterType 在 filteredCards useMemo 依赖里',
-  /\}, \[showSp, filterFaction, filterType, filterRarity, filterSubType, sortBy\]\)/.test(db))
+  /\}, \[showSp, filterFaction, filterType, filterRarity, filterSubType, sortBy, ownedSpCards, ownedMainCards\]\)/.test(db))
 ok('DeckBuilder: 类型筛选 UI 用 deck.typeEvent', /t\('deck\.typeEvent'\)/.test(db))
 ok('DeckBuilder: 类型筛选仅主卡组显示（!showSp 守卫）',
   /\{!showSp && \(\s*<select/.test(db))

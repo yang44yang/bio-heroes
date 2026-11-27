@@ -8,7 +8,7 @@ import spCards from '../data/spCards'
 import { FACTIONS, SUBTYPES, DECK_SIZE, SP_DECK_SIZE, MAX_SAME_CARD, MAX_SAME_SP } from '../data/deckRules'
 import CardDetailModal from './CardDetailModal'
 import { useLanguage } from '../i18n/LanguageContext'
-import { loadDecks, saveDecks, MAX_SLOTS } from '../utils/decks'
+import { loadDecks, saveDecks, DRAFTS_KEY, MAX_SLOTS } from '../utils/decks'
 // 一键推荐是**新玩家做的第一件事**，抽成纯核心才测得到（它曾产出同名 5 张的非法卡组）
 import { generateRecommendedDeck } from '../utils/recommendDeck.js'
 // 体检 + 一键修正：生成器修好了，但**已经存下来的**卡组不会自己变好（齐齐存档里那副还违规着）
@@ -54,7 +54,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
     return selectableMainPool.filter(c => collection[c.id])
   }, [collection])
   const ownedSpCards = useMemo(() => {
-    if (!collection || Object.keys(collection).length === 0) return allSpCards
+    if (!collection) return allSpCards
     return allSpCards.filter(c => collection[c.id])
   }, [collection])
   const [deckSlots, setDeckSlots] = useState(() => loadDecks())
@@ -84,10 +84,25 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
     return () => clearTimeout(t)
   }, [highlightCardIds, onHighlightExpire])
 
+  const [drafts, setDrafts] = useState(() => loadDecks(DRAFTS_KEY))
+  const updateDraft = useCallback((index, draft) => {
+    const next = loadDecks(DRAFTS_KEY)
+    if (JSON.stringify(next[index]) === JSON.stringify(draft)) return
+    next[index] = draft
+    saveDecks(next, DRAFTS_KEY)
+    setDrafts(next)
+  }, [])
+  useEffect(() => {
+    if (!editing) return
+    const saved = deckSlots[activeSlot]
+    const changed = JSON.stringify([mainDeck, spDeck]) !== JSON.stringify([saved?.main || [], saved?.sp || []])
+    updateDraft(activeSlot, changed ? { main: mainDeck, sp: spDeck } : null)
+  }, [editing, activeSlot, mainDeck, spDeck, deckSlots, updateDraft])
+
   // Load deck from slot
   const loadSlot = useCallback((slotIdx) => {
     setActiveSlot(slotIdx)
-    const slot = deckSlots[slotIdx]
+    const slot = drafts[slotIdx] || deckSlots[slotIdx]
     if (slot) {
       setMainDeck(slot.main || [])
       setSpDeck(slot.sp || [])
@@ -96,7 +111,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
       setSpDeck([])
     }
     setEditing(true)
-  }, [deckSlots])
+  }, [deckSlots, drafts])
 
   // Save current deck to slot
   const saveToSlot = useCallback(() => {
@@ -106,8 +121,9 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
     newSlots[activeSlot] = { main: mainDeck, sp: spDeck, name: existing?.name, savedAt: Date.now() }
     setDeckSlots(newSlots)
     saveDecks(newSlots)
+    updateDraft(activeSlot, null)
     setEditing(false)
-  }, [mainDeck, spDeck, activeSlot, deckSlots])
+  }, [updateDraft, mainDeck, spDeck, activeSlot, deckSlots])
 
   const renameSlot = useCallback((i, newName) => {
     const trimmed = (newName || '').trim()
@@ -179,7 +195,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
     }
 
     return filtered
-  }, [showSp, filterFaction, filterType, filterRarity, filterSubType, sortBy])
+  }, [showSp, filterFaction, filterType, filterRarity, filterSubType, sortBy, ownedSpCards, ownedMainCards])
 
   // Cost curve data
   const costCurve = useMemo(() => {
@@ -244,15 +260,15 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
       if (r.main.length === DECK_SIZE) { rec = r; break }
     }
     if (!rec) { onSelectDeck(null); return }          // 兜底：用默认卡组，照样能玩
-    const idx = Math.max(0, deckSlots.findIndex(x => !x))
+    const idx = deckSlots.findIndex((slot, i) => !slot && !drafts[i])
     const next = [...deckSlots]
-    next[idx] = { name: t('deck.quickName'), main: rec.main, sp: rec.sp }
+    if (idx >= 0) next[idx] = { name: t('deck.quickName'), main: rec.main, sp: rec.sp }
     setDeckSlots(next)
     saveDecks(next)
     const mainCards = rec.main.map(id => allMainCards.find(c => c.id === id)).filter(Boolean)
     const spResolved = rec.sp.map(id => allSpCards.find(c => c.id === id)).filter(Boolean)
     onSelectDeck({ mainCards, spCards: spResolved })
-  }, [ownedMainCards, ownedSpCards, deckSlots, onSelectDeck, t, recommendedFactions])
+  }, [ownedMainCards, ownedSpCards, deckSlots, onSelectDeck, t, recommendedFactions, drafts])
 
   // 一键修正一副超限的卡组。☠️ 必须落盘 —— 不落盘的话下次打开又是坏的，等于修了个寂寞。
   const handleRepair = useCallback((slotIdx) => {
@@ -270,10 +286,10 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
   if (!editing) {
     // 只渲染「已有的卡组 + 一个新建位」——十个一模一样的空槽位没有任何信息量，
     // 还把唯一能开打的入口挤到屏幕外（守卫 test-deck-firstrun）。
-    const filledIdx = deckSlots.map((sl, i) => (sl ? i : -1)).filter(i => i >= 0)
-    const firstEmptyIdx = deckSlots.findIndex(x => !x)
+    const filledIdx = deckSlots.map((sl, i) => (sl || drafts[i] ? i : -1)).filter(i => i >= 0)
+    const firstEmptyIdx = deckSlots.findIndex((slot, i) => !slot && !drafts[i])
     const visibleIdx = firstEmptyIdx >= 0 ? [...filledIdx, firstEmptyIdx] : filledIdx
-    const hasAnyDeck = filledIdx.length > 0
+    const hasAnyDeck = deckSlots.some(Boolean)
     return (
       <div className="w-full max-w-2xl mx-auto px-4 py-6 min-h-screen">
         <div className="flex items-center justify-between mb-6">
@@ -349,7 +365,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                       {t('deck.mainCount', { n: slot.main.length, total: DECK_SIZE })} | {t('deck.spCount', { n: slot.sp.length })}
                     </span>
                   ) : (
-                    <span className="text-xs text-gray-500 ml-3">{t('deck.emptySlot')}</span>
+                    <span className="text-xs text-gray-500 ml-3">{drafts[i] ? t('deck.draftCount', { n: drafts[i].main.length }) : t('deck.emptySlot')}</span>
                   )}
                 </div>
                 <div className="flex gap-2">
@@ -357,7 +373,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                     className="text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold"
                     onClick={() => loadSlot(i)}
                   >
-                    {slot ? t('deck.edit') : t('deck.create')}
+                    {drafts[i] ? t('deck.resumeDraft') : slot ? t('deck.edit') : t('deck.create')}
                   </button>
                   {/* 超限时把「出战」换成「修正」—— 一键修好后 25/25，出战自然回来。
                       不这么做的话，孩子会揣着一副违规的牌去打，而屏幕上什么都没说。 */}
@@ -456,12 +472,21 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
             className={`text-sm px-3 py-1 rounded font-bold ${
               deckReady ? 'bg-green-600 hover:bg-green-500 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
-            onClick={deckReady ? saveToSlot : undefined}
+            disabled={!deckReady}
+            onClick={saveToSlot}
           >
             {t('deck.save')}
           </button>
         </div>
       </div>
+
+      {!deckReady && <p className="mb-2 text-sm" role="status">{t('deck.draftHint', { n: DECK_SIZE - mainDeck.length })}</p>}
+      {drafts[activeSlot] && <button type="button" className="self-start text-sm underline mb-2" onClick={() => {
+        if (window.confirm(t('deck.confirmDiscard'))) {
+          updateDraft(activeSlot, null)
+          setEditing(false)
+        }
+      }}>{t('deck.discardDraft')}</button>}
 
       {/* Current deck display */}
       <div className="bg-gray-800/60 rounded-xl p-3 mb-3">
@@ -522,7 +547,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
               </motion.div>
             )
           })}
-          {mainDeck.length === 0 && <span className="text-gray-600 text-xs">{t('deck.addHint')}</span>}
+          {!showSp && mainDeck.length === 0 && <span className="text-gray-600 text-xs">{t('deck.addHint')}</span>}
         </div>
 
         {/* SP deck */}
@@ -635,14 +660,14 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
             onClick={() => applyRecommended('body', 'tech')}
             title={t('deck.comboBodyTech')}
           >
-            🧬⚗️ {t('deck.recommend')}
+            {t('deck.recommend')} · {t('deck.comboBodyTech')}
           </button>
           <button
             className="text-xs px-3 py-1.5 bg-green-700 hover:bg-green-600 text-white rounded-lg font-bold"
             onClick={() => applyRecommended('nature', 'pathogen')}
             title={t('deck.comboNaturePathogen')}
           >
-            🌱🦠 {t('deck.recommend')}
+            {t('deck.recommend')} · {t('deck.comboNaturePathogen')}
           </button>
         </div>
       </div>
@@ -650,6 +675,17 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
       {/* Card pool */}
       <div className="flex-1 overflow-y-auto">
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 pb-4">
+          {filteredCards.length === 0 && <div className="col-span-full text-center py-5 text-sm" role="status">
+            {showSp && ownedSpCards.length === 0 ? <>
+              <p>{t('deck.noSp')}</p>
+              <button className="underline py-2" onClick={() => setShowSp(false)}>{t('deck.returnMain')}</button>
+            </> : <>
+              <p>{t('deck.noMatches')}</p>
+              <button className="underline py-2" onClick={() => {
+                setFilterFaction('all'); setFilterType('all'); setFilterSubType('all'); setFilterRarity('all')
+              }}>{t('deck.clearFilters')}</button>
+            </>}
+          </div>}
           {filteredCards.map((card) => {
             const currentCount = showSp
               ? spDeck.filter(id => id === card.id).length
@@ -670,19 +706,21 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                 whileTap={canAdd ? { scale: 0.95 } : {}}
                 animate={isHighlighted ? { boxShadow: ['0 0 0 0 rgba(250,204,21,0.0)', '0 0 18px 4px rgba(250,204,21,0.7)', '0 0 0 0 rgba(250,204,21,0.0)'] } : {}}
                 transition={isHighlighted ? { duration: 1.6, repeat: Infinity } : {}}
-                onClick={() => canAdd && addCard(card.id)}
+
               >
                 {isHighlighted && (
                   <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-30 bg-yellow-400 text-black text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">NEW</div>
                 )}
-                <BattleCard catalogFace="shelf" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
-                {/* ℹ️ 详情按钮 — 右下角，始终可点 */}
+                <button type="button" className="block w-full text-left" disabled={!canAdd}
+                  aria-label={t('deck.addNamed', { name: cardName(card) })} onClick={() => addCard(card.id)}>
+                  <BattleCard catalogFace="shelf" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                </button>
                 <button
-                  className="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-[10px] text-blue-300 flex items-center justify-center hover:bg-blue-600/80 hover:text-white z-30"
-                  onClick={(e) => { e.stopPropagation(); setDetailCard(card) }}
+                  className="block w-full min-h-[44px] min-w-[44px] text-sm text-center rounded border border-current/30"
+                  onClick={() => setDetailCard(card)}
                   title={t('common.viewDetails')}
                 >
-                  ℹ
+                  {t('common.viewDetails')}
                 </button>
                 {currentCount > 0 && (
                   <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-green-500 text-white text-[10px] font-black flex items-center justify-center">

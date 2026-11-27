@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react'
+import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
-import { exportSave, importSave, resetSave } from '../utils/saveManager'
+import { exportSave, readSaveFile, applySaveData, resetSave } from '../utils/saveManager'
 import { getQuizMode, setQuizMode } from '../utils/settings'
 import { useLanguage } from '../i18n/LanguageContext'
 
@@ -14,11 +15,13 @@ import { useLanguage } from '../i18n/LanguageContext'
 //  ☠️ 必须是 **fixed 浮层**，不能是旧那种内联展开：内联展开会把首页撑高，横屏当场溢出。
 //     浮层脱离文档流，开多大都不会给首页添一像素。（守卫 test-title-menu ④ 钉死）
 // ================================================================
-export default function MoreMenu({ open, onClose, graduated, onOpenCollection, onOpenTutorial, onOpenTestArena }) {
+export default function MoreMenu({ open, openerRef, onClose, graduated, onOpenCollection, onOpenTutorial, onOpenTestArena }) {
   const { t, lang, toggleLang } = useLanguage()
   const [importMsg, setImportMsg] = useState(null)
   const [quizMode, setQuizModeState] = useState(() => getQuizMode())
   const fileRef = useRef(null)
+  const importSequence = useRef(0)
+  const [pendingImport, setPendingImport] = useState(null)
 
   // 家长门（简单算术）：测试场和题库模式共用同一道门，防孩子误入 dev 工具 / 误改设置。
   // ☠️ 搬家时最容易丢的就是这道门 —— 守卫 test-title-menu ⑦ 要求两个入口都调用它。
@@ -48,12 +51,39 @@ export default function MoreMenu({ open, onClose, graduated, onOpenCollection, o
   const handleImport = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const result = await importSave(file)
-    setImportMsg(result)
+    const sequence = ++importSequence.current
+    fileRef.current.value = ''
+    const result = await readSaveFile(file)
+    if (sequence !== importSequence.current || !fileRef.current?.isConnected) return
     if (result.success) {
-      setTimeout(() => window.location.reload(), 1200)
+      let current = {}
+      try { current = JSON.parse(localStorage.getItem('bio-heroes-economy')) || {} } catch { /* Damaged local wallet can still be restored. */ }
+      setPendingImport({ ...result, name: file.name, currentCoins: current.coins ?? 0 })
+      setImportMsg(null)
+    } else setImportMsg(result)
+  }
+
+  const closeMenu = () => {
+    importSequence.current++
+    setPendingImport(null)
+    onClose()
+  }
+
+  const importButton = useRef(null)
+  const cancelImport = () => {
+    setPendingImport(null)
+    requestAnimationFrame(() => importButton.current?.focus())
+  }
+  const dialog = useDialogFocus(open, pendingImport ? cancelImport : closeMenu)
+
+  const confirmImport = () => {
+    try {
+      applySaveData(pendingImport.data)
+      window.location.reload()
+    } catch {
+      setPendingImport(null)
+      setImportMsg({ success: false, message: t('menu.importFailed') })
     }
-    if (fileRef.current) fileRef.current.value = ''
   }
 
   const handleReset = () => {
@@ -66,7 +96,7 @@ export default function MoreMenu({ open, onClose, graduated, onOpenCollection, o
   const rowCls = 'w-full py-2.5 rounded-xl text-sm font-bold text-left px-3 transition-colors'
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => { if (!open) openerRef?.current?.focus({ preventScroll: true }) }}>
       {open && (
         <motion.div
           className="fixed inset-0 z-50 flex items-center justify-center px-4"
@@ -76,9 +106,9 @@ export default function MoreMenu({ open, onClose, graduated, onOpenCollection, o
           transition={{ duration: 0.15 }}
         >
           {/* 点背景关掉 */}
-          <div className="absolute inset-0 bg-black/70" onClick={onClose} />
+          <div className="absolute inset-0 bg-black/70" onClick={closeMenu} />
 
-          <motion.div
+          <motion.div {...dialog} aria-label={t('menu.more')}
             className="relative w-full max-w-xs bg-gray-800 rounded-2xl border border-gray-700 p-4 max-h-[80vh] overflow-y-auto"
             initial={{ scale: 0.96, y: 8 }}
             animate={{ scale: 1, y: 0 }}
@@ -89,13 +119,26 @@ export default function MoreMenu({ open, onClose, graduated, onOpenCollection, o
               <span className="text-base font-black text-gray-200">{t('menu.more')}</span>
               <button
                 className="text-gray-500 hover:text-gray-300 text-sm px-2 py-1"
-                onClick={onClose}
+                onClick={closeMenu}
                 aria-label={t('menu.close')}
               >
                 ✕
               </button>
             </div>
 
+            {pendingImport ? (
+              <section className="space-y-3" aria-labelledby="import-confirm-title">
+                <h2 id="import-confirm-title" className="font-semibold">{t('menu.confirmImport')}</h2>
+                <p className="break-words">{pendingImport.name}</p>
+                <p>{t('menu.backupDate', { date: pendingImport.data._meta.exportedAt?.slice(0,10) || '—' })}</p>
+                {pendingImport.coins != null && <p>{t('menu.walletCompare', { before: pendingImport.currentCoins, after: pendingImport.coins })}</p>}
+                <p>{t('menu.importScope')}</p>
+                <div className="flex flex-wrap gap-3">
+                  <button autoFocus type="button" onClick={cancelImport}>{t('menu.keepSave')}</button>
+                  <button type="button" className="rounded bg-blue-600 px-3 py-2 text-white" onClick={confirmImport}>{t('menu.applySave')}</button>
+                </div>
+              </section>
+            ) : <>
             {/* ——— 孩子也会用的 ——— */}
             <div className="space-y-2">
               <button
@@ -145,7 +188,7 @@ export default function MoreMenu({ open, onClose, graduated, onOpenCollection, o
                 <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={handleImport} />
                 <button
                   className={`${rowCls} bg-blue-700 hover:bg-blue-600 text-white`}
-                  onClick={() => fileRef.current?.click()}
+                  ref={importButton} onClick={() => fileRef.current?.click()}
                 >
                   {t('settings.import')}
                 </button>
@@ -189,6 +232,7 @@ export default function MoreMenu({ open, onClose, graduated, onOpenCollection, o
                 </motion.div>
               )}
             </div>
+            </>}
           </motion.div>
         </motion.div>
       )}

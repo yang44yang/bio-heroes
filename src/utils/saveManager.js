@@ -16,6 +16,7 @@ const ECONOMY_KEY = 'bio-heroes-economy'
  */
 export const SAVE_KEYS = [
   ECONOMY_KEY,                          // 金币/钻石/收藏/碎片/保底   useEconomy.js
+  'bio-heroes-deck-drafts',
   'bio-heroes-decks',                   // 卡组                       DeckBuilder.jsx
   'bio-heroes-campaign',                // 战役进度/星数/已领奖       campaignData.js
   'bio-heroes-daily',                   // 每日挑战/连签              useDailyChallenge.js
@@ -176,79 +177,102 @@ export function exportSave() {
  * 抽出来是为了让 test-save-manager.mjs 能在 node 里直接测 round-trip，不必拉起 FileReader。
  * @returns 恢复的项数
  */
-export function applySaveData(data) {
-  const isLegacy = (data._meta?.format || 1) < 2
-  let restored = 0
-
+function prepareEntries(data) {
+  const legacy = (data._meta?.format || 1) < 2
+  const entries = []
   for (const key of SAVE_KEYS) {
-    const v = data[key]
-    if (v === undefined || v === null) continue
-
-    let raw
-    if (isLegacy) {
-      // 旧格式：值是被 JSON.parse 过的对象/数组，写回前要 stringify
-      raw = JSON.stringify(key === ECONOMY_KEY ? (migrateData(v) || v) : v)
-    } else {
-      // 新格式：值就是原始字符串，原样写回
-      raw = v
-      if (key === ECONOMY_KEY) {
-        try {
-          const parsed = JSON.parse(v)
-          raw = JSON.stringify(migrateData(parsed) || parsed)
-        } catch (_) { /* economy 解析失败：原样写回，宁可不迁移也不丢 */ }
-      }
+    const value = data[key]
+    if (value == null) continue
+    if (!legacy && typeof value !== 'string') throw new Error('Invalid storage value')
+    if (['bio-heroes-lang', 'bio-heroes-intro-seen', 'bio-heroes-tutorial-reward-claimed'].includes(key)) {
+      entries.push([key, String(value)])
+      continue
     }
-
-    // ★ 迁移只对 economy 生效。旧版对 decks 也跑 migrateData，把长度 10 的数组
-    //   spread 成对象 → DeckBuilder.loadDecks 的 [...parsed] 抛 TypeError 被自己的
-    //   catch 吞掉 → 返回 Array(10).fill(null) → 10 副卡组静默清空，UI 还显示导入成功。
-    localStorage.setItem(key, raw)
-    restored++
+    let parsed = legacy ? value : JSON.parse(value)
+    const deckList = key === 'bio-heroes-decks' || key === 'bio-heroes-deck-drafts'
+    if (deckList) {
+      if (!Array.isArray(parsed) || parsed.some(slot => slot != null &&
+        (!Array.isArray(slot.main) || (slot.sp != null && !Array.isArray(slot.sp)) ||
+          ![...slot.main, ...(slot.sp || [])].every(id => typeof id === 'string')))) throw new Error('Invalid deck slots')
+      if (parsed.some(slot => slot && slot.sp == null)) parsed = parsed.map(slot => slot && ({ ...slot, sp: slot.sp || [] }))
+    } else if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Invalid progress')
+    }
+    if (key === ECONOMY_KEY && (
+      ['unlockedAchievements', 'unlockedSPs'].some(field => parsed[field] != null &&
+        (!Array.isArray(parsed[field]) || !parsed[field].every(id => typeof id === 'string'))) ||
+      ['diamonds', 'pityCounter', 'totalPulls'].some(field => parsed[field] != null &&
+        (!Number.isInteger(parsed[field]) || parsed[field] < 0)) ||
+      (parsed.coins != null && (!Number.isFinite(parsed.coins) || parsed.coins < 0)) ||
+      (parsed.collection != null && (typeof parsed.collection !== 'object' || (Array.isArray(parsed.collection)
+        ? !parsed.collection.every(id => typeof id === 'string') || (parsed.saveVersion || 1) >= 4
+        : !Object.values(parsed.collection).every(n => Number.isInteger(n) && n >= 0))))
+    )) throw new Error('Invalid economy')
+    if (key === 'bio-heroes-campaign' && ['stageStars', 'claimedRewards'].some(field =>
+      parsed[field] != null && (typeof parsed[field] !== 'object' || Array.isArray(parsed[field])))) throw new Error('Invalid campaign')
+    if (key === 'bio-heroes-tutorial' && parsed.completedLevels != null && !Array.isArray(parsed.completedLevels)) throw new Error('Invalid lessons')
+    if (key === 'bio-heroes-daily' && parsed.history != null && (!Array.isArray(parsed.history) || !parsed.history.every(h => typeof h === 'string' || (h && typeof h.date === 'string')))) throw new Error('Invalid history')
+    const raw = key === ECONOMY_KEY ? JSON.stringify(migrateData(parsed)) : legacy || deckList ? JSON.stringify(parsed) : value
+    entries.push([key, raw])
   }
-
-  return restored
+  if (entries.length === 0) throw new Error('Empty backup')
+  return entries
 }
 
-/**
- * 从 JSON 文件导入存档
- * @returns Promise<{ success, message }>
- */
-export function importSave(file) {
-  return new Promise((resolve) => {
+export function applySaveData(data) {
+  const entries = prepareEntries(data)
+  // Legacy exports may contain only a subset of the save. Restore just those keys.
+  const previous = []
+  try {
+    for (const [key, raw] of entries) {
+      const before = localStorage.getItem(key)
+      localStorage.setItem(key, raw)
+      previous.push([key, before])
+    }
+  } catch (error) {
+    for (const [key, before] of previous.reverse()) {
+      if (before === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, before)
+    }
+    throw error
+  }
+  return entries.length
+}
+
+export function readSaveFile(file) {
+  return new Promise(resolve => {
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = e => {
       try {
         const data = JSON.parse(e.target.result)
-
-        // 验证是否为有效存档
-        if (!data._meta || data._meta.game !== 'Bio Heroes 生物英雄传') {
-          resolve({ success: false, message: '无效的存档文件' })
+        if (data?._meta?.game !== 'Bio Heroes 生物英雄传') throw new Error('Invalid file')
+        if (data._meta.exportedAt != null && typeof data._meta.exportedAt !== 'string') throw new Error('Invalid date')
+        const version = data._meta.saveVersion || 1
+        if (version > SAVE_VERSION || data._meta.format > BLOB_FORMAT) {
+          resolve({ success: false, message: '存档来自更新版本的游戏，请先更新游戏再导入。' })
           return
         }
-
-        // 版本地板：拒绝导入比本程序新的存档，而不是把它降级
-        const fileVersion = data._meta.saveVersion || 1
-        if (fileVersion > SAVE_VERSION) {
-          resolve({
-            success: false,
-            message: `存档来自更新版本的游戏（v${fileVersion}），当前版本只支持到 v${SAVE_VERSION}。请先更新游戏再导入。`,
-          })
-          return
-        }
-
-        const restored = applySaveData(data)
-
-        resolve({
-          success: true,
-          message: `存档已导入（${data._meta.exportedAt?.slice(0, 10) || '未知日期'}，共 ${restored} 项）`,
-        })
-      } catch (err) {
-        resolve({ success: false, message: '存档文件解析失败' })
+        const entries = prepareEntries(data)
+        const wallet = entries.find(([key]) => key === ECONOMY_KEY)
+        resolve({ success: true, data, coins: wallet ? JSON.parse(wallet[1]).coins : null })
+      } catch {
+        resolve({ success: false, message: '无效的存档文件' })
       }
     }
     reader.onerror = () => resolve({ success: false, message: '文件读取失败' })
     reader.readAsText(file)
   })
+}
+
+export async function importSave(file) {
+  const result = await readSaveFile(file)
+  if (!result.success) return result
+  try {
+    applySaveData(result.data)
+    return { success: true, message: '存档已导入' }
+  } catch {
+    return { success: false, message: '存档导入失败' }
+  }
 }
 
 /**

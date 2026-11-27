@@ -47,7 +47,7 @@ ok('② ★ 组好的卡组要存下来（打完还留着一副能编辑的，�
   /saveDecks\(/.test(qs) && /setDeckSlots\(/.test(qs))
 ok('② ★ 存完真的开打（onSelectDeck 带上解析后的卡对象）',
   /onSelectDeck\(\{\s*mainCards/.test(qs))
-ok('② 存进的是**空槽**，不覆盖已有卡组', /findIndex\(x => !x\)/.test(qs))
+ok('② 存进的是**空槽**，不覆盖已有卡组', /findIndex\(\(slot, i\) => !slot && !drafts\[i\]\)/.test(qs))
 
 // ============ ③ 槽位列表不再铺 10 个一模一样的空槽 ============
 ok('③ ★ 只渲染「已有卡组 + 一个新建位」（visibleIdx），不是 deckSlots.map 全铺',

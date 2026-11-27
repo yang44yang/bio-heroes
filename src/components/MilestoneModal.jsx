@@ -1,5 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
+import { TOTAL_DEX_CARDS } from '../data/dexSets'
 import { useLanguage } from '../i18n/LanguageContext'
 
 // 图鉴里程碑庆祝 — 10/25/50/75/100/120
@@ -9,7 +10,9 @@ export default function MilestoneModal({ milestone, onClose }) {
   const { t } = useLanguage()
   if (!milestone) return null
   const known = MILESTONE_EMOJI[milestone]
-  const copy = {
+  const copy = milestone === TOTAL_DEX_CARDS ? {
+    emoji: '🌟', title: t('milestone.complete'), desc: t('milestone.completeDesc', { n: TOTAL_DEX_CARDS }),
+  } : {
     emoji: known || '🎉',
     title: known ? t(`milestone.t${milestone}`) : t('milestone.tGeneric', { n: milestone }),
     desc: known ? t(`milestone.d${milestone}`) : t('milestone.dGeneric', { n: milestone }),
@@ -54,4 +57,4 @@ export default function MilestoneModal({ milestone, onClose }) {
   )
 }
 
-export const MILESTONES = [10, 25, 50, 75, 100, 120]
+export const MILESTONES = [...[10, 25, 50, 75, 100, 120].filter(n => n < TOTAL_DEX_CARDS), TOTAL_DEX_CARDS]

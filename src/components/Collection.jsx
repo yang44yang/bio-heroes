@@ -31,6 +31,7 @@ export default function Collection({ onBack, economy }) {
   const [showEvolutionChain, setShowEvolutionChain] = useState(null) // chain id
   const [evolving, setEvolving] = useState(false) // 进化动画中
   const [sellAmount, setSellAmount] = useState(1)
+  const [lockedBadge, setLockedBadge] = useState(null)
   const [achievementDetail, setAchievementDetail] = useState(null)
   const [unlockedQueue, setUnlockedQueue] = useState([]) // 进化补齐收集成就 → 当场弹窗队列
 
@@ -270,8 +271,8 @@ export default function Collection({ onBack, economy }) {
           return (
             <button
               key={ach.id}
-              onClick={() => unlocked && setAchievementDetail(ach)}
-              disabled={!unlocked}
+              onClick={() => unlocked ? setAchievementDetail(ach) : setLockedBadge(lockedBadge === ach.id ? null : ach.id)}
+              aria-expanded={unlocked ? undefined : lockedBadge === ach.id}
               className={`rounded-lg p-2 text-center transition ${
                 unlocked
                   ? 'bg-yellow-600/30 border border-yellow-500/60 hover:bg-yellow-600/50 cursor-pointer'
@@ -282,6 +283,11 @@ export default function Collection({ onBack, economy }) {
               <div className={`text-2xl ${unlocked ? '' : 'grayscale opacity-40'}`}>{ach.icon}</div>
               <div className={`text-[10px] truncate ${unlocked ? 'text-yellow-100' : 'text-gray-400'}`}>{ach.name}</div>
               <div className="text-[10px] text-gray-400">{countLabel}</div>
+              {!unlocked && lockedBadge === ach.id && <div className="mt-2 text-sm">
+                {ach.requiredCards
+                  ? <>{lockTip} · {ach.requiredCards.filter(id => !isOwn(id)).map(id => cardName(cardMap[id])).join('、')}</>
+                  : t('achievement.condition.' + ach.id, { n: p ? Math.max(0, p.total - p.have) : 1 })}
+              </div>}
             </button>
           )
         }

@@ -123,12 +123,8 @@
 [data-board-layout=field-guide] [data-faction-lock] { color: #63512f; background: #faf1db; border: 1px solid #d6c9aa; font-weight: 500; }
 [data-board-layout=field-guide] [data-status-motion] { top: 24px; right: 2px; }
 [data-board-layout=field-guide] [data-event-label] { top: 24px; translate: -50% 0; }
-@container bh-slot (max-width: 100px) {
-  [data-board-layout=field-guide] [data-shield-value] { top: 24px; left: 1px; translate: none; }
-}
 @container bh-slot (max-width: 74px) {
   [data-battle-container][data-board-layout=field-guide] [data-attacker=true] > [data-attack-marker] { top: 23px; }
-  [data-board-layout=field-guide] [data-attacker=true] [data-shield-value] { top: 38px; }
 }
 .field-actions { justify-content: space-between; min-height: 44px; margin: 6px 4px; color: var(--muted-ink); font-size: 13px; }
 [data-board-layout=field-guide] [data-battle-hint] {
@@ -161,11 +157,82 @@
 }
 
 [data-battle-face=field] [data-cq=icon] { position: relative; }
+.field-defenses {
+  position: absolute; z-index: 2; inset: auto 2px 2px; display: flex; align-items: end; justify-content: space-between;
+  pointer-events: none;
+}
 .guard-seal {
-  position: absolute; bottom: 2px; left: 2px; display: inline-flex; align-items: center; gap: 2px;
+  display: inline-flex; align-items: center; gap: 2px;
   padding: 1px 4px; border: 1px solid #82a59a; border-radius: 3px 5px 5px 3px;
   color: #254f4b; background: #f1f8edee; font-size: clamp(9px,1.2vw,12px);
   font-weight: 500; line-height: 1.2; white-space: nowrap; pointer-events: none;
+}
+.guard-seal abbr { display: none; }
+.guard-seal i,.field-shield-value > span { font-family: var(--field-symbols),system-ui,sans-serif; }
+.field-shield-value {
+  margin-left: auto; padding: 1px 3px; border-radius: 3px; display: inline-flex; gap: 2px;
+  background: #f2f8f1f5; color: #295a5c; border: 1px solid #89a9a1;
+  font: 550 clamp(9px,1.1vw,11px)/1.15 "Helvetica Neue",Arial,sans-serif; font-variant-numeric: tabular-nums;
+}
+/* Paint on a clipped plane inside the card. Keep game information above the material. */
+.field-shield-art {
+  position: absolute; inset: 2px; z-index: 1; display: grid; place-items: start center;
+  container-type: size; overflow: hidden; border-radius: inherit; pointer-events: none;
+  --membrane: #468780; --wash: #a8ded4a8;
+}
+[data-faction=pathogen] .field-shield-art { --membrane: #886b98; --wash: #d4bbdfa8; }
+.field-shield-art ~ :is([data-cq=name],.field-card-numbers) {
+  position: relative; z-index: 2;
+}
+.field-shield-art ~ [data-cq=name] .card-short-name,
+.field-shield-art ~ .field-card-numbers > span {
+  align-self: start; background: #fffdf5; border-radius: 2px;
+  box-shadow: 1px 0 #fffdf5,-1px 0 #fffdf5;
+}
+.field-shield-art .shield-surface {
+  display: block; position: relative; width: 100cqmin; aspect-ratio: 1;
+  margin-top: clamp(0px,calc(12cqh - 12cqw),8px);
+  border: clamp(2px,2.4cqmin,3px) solid var(--membrane); border-radius: 50%;
+  background: radial-gradient(ellipse 17% 7% at 32% 13%,#fffcf1dd,transparent),
+    radial-gradient(circle at 44% 40%,transparent 50%,var(--wash) 90%);
+  box-shadow: inset 0 0 0 1px #fffdf3d9,inset 0 0 0 clamp(3px,4cqmin,6px) var(--wash);
+}
+[data-faction=tech] .field-shield-art .shield-surface {
+  width: min(100cqw,125cqh); height: 100cqh; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  --shield-edge: 50% 0,100% 10%,97% 54%,85% 73%,50% 100%,15% 73%,3% 54%,0 10%,50% 0;
+  clip-path: polygon(var(--shield-edge));
+  background: repeating-linear-gradient(124deg,transparent 0 3px,#fbfff438 3px 4px),
+    linear-gradient(112deg,#e5f5efd4,#cfdfdf55 32%,#f9fbef42 50%,#70909355 51%,#b2cacb70 76%,#e4efedb3);
+}
+[data-faction=tech] .field-shield-art .shield-surface::after {
+  content: ''; position: absolute; inset: 0;
+  clip-path: polygon(evenodd,var(--shield-edge),50% 3%,4% 12%,7% 53%,18% 71%,50% 96%,82% 71%,93% 53%,96% 12%,50% 3%);
+  background: linear-gradient(115deg,#467575,#a2bcb7 40%,#446c76 65%,#7da5a5);
+}
+[data-faction=nature] .field-shield-art .shield-surface {
+  width: 100cqw; height: 100cqh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 48% 52% 46% 54%;
+  background: none; box-shadow: none;
+  border-block: clamp(2px,2.6cqmin,4px) solid #437f78;
+}
+[data-faction=nature] .field-shield-art .shield-surface::before,
+[data-faction=nature] .field-shield-art .shield-surface::after {
+  content: ''; position: absolute; inset: 4% 3%; border-radius: inherit;
+  border-block: 2px solid #8fbab1;
+}
+[data-faction=nature] .field-shield-art .shield-surface::after {
+  inset: 9% 7%; border-block: 1px solid #63a29a;
+}
+@container bh-slot (max-width: 80px) {
+  .battle-paper-tag [data-rarity-tag] { padding: 1px 2px; font-size: 10px; line-height: 1.1; }
+  .field-defenses { inset-inline: 1px; }
+  .field-defenses:has(.field-shield-value) .guard-seal { padding-inline: 1px; font-size: 9px; }
+  .field-defenses:has(.field-shield-value) .guard-seal i { display: none; }
+  .field-shield-value { padding-inline: 1px; font-size: 9px; }
+  .guard-seal + .field-shield-value > span { display: none; }
+}
+@container bh-slot (max-width: 54px) {
+  .field-defenses:has(.field-shield-value) .guard-seal > span { display: none; }
+  .field-defenses:has(.field-shield-value) .guard-seal abbr { display: inline; }
 }
 [data-board-layout=field-guide] [data-field-area] > [data-guard-target][data-attack-target] { outline-color: #477d75; }
 [data-board-layout=field-guide] [data-field-area] > [data-guard-target][data-attack-target]::after { display: none; }

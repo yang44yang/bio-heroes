@@ -29,14 +29,18 @@ import cards from '../data/cards'
 import { useAppearance } from '../appearance/Appearance'
 import { useLanguage } from '../i18n/LanguageContext'
 
-/**
- * BattleScreen — Sprint 2 完全重写
- *
- * 布局：
- *   敌方主人HP → 敌方战场(5位) → VS → 玩家战场(5位) → 玩家主人HP
- *   → 手牌区 → 操作按钮 → 日志
- */
-export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, onExit, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
+function getBattleResult(battle) {
+  const { quizCorrect, quizTotal } = battle.latest.battleStats
+  return {
+    won: battle.winner === 'player',
+    quizCorrect,
+    quizTotal,
+    turnsPlayed: battle.turn,
+    leaderHPPercent: Math.round((battle.playerLeaderHp / LEADER_HP) * 100),
+  }
+}
+
+export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, onExit, onBattleEnd, onRematch, dailyReward, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
   const { t, lang, cardName, localName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
@@ -209,18 +213,19 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [battle.battleLog])
 
-  // 胜负音效
+  // 每场首次确定胜负时结算，再播放音效。
   const prevWinner = useRef(null)
   useEffect(() => {
     if (battle.winner && battle.winner !== prevWinner.current) {
       prevWinner.current = battle.winner
+      onBattleEnd?.(getBattleResult(battle))
       setTimeout(() => {
         playSound(battle.winner === 'player' ? 'victory' : 'defeat')
       }, 300)
     } else if (!battle.winner) {
       prevWinner.current = null
     }
-  }, [battle.winner])
+  }, [battle, onBattleEnd])
 
   // Power Bank 充能音效（检测 stored 增加）
   const prevPlayerBank = useRef(0)
@@ -334,6 +339,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // === 重新开始 ===
   const handleRestart = useCallback(() => {
+    if (onRematch) return onRematch()
     setSelectedHandIdx(null)
     setSelectedAtkSlot(null)
     setAwakenOpts({})
@@ -364,7 +370,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       setDialoguePhase('before')
       setDialogueIdx(0)
     }
-  }, [playerHand, enemyHand, battle])
+  }, [playerHand, enemyHand, battle, onRematch])
 
   // === Boss 机制事件消费（浮字 + 对话） ===
   useEffect(() => {
@@ -723,7 +729,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
     return (
       <div className="flex items-center gap-1 sm:gap-2">
-        {!layout && <span className="text-[9px] sm:text-[11px] text-gray-500 w-10 sm:w-16 shrink-0">
+        {!layout && <span className="text-[9px] sm:text-[11px] text-gray-400 min-w-10 sm:min-w-16 shrink-0">
           {side === 'player' ? t('battle.pb.player') : t('battle.pb.enemy')}
         </span>}
         <div className="flex-1 h-4 sm:h-5 rounded-full overflow-hidden relative" data-pb-bar
@@ -1624,6 +1630,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 )}
               </motion.div>}
 
+              {won && dailyReward && (
+                <p className="text-sm mb-3">{t('battle.dailyRewardClaimed', { n: dailyReward.coins })}</p>
+              )}
+
               {/* 章节奖励（Boss战首通） */}
               {won && campaignConfig?.firstChapterClear && (() => {
                 const chapterRewards = {
@@ -1659,13 +1669,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={() => onExit({
-                    won,
-                    quizCorrect: stats.quizCorrect,
-                    quizTotal: stats.quizTotal,
-                    turnsPlayed: battle.turn,
-                    leaderHPPercent: Math.round((battle.playerLeaderHp / LEADER_HP) * 100),
-                  })}
+                  onClick={() => onExit(onBattleEnd ? undefined : getBattleResult(battle))}
                 >
                   {t(remoteEnemy ? 'battle.backRoom' : dailyBattle ? 'battle.backDaily' :
                     campaignConfig ? 'battle.backCampaign' : 'battle.backMenu')}

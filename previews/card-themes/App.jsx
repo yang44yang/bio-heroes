@@ -6,17 +6,30 @@ import { AppearanceProvider, useAppearance } from '../../src/appearance/Appearan
 import BattleCard from '../../src/components/Card'
 import HostBattleScreen from '../../src/components/HostBattleScreen'
 import cards from '../../src/data/cards'
+import spCards from '../../src/data/spCards'
 import { FACTIONS } from '../../src/data/deckRules'
 import { themes } from '../../src/appearance/themes'
 import '../../src/index.css'
 import './preview.css'
 
-const pool = new Map(cards.map(card => [card.id, card]))
+const pool = new Map([...cards, ...spCards].map(card => [card.id, card]))
 const specimens = ['red_blood_cell', 'cheetah_sprinter', 'microscope_eye', 'cavity_bacteria'].map(id => pool.get(id))
 const [blood, cat, scope, cavity] = specimens
 const playerDeck = [blood, cat, scope, blood, cat, scope, blood, scope, cat]
 const enemyDeck = [cavity, cavity, cavity, cavity, cavity, cavity]
 const testBoard = { playerField: [blood, cat], enemyField: [cavity], startEnergy: 3 }
+const withShield = id => ({ ...pool.get(id), statuses: [{ type: 'shield', amount: 2000 }] })
+const skin = pool.get('skin_barrier')
+const shieldTargets = [
+  ['skin_barrier','皮肤 · 细胞膜'], ['sea_turtle_navigator','海龟 · 水纹'],
+  ['sp_nanobot','纳米机器人 · 磨砂盾'], ['sp_biofilm_fortress','生物膜 · 细胞膜'],
+]
+const shieldBoard = target => ({
+  playerField: [withShield('skin_barrier'), blood, withShield('sp_biofilm_fortress'),
+    withShield('sea_turtle_navigator'), cat, withShield('sp_nanobot')],
+  enemyField: [cavity, null, withShield(target), null, cavity, target === 'sp_nanobot' ? cavity : skin],
+  startEnergy: 3,
+})
 const options = { opponentName: '蛀牙军团', opponentNameEn: 'Cavity Brigade', leaderHP: 12000, aiStrength: 0.2, aiPersonality: 'aggressive' }
 const short = card => card.name.split('·')[0]
 
@@ -54,15 +67,25 @@ function CardDetail({ card, close }) {
 }
 
 function Preview() {
-  const [inBattle,setInBattle] = useState(() => document.getElementById('root').dataset.start === 'battle')
+  const start = document.getElementById('root').dataset.start
+  const [inBattle,setInBattle] = useState(() => start === 'battle' || start === 'shields')
+  const [target,setTarget] = useState('skin_barrier')
+  const [attempt,setAttempt] = useState(0)
+  const board = React.useMemo(() => start === 'shields' ? shieldBoard(target) : testBoard, [start,target])
   const [detail,setDetail] = useState(null)
   return <div className={'appearance-preview'+(inBattle?' in-battle':'')}>
     <header className="preview-header"><div className="preview-bar">
       <div className="wordmark"><span className="leaf-mark" aria-hidden="true">✳</span>生物英雄传 <em>Bio Heroes</em></div>
       <Switcher/>
     </div></header>
-    {inBattle ? <HostBattleScreen playerDeckCards={playerDeck} enemyDeckCards={enemyDeck}
-      playerSpDeckCards={[]} enemySpDeckCards={[]} testArenaConfig={testBoard} campaignConfig={options}
+    {inBattle && start === 'shields' && <div className="shield-practice">
+      <label>敌方第 3 格 <select value={target} onChange={e => setTarget(e.target.value)}>
+        {shieldTargets.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+      </select></label>
+      <button type="button" onClick={() => setAttempt(n => n + 1)}>重来</button>
+    </div>}
+    {inBattle ? <HostBattleScreen key={target + attempt} playerDeckCards={playerDeck} enemyDeckCards={enemyDeck}
+      playerSpDeckCards={[]} enemySpDeckCards={[]} testArenaConfig={board} campaignConfig={options}
       onExit={() => setInBattle(false)}/> :
       <main className="specimen-page"><div className="specimen-heading"><div><h1>四阵营卡面</h1>
         <p>点卡看全图，进战斗试外观。</p></div>

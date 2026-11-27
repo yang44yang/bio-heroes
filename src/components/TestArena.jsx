@@ -130,11 +130,11 @@ export default function TestArena({ onBack, onStart }) {
 
       <div className="mb-2">
         <div className="text-xs text-red-400 mb-1.5">👹 敌方战场</div>
-        <div className="flex gap-1.5 sm:gap-2 justify-center overflow-x-auto" data-field-area="true">{enemyField.map((c, i) => <Slot key={i} card={c} side="enemy" i={i} />)}</div>
+        <div className="flex gap-1.5 sm:gap-2 justify-start sm:justify-center overflow-x-auto" data-field-area="true">{enemyField.map((c, i) => <Slot key={i} card={c} side="enemy" i={i} />)}</div>
       </div>
       <div className="mb-2">
         <div className="text-xs text-blue-400 mb-1.5">🦸 我方战场</div>
-        <div className="flex gap-1.5 sm:gap-2 justify-center overflow-x-auto" data-field-area="true">{playerField.map((c, i) => <Slot key={i} card={c} side="player" i={i} />)}</div>
+        <div className="flex gap-1.5 sm:gap-2 justify-start sm:justify-center overflow-x-auto" data-field-area="true">{playerField.map((c, i) => <Slot key={i} card={c} side="player" i={i} />)}</div>
       </div>
 
       {/* 状态编辑面板 */}
@@ -173,17 +173,17 @@ export default function TestArena({ onBack, onStart }) {
           className="ml-auto px-2 py-1 rounded bg-slate-800 text-xs w-28 sm:w-40 border border-slate-700 focus:outline-none focus:border-yellow-500" />
       </div>
 
-      <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-1.5 max-h-[38vh] overflow-y-auto pb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-[38vh] overflow-y-auto pb-4">
         {filtered.map((c) => (
           <button key={c.id} onClick={() => setBrush(c)}
             className={`flex flex-col items-start rounded border p-1.5 text-left transition ${brush?.id === c.id ? 'border-emerald-400 bg-slate-700' : 'border-slate-700 bg-slate-800 hover:bg-slate-700'}`}>
             <div className="flex items-center gap-1 w-full">
               <span><CardPortrait card={c}>{FACTION_ICON[c.faction] || '🎴'}</CardPortrait></span>
-              <span className="text-[11px] font-bold truncate flex-1">{c.name}</span>
-              <span className="text-[9px] text-sky-300 shrink-0">{c.cost}💧</span>
+              <span className="text-sm font-medium flex-1">{c.name}</span>
+              <span className="text-xs text-sky-300 shrink-0">⚡{c.cost}</span>
             </div>
             <div className="text-[10px] text-slate-400"><span className="text-orange-300">⚔{c.atk}</span> <span className="text-green-300">❤{c.hp}</span> · {c.rarity}</div>
-            {c.skills?.[0]?.description && <div className="text-[9px] text-slate-500 line-clamp-2 mt-0.5">{c.skills[0].description}</div>}
+            {c.skills?.filter(skill => skill.description).map((skill, i) => <div key={i} className="text-sm leading-relaxed text-slate-300 mt-1">{skill.description}</div>)}
           </button>
         ))}
         {filtered.length === 0 && <div className="col-span-full text-center text-slate-500 text-sm py-6">没有匹配的卡</div>}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { boardCues, captureBoard, cueLabels } from './battleCues'
+import { boardCues, captureBoard, cueLabels, visibleCues } from './battleCues'
 import './watercolor/feedback.css'
 
 export function useBattleFeedback(battle, enabled) {
@@ -10,7 +10,7 @@ export function useBattleFeedback(battle, enabled) {
   const show = useCallback((batch) => {
     if (!enabled || !batch.length) return
     const id = ++serial.current
-    const newCues = batch.filter(c => Object.hasOwn(cueLabels, c.name)).map(c => ({ ...c, id }))
+    const newCues = visibleCues(batch).map((c, index) => ({ ...c, id, renderKey: id + '-' + index }))
     setVisible(old => [...old, ...newCues])
     const timer = setTimeout(() => {
       timers.current.delete(timer)
@@ -37,8 +37,12 @@ export function SlotFeedback({ cues, side, slot, lang }) {
   const active = cues.filter(c => c.side === side && c.slot === slot)
   if (!active.length) return null
   return <div aria-hidden="true" className="slot-feedback">
-    {active.map((cue, i) => <span key={cue.id+'-'+cue.name+'-'+i} data-cue={cue.name}>
-      <i/><b>{cueLabels[cue.name][lang === 'en' ? 1 : 0]}</b>
+    {active.map(cue => <span key={cue.renderKey ?? cue.id+'-'+cue.name} data-cue={cue.name} data-faction={cue.shieldFaction}>
+      {cue.shieldFaction ? <span className="field-shield-art shield-motion">
+        <span className="shield-piece"><span className="shield-surface"/></span>
+        <span className="shield-piece"><span className="shield-surface"/></span>
+      </span> : <i/>}
+      <b>{cueLabels[cue.name][lang === 'en' ? 1 : 0]}</b>
     </span>)}
   </div>
 }

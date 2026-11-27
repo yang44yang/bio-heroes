@@ -7,7 +7,7 @@ import { prevDateStr } from '../data/dailyChallenges'
 import GachaQuizModal, { selectQuizForPull } from './GachaQuizModal'
 
 // 每日挑战屏幕：今日主题 + 约束 + streak + 7天日历 + 奖励预览 + 状态化主按钮
-export default function DailyChallenge({ daily, economy, justWon, onClearResult, onStartChallenge, onBack }) {
+export default function DailyChallenge({ daily, economy, justWon, onClearResult, onStartChallenge, onGotoGacha, onBack }) {
   const { t, lang } = useLanguage()
   const { todayChallenge: ch, status, currentStreak, maxStreak, history, today } = daily
   const { theme } = useAppearance()
@@ -70,18 +70,20 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
           {dual('连续挑战天数', 'Day streak')} · {dual('最高', 'Best')} {maxStreak}
         </div>
         {/* 7 天日历 */}
-        <div className="flex justify-center gap-1.5 mt-3">
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 mt-3">
           {last7.map((date) => {
             const done = doneDates.has(date)
             const isToday = date === today
             return (
               <div key={date}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs ${
+                className={`px-1 py-2 rounded-lg flex flex-col items-center justify-center text-xs ${
                   done ? 'bg-green-500 text-white' : isToday ? 'bg-teal-700 border border-teal-400' : 'bg-gray-700/60 text-gray-500'
                 }`}
                 title={date}
               >
-                {done ? '✅' : isToday ? '📍' : '·'}
+                <time dateTime={date}>{date.slice(5).replace('-', '/')}</time>
+                {isToday && <b>{dual('今天', 'Today')}</b>}
+                <span>{done ? dual('已完成', 'Done') : dual('未完成', 'Open')}</span>
               </div>
             )
           })}
@@ -110,7 +112,7 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="text-yellow-400 font-bold">🪙 {100 + 10 * Math.min(currentStreak + (status === 'done' ? 0 : 1), 7)}</span>
           {ch.maxTurns && <span className="text-cyan-300">⏱️ {dual(`${ch.maxTurns} 回合内 +50`, `Win in ${ch.maxTurns} +50`)}</span>}
-          <span className="text-pink-300">🎟️ {dual(`再 ${nextSSRDays} 天得 SSR 券`, `SSR ticket in ${nextSSRDays}d`)}</span>
+          <span className="text-pink-300">🎟️ {dual(`再连胜 ${nextSSRDays} 天，下一次金币抽首张必出 SSR`, `${nextSSRDays} more days for a guaranteed SSR on your next coin draw`)}</span>
         </div>
       </div>
 
@@ -149,12 +151,14 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
               <div className="bg-black/30 rounded-xl p-4 mb-4 space-y-1.5 text-left">
                 <div className="text-yellow-300 font-bold">🪙 +{justWon.reward.coins} {dual('金币', 'coins')}</div>
                 {justWon.reward.ssrTicket && (
-                  <div className="text-pink-300 font-bold">🎟️ {dual('SSR 抽卡券 ×1！', 'SSR Ticket ×1!')}</div>
+                  <div className="text-pink-300 font-bold">{dual('保底已生效！下次用金币抽卡，第一张一定是 SSR。', 'Ready! The first card of your next coin draw will be SSR.')}</div>
                 )}
                 {justWon.reward.fragmentCount > 0 && (
                   <div className="text-purple-300 font-bold">🧩 {dual(`卡牌碎片 ×${justWon.reward.fragmentCount}`, `Fragments ×${justWon.reward.fragmentCount}`)}</div>
                 )}
               </div>
+              {justWon.reward.ssrTicket && onGotoGacha && <button className="block mx-auto underline py-2 mb-2"
+                onClick={() => { onClearResult(); onGotoGacha() }}>{dual('直接去金币抽卡 →', 'Go to coin draws →')}</button>}
               <button
                 onClick={finishReward}
                 className="bg-white text-teal-700 font-black px-8 py-3 rounded-xl text-lg hover:bg-teal-50 shadow-lg"

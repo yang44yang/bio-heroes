@@ -5,8 +5,9 @@
 //   （host 权威握双方牌）。开战按钮门控 `我已选 && 对手已就位 && 对手卡组已到`，防 host 挂载时
 //   guest 卡组为 null 崩 useHand。
 //
-// i18n：内联中文（同既有约定）。
+
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { useLanguage } from '../i18n/LanguageContext'
 import { createRelayClient, STATUS } from '../net/relayClient'
 import { encodeDeckFrame, decodeDeckFrame } from '../net/lobbyProtocol'
 import { resolveDeck } from '../data/deckResolve'
@@ -23,25 +24,8 @@ function relayUrl() {
   return `${proto}://${window.location.host}/api/relay`
 }
 
-const STATUS_TEXT = {
-  [STATUS.CONNECTING]: '连接中…',
-  [STATUS.CONNECTED]: '已连接',
-  [STATUS.RECONNECTING]: '断线重连中…',
-  [STATUS.CLOSED]: '未连接',
-}
-
-const ERROR_TEXT = {
-  'no-room': '房间不存在（检查房间码）',
-  full: '房间已满',
-  'bad-room': '房间码无效',
-  'bad-role': '连接参数错误',
-  'bad-token': '重连凭证失效，请重新加入',
-  'no-code': '服务器繁忙，请重试',
-  'handshake-error': '握手失败，请重试',
-  'deck-invalid': '卡组已失效，请重新选择',
-}
-
 export default function PvpLobby({ onExit }) {
+  const { t } = useLanguage()
   const [mode, setMode] = useState('choose')   // choose | host | guest
   const [status, setStatus] = useState(STATUS.CLOSED)
   const [roomCode, setRoomCode] = useState('')
@@ -150,7 +134,7 @@ export default function PvpLobby({ onExit }) {
 
   const startGuest = useCallback(() => {
     const code = joinCode.trim().toUpperCase()
-    if (code.length !== 4) { setError('请输入 4 位房间码'); return }
+    if (code.length !== 4) { setError('short-code'); return }
     setError(null); setMode('guest')
     clientRef.current = createRelayClient({
       url: relayUrl(), role: 'guest', code,
@@ -162,7 +146,13 @@ export default function PvpLobby({ onExit }) {
         // peerPresent 同样读中继给的真相，不猜（理由见 host 分支）。
         else if (f.t === 'relay.resumed') { setError(null); setPeerPresent(!!f.peerPresent) }
         else if (f.t === 'relay.peer-left') setPeerPresent(false)
-        else if (f.t === 'relay.error') setError(f.reason)
+        else if (f.t === 'relay.error') {
+          if (!clientRef.current?.getToken?.()) {
+            clientRef.current?.close()
+            setMode('choose')
+          }
+          setError(f.reason)
+        }
       },
       // ★ guest 收到第一帧 sync = host 开战了 → 自动进战斗（缓存该帧防竞态）。
       onGame: (f) => {
@@ -208,7 +198,7 @@ export default function PvpLobby({ onExit }) {
   }, [myPick])
 
   const backToChoose = useCallback(() => {
-    teardown(); setMode('choose'); setJoinCode(''); setRoomLost(false)
+    teardown(); setMode('choose'); setRoomLost(false)
     setMyPick(null); setGuestDeckReady(false); setEditingDecks(false)
     myDeckRef.current = null; guestDeckRef.current = null
   }, [teardown])
@@ -245,7 +235,7 @@ export default function PvpLobby({ onExit }) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-6 text-white">
-      <h1 className="text-3xl font-bold">🔗 联机对战</h1>
+      <h1 className="text-3xl font-bold">{t('room.title')}</h1>
 
       {/* —— 选择：建房 / 加入 —— */}
       {mode === 'choose' && (
@@ -256,32 +246,32 @@ export default function PvpLobby({ onExit }) {
               onClick={resumeMatch}
               className="py-4 rounded-xl bg-amber-600 hover:bg-amber-500 font-bold text-lg"
             >
-              🔄 继续上一局（第 {savedMatch.engine?.battleState?.turn ?? '?'} 回合）
+              {t('room.continue', { n: savedMatch.engine?.battleState?.turn ?? '?' })}
             </button>
           )}
           <button
             onClick={() => { setRoomLost(false); setPendingResume(null); startHost(null) }}
             className="py-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-lg"
           >
-            🏠 创建房间
+            {t('room.host')}
           </button>
           <div className="flex gap-2">
             <input
               value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 4))}
-              placeholder="房间码"
+              onChange={(e) => { setJoinCode(e.target.value.toUpperCase().slice(0, 4)); setError(null) }}
+              placeholder={t('room.code')} aria-label={t('room.code')}
               maxLength={4}
-              className="flex-1 px-4 py-4 rounded-xl bg-gray-800 text-center text-xl tracking-widest uppercase outline-none"
+              className="min-w-0 flex-1 px-4 py-4 rounded-xl bg-gray-800 text-center text-xl tracking-widest uppercase outline-none"
             />
             <button
               onClick={startGuest}
               className="px-6 rounded-xl bg-green-600 hover:bg-green-500 font-bold"
             >
-              加入
+              {t('room.join')}
             </button>
           </div>
-          {error && <p className="text-red-400 text-center">{ERROR_TEXT[error] || error}</p>}
-          <button onClick={onExit} className="mt-2 text-gray-400 hover:text-white">← 返回</button>
+          {error && <p role="alert" className="text-red-400 text-center">{t('room.error.' + error)} · {t('room.editCode')}</p>}
+          <button onClick={onExit} className="mt-2 text-gray-400 hover:text-white">{t('room.back')}</button>
         </div>
       )}
 
@@ -291,51 +281,49 @@ export default function PvpLobby({ onExit }) {
           {/* 房间没了但棋盘还在（中继重启 / 双方都离线太久被回收）—— 说清楚「不用重打」 */}
           {roomLost && pendingResume && (
             <div className="w-full rounded-xl px-4 py-3 text-sm text-amber-200 bg-amber-900/30 border border-amber-600/50">
-              上一间房已经过期了，已经开了一间新的。<b>棋盘一子没丢</b> ——
-              把下面的新房间码念给他，他加入后点「开始对战」就接着打第
-              {' '}{pendingResume.engine?.battleState?.turn ?? '?'} 回合。
+              {t('room.replaced', { n: pendingResume.engine?.battleState?.turn ?? '?' })}
             </div>
           )}
-          <p className="text-gray-400">把房间码念给朋友：</p>
+          <p className="text-gray-400">{t('room.share')}</p>
           <div className="text-5xl font-bold tracking-[0.3em] bg-gray-800 px-8 py-6 rounded-2xl">
             {roomCode || '····'}
           </div>
-          <p className="text-sm">{STATUS_TEXT[status]}{peerPresent ? ' · 对手已就位' : ''}</p>
-          {error && <p className="text-red-400">{ERROR_TEXT[error] || error}</p>}
+          <p className="text-sm">{t('room.status.' + status)}{peerPresent ? ' · ' + t('room.peerReady') : ''}</p>
+          {error && <p className="text-red-400">{t('room.error.' + error)}</p>}
 
           {connected && (
             <PvpDeckPicker onPick={handlePick} onEditDecks={() => setEditingDecks(true)} selectedId={myPick?.id} />
           )}
 
           {/* 开战门控 */}
-          {connected && !myPick && <p className="text-yellow-300 text-sm">先选一套你的卡组 ↑</p>}
-          {myPick && !peerPresent && <p className="text-yellow-300 text-sm">等待对手加入…</p>}
-          {myPick && peerPresent && !guestDeckReady && <p className="text-yellow-300 text-sm">等对方选卡组…</p>}
+          {connected && !myPick && <p className="text-yellow-300 text-sm">{t('room.pickFirst')}</p>}
+          {myPick && !peerPresent && <p className="text-yellow-300 text-sm">{t('room.waitPeer')}</p>}
+          {myPick && peerPresent && !guestDeckReady && <p className="text-yellow-300 text-sm">{t('room.waitDeck')}</p>}
           {myPick && peerPresent && guestDeckReady && (
             <button
               onClick={handleStart}
               className="py-4 px-10 rounded-xl bg-red-600 hover:bg-red-500 font-bold text-xl"
             >
-              ⚔️ 开始对战
+              {t('room.start')}
             </button>
           )}
-          <button onClick={backToChoose} className="mt-2 text-gray-400 hover:text-white">← 返回</button>
+          <button onClick={backToChoose} className="mt-2 text-gray-400 hover:text-white">{t('room.back')}</button>
         </div>
       )}
 
       {/* —— guest：选卡组，选中即发给房主 —— */}
       {mode === 'guest' && (
         <div className="flex flex-col items-center gap-4 w-full max-w-sm">
-          <p className="text-gray-400">房间码：<span className="font-bold tracking-widest">{joinCode}</span></p>
-          <p className="text-sm">{STATUS_TEXT[status]}</p>
-          {error && <p className="text-red-400">{ERROR_TEXT[error] || error}</p>}
+          <p className="text-gray-400">{t('room.codeLabel')}<span className="font-bold tracking-widest">{joinCode}</span></p>
+          <p className="text-sm">{t('room.status.' + status)}</p>
+          {error && <p className="text-red-400">{t('room.error.' + error)}</p>}
 
           {ready && (
             <PvpDeckPicker onPick={handlePick} onEditDecks={() => setEditingDecks(true)} selectedId={myPick?.id} />
           )}
-          {ready && myPick && <p className="text-green-400 font-bold">✅ 已就位（可重选），等房主开始…</p>}
-          {ready && !myPick && <p className="text-yellow-300 text-sm">选一套卡组 ↑</p>}
-          <button onClick={backToChoose} className="mt-2 text-gray-400 hover:text-white">← 返回</button>
+          {ready && myPick && <p className="text-green-400 font-bold">{t('room.ready')}</p>}
+          {ready && !myPick && <p className="text-yellow-300 text-sm">{t('room.choose')}</p>}
+          <button onClick={backToChoose} className="mt-2 text-gray-400 hover:text-white">{t('room.back')}</button>
         </div>
       )}
     </div>

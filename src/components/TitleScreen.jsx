@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ownedDexCount } from '../data/dexSets'
 import { loadTutorialProgress } from '../data/tutorialData'
@@ -22,6 +22,7 @@ const BIG = 'w-full rounded-2xl text-white font-black shadow-lg py-2.5 sm:py-4 t
 export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollection, onOpenTutorial, onOpenCampaign, onOpenDailyChallenge, onOpenTestArena, onOpenPvp, daily, economy }) {
   const { t } = useLanguage()
   const { theme } = useAppearance()
+  const moreButton = useRef(null)
   const [showMore, setShowMore] = useState(false)
   // 教学毕业了没 —— 决定「📚 教学」留首页还是收进「更多」。
   // TitleScreen 每次回主菜单都会重新挂载（App 里是 screen === 'title' 条件渲染），所以这个初始值会刷新。
@@ -163,7 +164,7 @@ export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollecti
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.45 }}
-            onClick={() => setShowMore(true)}
+            ref={moreButton} onClick={() => setShowMore(true)}
           >
             {t('menu.more')}
           </motion.button>
@@ -183,7 +184,7 @@ export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollecti
 
       {/* === ⚙️ 更多：二级菜单（浮层，不占首页高度） === */}
       <MoreMenu
-        open={showMore}
+        open={showMore} openerRef={moreButton}
         onClose={() => setShowMore(false)}
         graduated={graduated}
         onOpenCollection={onOpenCollection}

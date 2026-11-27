@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { useAppearance } from '../appearance/Appearance'
 import CardPortrait from '../appearance/CardPortrait'
 import { ALL_DEX_CARDS } from '../data/dexSets'
@@ -6,7 +6,7 @@ import { ALL_DEX_CARDS } from '../data/dexSets'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   campaignData, loadCampaignProgress, saveCampaignProgress,
-  isStageUnlocked, isChapterComplete, getTotalStars, getMaxStars,
+  missingPrerequisites, nextStageFor, isStageUnlocked, isChapterComplete, getTotalStars, getMaxStars,
   calculateStars,
 } from '../data/campaignData'
 import { loadTutorialProgress } from '../data/tutorialData'
@@ -30,6 +30,11 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
   const [progress, setProgress] = useState(() => loadCampaignProgress())
   const [selectedStage, setSelectedStage] = useState(null) // 详情弹窗
   const chapter = campaignData.chapters[activeChapter]
+  const [lockedTarget, setLockedTarget] = useState(null)
+  const lockedHint = useRef(null)
+  useEffect(() => { if (lockedTarget) lockedHint.current?.focus() }, [lockedTarget])
+  const stageName = stage => lang === 'en' ? (stage.nameEn || stage.name) : stage.name
+  const next = lockedTarget && nextStageFor(lockedTarget.stage, lockedTarget.chapter, progress)
   const panorama = theme.chapterArt?.[chapter.id]
   const opponents = new Set(selectedStage?.enemyConfig?.deck)
   const encounterCards = [...opponents].slice(0, 3).map(id => ALL_DEX_CARDS.find(card => card.id === id)).filter(Boolean)
@@ -155,10 +160,9 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
                   ? 'border-yellow-500 text-yellow-400'
                   : chUnlocked
                   ? 'border-transparent text-gray-400 hover:text-gray-200'
-                  : 'border-transparent text-gray-700 cursor-not-allowed'
+                  : 'border-transparent text-gray-400'
               }`}
-              onClick={() => chUnlocked && onChapterChange(idx)}
-              disabled={!chUnlocked}
+              onClick={() => { if (chUnlocked) { setLockedTarget(null); onChapterChange(idx) } else setLockedTarget({ stage: firstStage, chapter: ch }) }}
             >
               <div className="text-base">{chUnlocked ? ch.icon : '🔒'}</div>
               <div className="truncate">{lang === 'en' ? (ch.nameEn || ch.name) : ch.name}</div>
@@ -168,6 +172,12 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
         })}
       </div>
 
+      {next && <div ref={lockedHint} tabIndex={-1} role="status" className="px-4 py-3 text-sm">
+        <p>{t('campaign.prerequisite', { name: missingPrerequisites(lockedTarget.stage, lockedTarget.chapter, progress).map(stageName).join('、') })}</p>
+        <button className="underline py-2" onClick={() => {
+          setLockedTarget(null); onChapterChange(campaignData.chapters.indexOf(next.chapter)); handleStageClick(next.stage, next.chapter)
+        }}>{t('campaign.goStage', { name: stageName(next.stage) })}</button>
+      </div>}
       {/* 章节描述 */}
       <div className="chapter-intro px-4 py-2 text-center">
         {panorama && <img className="chapter-panorama" src={panorama} alt="" />}
@@ -200,7 +210,7 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
                   data-stage-id={stage.id}
                   className={`w-full py-3 px-4 rounded-xl text-left flex items-center gap-3 border transition-all ${
                     !unlocked
-                      ? 'bg-gray-900 border-gray-800 text-gray-700 cursor-not-allowed'
+                      ? 'bg-gray-900 border-gray-800 text-gray-400'
                       : isBoss
                       ? 'bg-red-950/40 border-red-800/60 hover:border-red-500 text-white'
                       : isAdvanced
@@ -209,8 +219,10 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
                   }`}
                   whileHover={unlocked ? { scale: 1.01 } : {}}
                   whileTap={unlocked ? { scale: 0.99 } : {}}
-                  onClick={() => handleStageClick(stage, chapter)}
-                  disabled={!unlocked}
+                  onClick={() => {
+                    if (unlocked) { setLockedTarget(null); handleStageClick(stage, chapter) }
+                    else setLockedTarget({ stage, chapter })
+                  }}
                   initial={{ opacity: 0, x: -15 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: idx * 0.05 }}
@@ -230,6 +242,7 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
                       {lang === 'en' ? (stage.nameEn || stage.name) : stage.name}
                     </div>
                     <div className="text-[10px] text-gray-500">
+                      {!unlocked && <div>{t('campaign.prerequisite', { name: missingPrerequisites(stage, chapter, progress).map(stageName).join('、') })}</div>}
                       {isTutorial ? (isAdvanced ? t('campaign.advancedStage') : t('campaign.tutorialStage')) :
                        stage.enemyConfig ? `HP ${stage.enemyConfig.leaderHP.toLocaleString()}` : ''}
                       {stage.playerConfig?.recommendedFactions &&
@@ -435,6 +448,6 @@ function formatReward(r, lang = 'zh') {
   const parts = []
   if (r.coins) parts.push(`${r.coins}🪙`)
   if (r.diamonds) parts.push(`${r.diamonds}💎`)
-  if (r.ssrTicket) parts.push(lang === 'en' ? 'SSR Ticket🎫' : 'SSR保底券🎫')
+  if (r.ssrTicket) parts.push(lang === 'en' ? 'Next coin draw starts with SSR' : '下次金币抽首张必出 SSR')
   return parts.join(' + ') || '-'
 }

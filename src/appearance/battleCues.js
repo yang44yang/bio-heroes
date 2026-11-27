@@ -10,11 +10,30 @@ export const cueLabels = {
   summon: ['召唤','Summon'], dodge: ['闪避','Dodge'], survive: ['免死 · 1 HP','Survived · 1 HP'], immune: ['免疫','Immune'],
 }
 
+// The optional paint cue travels beside the ordinary result in the existing FX ring.
+// Older viewers skip the unknown cue and still display the block or break.
+const shieldPaint = { body: 'bodyMembrane', pathogen: 'pathogenMembrane', nature: 'waterRipples', tech: 'frostedShield' }
+const paintFactions = new Map(Object.entries(shieldPaint).map(([faction, name]) => [name, faction]))
+
+export function visibleCues(batch) {
+  const visible = []
+  for (const [i, cue] of batch.entries()) {
+    if (!Object.hasOwn(cueLabels, cue.name)) continue
+    const paint = batch[i - 1]
+    const faction = paintFactions.get(paint?.name)
+    if (faction && paint.side === cue.side && paint.slot === cue.slot &&
+        (cue.name === 'shieldLoss' || cue.name === 'shieldBreak')) {
+      visible.push({ ...cue, shieldFaction: faction })
+    } else visible.push(cue)
+  }
+  return visible
+}
+
 function unitSnapshot(card, opposingHunters) {
   if (!card || card.currentHp <= 0) return null
   const statuses = card.statuses || []
   return {
-    uid: card.uid, hp: card.currentHp, max: card.maxHp, atk: card.atk,
+    uid: card.uid, faction: card.faction, hp: card.currentHp, max: card.maxHp, atk: card.atk,
     auraHp: card.fieldAura?.hp,
     hunters: card.faction === 'body' ? opposingHunters : 0,
     shield: statuses.reduce((sum, s) => sum + (s.type === 'shield' ? s.amount || 0 : 0), 0),
@@ -62,14 +81,16 @@ export function boardCues(before, after, events) {
         if (hit?.dodged) add(slot, 'dodge')
         else if (hit?.immune) add(slot, 'immune')
         else if (hit?.damage > 0 && !hit.guarded && !hit.bypassedGuard && !acid && !splash) add(slot, 'strike')
-        const absorbed = hit?.absorbed > 0 || droplet.some(e => e.absorbed > 0)
-        if (absorbed && (!same || !unit.shield)) add(slot, 'shieldBreak')
+        const absorbed = targetEvents.some(e => e.type === 'CARD_IMPACT' && e.absorbed > 0) || droplet.some(e => e.absorbed > 0)
+        if (absorbed && (!same || !unit.shield || unit.shield < old.shield)) {
+          if (Object.hasOwn(shieldPaint, old.faction)) add(slot, shieldPaint[old.faction])
+          add(slot, same && unit.shield ? 'shieldLoss' : 'shieldBreak')
+        }
         if (acid && (!same || unit.max < old.max)) add(slot, 'corrosion')
         if (splash && hp < old.hp) add(slot, 'spread')
         if (same) {
           if (hp === 1 && unit.saves < old.saves) add(slot, 'survive')
           if (unit.shield > old.shield) add(slot, 'shield')
-          else if (unit.shield < old.shield && unit.shield && absorbed) add(slot, 'shieldLoss')
           const hunterCapChanged = old.hunters !== unit.hunters && old.max !== unit.max
           if (unit.atk !== old.atk) add(slot, unit.atk > old.atk ? 'buff' : 'weaken')
           else if (hunterCapChanged || (scaled && unit.max !== old.max)) add(slot, unit.max > old.max ? 'buff' : 'weaken')

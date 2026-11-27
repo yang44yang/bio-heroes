@@ -14,7 +14,7 @@ const gachaSpCards = spCards.filter(c => c.unlockMode === 'gacha')
 export const RARITY_WEIGHTS = { R: 68, SR: 25, SSR: 5, SP: 2 }
 
 function rollRarity(pityCounter, ssrPity = 50) {
-  // SSR pity: guaranteed at ssrPity pulls（SP 不计入 pity，SSR 与 SP 走两套）
+  // SSR pity: guaranteed at ssrPity pulls（金币抽到 SSR 或 SP 后重新计数）
   if (pityCounter >= ssrPity - 1) return 'SSR'
 
   // Soft pity: increase SSR rate after 40 pulls
@@ -45,46 +45,42 @@ export function rollSpCard(seq = 0) {
   return { ...card, instanceId: `${card.id}_${Date.now()}_${seq}`, _gachaSlot: 'SP' }
 }
 
-/**
- * useGacha — 抽卡逻辑
- * 需要配合 useEconomy 使用
- */
-export function useGacha() {
-  const pull = useCallback((count = 1, pityCounter = 0, ssrPity = 50) => {
-    const pulled = []
-    let pity = pityCounter
+export function rollGoldCards(count = 1, pityCounter = 0, ssrPity = 50) {
+  const pulled = []
+  let pity = pityCounter
 
-    for (let i = 0; i < count; i++) {
-      let rarity = rollRarity(pity, ssrPity)
+  for (let i = 0; i < count; i++) {
+    let rarity = rollRarity(pity, ssrPity)
 
-      // 十连保底：最后一张如果整个十连没有 SR+，强制 SR
-      if (count >= 10 && i === count - 1) {
-        const hasSRPlus = pulled.some(c => c.rarity === 'SR' || c.rarity === 'SSR' || c._gachaSlot === 'SP')
-        if (!hasSRPlus) rarity = 'SR'
-      }
-
-      let pool
-      if (rarity === 'SP') {
-        // 从 gacha-only SP 卡池抽（campaign_only 永不在抽卡池出现）
-        pool = gachaSpCards
-      } else {
-        pool = regularCards.filter(c => c.rarity === rarity)
-      }
-      const card = pool[Math.floor(Math.random() * pool.length)]
-
-      // SSR 重置 pity；SP 也重置（避免 SP/SSR 同时撞软保底）
-      if (rarity === 'SSR' || rarity === 'SP') pity = 0
-      else pity++
-
-      // _gachaSlot 标记本次抽卡的档位（用于 UI 区分 SP 特效；不污染卡牌本身的 rarity）
-      pulled.push({ ...card, instanceId: `${card.id}_${Date.now()}_${i}`, _gachaSlot: rarity })
+    // 只有末张原本是 R 且前面全是 R 时，才补足十连保底
+    if (rarity === 'R' && count >= 10 && i === count - 1) {
+      const hasSRPlus = pulled.some(c => c.rarity === 'SR' || c.rarity === 'SSR' || c._gachaSlot === 'SP')
+      if (!hasSRPlus) rarity = 'SR'
     }
 
-    return { pulled, newPityCounter: pity }
-  }, [])
+    let pool
+    if (rarity === 'SP') {
+      // 从 gacha-only SP 卡池抽（campaign_only 永不在抽卡池出现）
+      pool = gachaSpCards
+    } else {
+      pool = regularCards.filter(c => c.rarity === rarity)
+    }
+    const card = pool[Math.floor(Math.random() * pool.length)]
 
+    // SSR 重置 pity；SP 也重置（避免 SP/SSR 同时撞软保底）
+    if (rarity === 'SSR' || rarity === 'SP') pity = 0
+    else pity++
+
+    // _gachaSlot 标记本次抽卡的档位（用于 UI 区分 SP 特效；不污染卡牌本身的 rarity）
+    pulled.push({ ...card, instanceId: `${card.id}_${Date.now()}_${i}`, _gachaSlot: rarity })
+  }
+
+  return { pulled, newPityCounter: pity }
+}
+
+export function useGacha() {
   // 钻石抽卡：必出 SP。薄薄包一层纯函数，真逻辑在 rollSpCard 里（守卫直接测那个）
   const pullSp = useCallback(() => [rollSpCard()], [])
 
-  return { pull, pullSp }
+  return { pull: rollGoldCards, pullSp }
 }

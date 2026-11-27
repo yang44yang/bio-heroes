@@ -2839,9 +2839,16 @@ const cards = [
                 "nameEn": "Electric Restart",
                 "type": "unique",
                 "description": "从弃牌堆复活一张费用 ≤3 的人体系卡到场上（HP 30%）",
+                "detailDescription": "登场时，若我方有空位，让弃牌堆里一张费用不超过 3 的人体系卡回到场上。它恢复到生命上限的 30%。\n有多张符合条件时，选攻击最高的一张。",
+                "descriptionEn": "On entry, if you have an empty slot, revive a Body card costing 3 or less from your discard pile at 30% of its maximum HP. If several qualify, choose the one with the highest attack.",
                 "scienceNote": "除颤器通过电击让心脏恢复正常节律，是心脏骤停时的救命神器"
           }
     ],
+    observation: {
+      title: "找找电极贴片", titleEn: "Find the electrode pads",
+      text: "AED 是自动体外除颤器的简称。沿着画里的导线看，你能找到两片电极贴片吗？",
+      textEn: "AED stands for automated external defibrillator. Follow the wires in the picture. Can you find both electrode pads?",
+    },
     scienceCard: "除颤器（AED）是真正的'救命神器'！心脏骤停后，每延迟1分钟使用AED，存活率就下降10%。现在很多商场和学校都配备了AED，你见过吗？",
     evolutionFrom: null,
     evolutionTo: null,

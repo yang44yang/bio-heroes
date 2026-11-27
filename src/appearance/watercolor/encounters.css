@@ -9,6 +9,65 @@
 .stage-panorama { height: clamp(54px, 12dvh, 104px); }
 .intro-panorama { height: 85px; }
 .graduation-panorama { width: min(100%,26rem); height: 118px; margin: 0 auto 18px; object-fit: cover; border-radius: 10px; }
+.graduation {
+  display: grid; place-items: center; min-height: calc(100dvh - 46px);
+  padding: clamp(16px, 4vw, 40px); color: var(--ink);
+}
+.graduation-sheet {
+  --graduation-serif: "Songti SC", "Noto Serif CJK SC", "STSong", Georgia, serif;
+  width: min(100%, 36rem); min-width: 0; overflow: hidden; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px #3144380c;
+}
+.graduation-art {
+  display: block; width: 100%; aspect-ratio: 3.5; object-fit: cover; object-position: 50% 56%;
+  border-bottom: 1px solid var(--line);
+}
+.graduation-entry { padding: clamp(20px, 4vw, 34px); }
+.graduation-entry h1 { font: 600 clamp(32px, 5vw, 42px)/1.2 var(--graduation-serif); }
+.graduation-entry > p { margin-top: 8px; font-size: 16px; line-height: 1.65; color: var(--muted); }
+.graduation-rewards { margin-block: 22px 18px; }
+.graduation-claimed { margin-bottom: 6px; color: var(--accent); font-weight: 600; }
+.graduation-rewards dl { display: grid; gap: 10px; }
+.graduation-ticket {
+  --tint: #f5edda; --edge: #cdbd95;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(36%, 7rem);
+  overflow: hidden; border: 1px solid var(--edge); border-radius: 5px;
+  background: linear-gradient(100deg, #fffcf2, var(--tint)); min-height: 88px;
+}
+.graduation-ticket + .graduation-ticket { --tint: #eaf0e2; --edge: #b4c3a7; }
+.graduation-ticket dt { position: relative; isolation: isolate; align-self: stretch; display: grid; align-content: center; padding: 10px 13px; }
+.graduation-ticket img {
+  position: absolute; z-index: -1; right: 0; top: 4%; width: 46%; height: 92%;
+  object-fit: contain; mix-blend-mode: multiply; opacity: .65; filter: brightness(1.055);
+  mask-image: radial-gradient(ellipse 70% 74% at 50% 55%, black 54%, transparent 94%);
+}
+.graduation-ticket strong { font: 650 clamp(20px, 3vw, 25px)/1.25 var(--graduation-serif); }
+.graduation-ticket small { margin-top: 3px; font-size: 15px; color: var(--muted); }
+.graduation-ticket dd {
+  position: relative; display: flex; justify-content: center; align-items: baseline; align-content: center;
+  flex-wrap: wrap; column-gap: 5px; padding: 8px 4px; background: var(--tint);
+  border-inline-start: 1px dashed var(--edge); font: 600 16px/1.2 var(--graduation-serif);
+}
+.graduation-ticket dd b { font: 600 clamp(32px, 5vw, 48px)/1 Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.graduation-ticket dd::before, .graduation-ticket dd::after {
+  content: ""; position: absolute; left: -7px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--panel); border: 1px solid var(--edge);
+}
+.graduation-ticket dd::before { top: -8px; }
+.graduation-ticket dd::after { bottom: -8px; }
+.graduation-entry > button {
+  display: flex; align-items: center; justify-content: center; gap: 12px; margin-inline-start: auto;
+  min-height: 46px; padding: 10px 20px; border-radius: 6px; cursor: pointer;
+  background: var(--action); color: var(--on-action); font-size: 16px; font-weight: 550;
+}
+.graduation-entry > button:hover { background: #2c5045; }
+.graduation-entry > button:focus-visible { outline-offset: 3px; }
+@media (max-width: 480px) {
+  .graduation-entry { padding: 16px; }
+  .graduation-ticket { grid-template-columns: minmax(0, 1fr) minmax(36%, 6rem); }
+  .graduation-ticket img { width: 36%; opacity: .4; }
+  .graduation-entry > button { width: 100%; }
+}
 .encounter-preview { margin-bottom: 12px; }
 .encounter-preview h3, .daily-feature p {
   color: var(--muted); font: 550 12px/1.5 var(--field-symbols, system-ui),system-ui,sans-serif; margin: 0 0 5px;

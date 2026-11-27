@@ -5,7 +5,7 @@ import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, MAX_FIELD_SLOTS, FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS } from '../data/deckRules'
 import {
   TUTORIAL_LEVELS, BASIC_LEVELS, ADVANCED_LEVELS,
-  loadTutorialProgress, saveTutorialProgress,
+  hasClaimedGraduationReward, loadTutorialProgress, saveTutorialProgress,
 } from '../data/tutorialData'
 import { useLanguage } from '../i18n/LanguageContext'
 // ☠️ 守护判定必须用主战场那个**单一真相源**（按 nameEn 白名单），不能在教学里另写一套
@@ -41,6 +41,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   const { t, lang } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
+  const graduationLabel = t('tutorial.viewGraduationRewards')
   // 英文时优先取 xxxEn 字段
   const loc = (obj, field) => (lang === 'en' && obj[field + 'En']) ? obj[field + 'En'] : obj[field]
   // 是否从闯关进入（有 initialLevel）
@@ -562,11 +563,12 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
   // === 跳过教学 ===
   const handleSkip = useCallback(() => {
-    const p = { completedLevels: TUTORIAL_LEVELS.map(l => l.id), graduated: true }
+    if (!window.confirm(t('tutorial.confirmSkipAll'))) return
+    const p = { ...progress, completedLevels: TUTORIAL_LEVELS.map(l => l.id), graduated: true }
     setProgress(p)
     saveTutorialProgress(p)
     exitBack()
-  }, [exitBack])
+  }, [exitBack, progress, t])
 
   // ================================================================
   // 渲染：关卡选择
@@ -632,7 +634,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           })}
         </div>
 
-        {basicDone && !progress.graduated && (
+        {basicDone && !hasClaimedGraduationReward() && (
           <motion.button
             className="mt-6 px-6 py-3 bg-yellow-500 text-black font-black rounded-xl"
             whileHover={{ scale: 1.05 }}
@@ -647,7 +649,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
-            {t('tutorial.graduate')}
+            {graduationLabel}
           </motion.button>
         )}
 
@@ -675,6 +677,12 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   // 渲染：毕业画面
   // ================================================================
   if (phase === 'graduation') {
+    const claimed = hasClaimedGraduationReward()
+    const GraduationPage = theme.GraduationPage
+    if (GraduationPage) {
+      return <GraduationPage artwork={theme.chapterArt.ch1} claimed={claimed}
+        returnToCampaign={Boolean(fromCampaign && onExitToCampaign)} onFinish={handleGraduate} />
+    }
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4">
         <motion.div
@@ -694,7 +702,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
           >
-            <div className="text-sm text-gray-400 mb-2">{t('tutorial.reward')}</div>
+            <div className="text-sm text-gray-400 mb-2">{t('tutorial.reward')}{claimed && ' · ' + t('tutorial.rewardReceived')}</div>
             <div className="flex gap-6 justify-center">
               <div className="text-center">
                 <div className="text-2xl">🪙</div>
@@ -702,7 +710,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
               </div>
               <div className="text-center">
                 <div className="text-2xl">🎰</div>
-                <div className="text-purple-400 font-bold">{t('tutorial.rewardPull')}</div>
+                <div className="text-purple-400 font-bold">900 {t('tutorial.coinUnit')} · {t('tutorial.drawBonus')}</div>
               </div>
             </div>
           </motion.div>
@@ -716,7 +724,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             transition={{ delay: 1 }}
             onClick={handleGraduate}
           >
-            {t('tutorial.startFreeBattle')}
+            {t(fromCampaign && onExitToCampaign
+              ? (claimed ? 'tutorial.returnCampaign' : 'tutorial.claimAndReturnCampaign')
+              : (claimed ? 'tutorial.returnHome' : 'tutorial.claimAndReturnHome'))}
           </motion.button>
         </motion.div>
       </div>
@@ -765,9 +775,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
         <button
           className="mt-8 text-gray-600 text-xs hover:text-gray-400"
-          onClick={handleSkip}
+          onClick={exitBack}
         >
-          {t('tutorial.skip')}
+          {t('tutorial.leaveLesson')}
         </button>
       </div>
     )
@@ -812,7 +822,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
                 }
               }}
             >
-              {currentLevelIdx + 1 < TUTORIAL_LEVELS.length ? t('tutorial.nextLevel') : t('tutorial.graduate')}
+              {currentLevelIdx + 1 < TUTORIAL_LEVELS.length ? t('tutorial.nextLevel') : graduationLabel}
             </motion.button>
             <button
               className="px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-xl text-sm"
@@ -909,7 +919,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={powerBank} spCount={playerSpDeck.length}
       discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
       selected={selectedAtkSlot} summoned={summonedThisTurn} attacked={attackedThisTurn}
-      isClickable={isClickable} leaderTargetable={leaderTargetable} onSkip={handleSkip}
+      isClickable={isClickable} leaderTargetable={leaderTargetable} onSkip={exitBack}
       onPlay={handleHandCardClick} onField={handleFieldCardClick} onLeader={() => handleLeaderClick('enemy')}
       onEndTurn={handleEndTurn} onContinue={handleAcknowledge} onBreak={handleBreakPowerBank} onSummon={handleSummonSp} />
   }
@@ -919,9 +929,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       {/* 跳过教学按钮 */}
       <button
         className="absolute top-2 right-2 z-50 text-gray-600 text-xs hover:text-gray-400 bg-gray-800/80 px-2 py-1 rounded"
-        onClick={handleSkip}
+        onClick={exitBack}
       >
-        {t('tutorial.skip')}
+        {t('tutorial.leaveLesson')}
       </button>
 
       {/* 关卡标题 */}

@@ -122,7 +122,8 @@ export default function CardShowcase({ cards, onDone }) {
               {cost != null && <span className="text-blue-400 font-bold">⚡ {cost}</span>}
             </div>}
 
-            {card.skills?.length > 0 && (
+            {theme.CardNotes && <theme.CardNotes card={card} />}
+            {!theme.CardNotes && card.skills?.length > 0 && (
               <div className="w-full max-w-md space-y-2 mb-3">
                 {card.skills.map((s, i) => (
                   <div key={i} className="bg-purple-900/40 border-l-4 border-purple-400 rounded p-3">
@@ -135,13 +136,13 @@ export default function CardShowcase({ cards, onDone }) {
               </div>
             )}
 
-            {card.effectDescription && (
+            {!theme.CardNotes && card.effectDescription && (
               <div className="w-full max-w-md mb-3 bg-amber-900/30 border-l-4 border-amber-400 rounded p-3 text-xs text-amber-100">
                 📜 <TypewriterText text={card.effectDescription} speed={22} />
               </div>
             )}
 
-            {card.scienceCard && (
+            {!theme.CardNotes && card.scienceCard && (
               <div className="w-full max-w-md bg-cyan-900/30 border-l-4 border-cyan-400 rounded p-3">
                 <div className="text-xs font-bold text-cyan-300 mb-1">📖 {lang === 'en' ? 'Did you know?' : '你知道吗？'}</div>
                 <div className="text-xs text-gray-100 leading-relaxed">

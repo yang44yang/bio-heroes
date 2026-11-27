@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react'
+import React from 'react'
+import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
 import { getCardArt } from '../appearance/cardArt'
@@ -37,14 +38,7 @@ export default function CardDetailModal({
 }) {
   const { t, lang, cardName, skillName, localName } = useLanguage()
   const { theme } = useAppearance()
-  const panel = useRef(null)
-  const open = !!card
-  useEffect(() => {
-    if (!open) return
-    const opener = document.activeElement
-    panel.current?.focus({ preventScroll: true })
-    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }) }
-  }, [open])
+  const dialog = useDialogFocus(!!card, closeOnBackdrop ? onClose : undefined)
   if (!card) return null
   const art = getCardArt(theme, card)
 
@@ -64,15 +58,7 @@ export default function CardDetailModal({
         onClick={closeOnBackdrop ? onClose : undefined}
       >
         <motion.div
-          role="dialog" aria-modal="true" aria-label={cardName(card)} ref={panel} tabIndex={-1}
-          onKeyDown={e => {
-            if (e.key === 'Escape' && closeOnBackdrop) { e.stopPropagation(); onClose() }
-            if (e.key !== 'Tab') return
-            const stops = [...e.currentTarget.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
-            const first = stops[0], last = stops.at(-1)
-            if (e.shiftKey && [panel.current, first].includes(document.activeElement)) { e.preventDefault(); last?.focus() }
-            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
-          }}
+          {...dialog} aria-label={cardName(card)}
           className="card-detail-panel relative bg-gray-900 rounded-2xl p-5 max-w-md w-full border border-gray-700 max-h-[90vh] overflow-y-auto"
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -191,7 +177,8 @@ export default function CardDetailModal({
             </div>
           )}
 
-          {card.skills?.length > 0 && (
+          {theme.CardNotes && <theme.CardNotes card={card} detailed />}
+          {!theme.CardNotes && card.skills?.length > 0 && (
             <div className="mb-3 space-y-2">
               {card.skills.map((s, i) => (
                 <div key={i} className="bg-purple-900/30 border-l-4 border-purple-400 rounded p-2.5">
@@ -205,7 +192,7 @@ export default function CardDetailModal({
             </div>
           )}
 
-          {card.effectDescription && (
+          {!theme.CardNotes && card.effectDescription && (
             <div className="mb-3 bg-amber-900/20 border-l-4 border-amber-400 rounded p-2.5 text-xs text-amber-100 leading-relaxed">
               📜 {card.effectDescription}
             </div>
@@ -218,7 +205,7 @@ export default function CardDetailModal({
             </div>
           )}
 
-          {card.scienceCard && (
+          {!theme.CardNotes && card.scienceCard && (
             <div className="mb-3 bg-cyan-900/20 border-l-4 border-cyan-400 rounded p-2.5">
               <div className="text-xs font-bold text-cyan-300 mb-1">📖 {lang === 'en' ? 'Did you know?' : '你知道吗？'}</div>
               <div className="text-xs text-gray-200 leading-relaxed">{card.scienceCard}</div>

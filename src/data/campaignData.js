@@ -1128,59 +1128,42 @@ export function saveCampaignProgress(progress) {
 }
 
 // 检查关卡是否解锁
+// 列出直接前置关卡。开锁判定与界面指路共用这一份顺序。
+function prerequisites(chapter, stage) {
+  const i = chapter.stages.indexOf(stage)
+  if (stage.category === 'advanced') {
+    const advanced = chapter.stages.filter(s => s.category === 'advanced')
+    const prior = advanced[advanced.indexOf(stage) - 1] || chapter.stages.filter(s => s.category === 'basic').at(-1)
+    return prior ? [prior] : []
+  }
+  if (i === 0) {
+    const previous = campaignData.chapters[campaignData.chapters.indexOf(chapter) - 1]
+    if (!previous) return []
+    return previous.id === 'ch1' ? previous.stages.filter(s => s.category === 'basic') : previous.stages.slice(-1)
+  }
+  const prior = chapter.stages.slice(0, i)
+  return !stage.category ? prior.filter(s => s.category !== 'advanced').slice(-1) : prior.slice(-1)
+}
+
+export function missingPrerequisites(stage, chapter, progress) {
+  if ((progress.stageStars[stage.id] || 0) >= 1) return []
+  return prerequisites(chapter, stage).filter(s => !(progress.stageStars[s.id] >= 1))
+}
+
 export function isStageUnlocked(stageId, progress) {
-  const { stageStars } = progress
-  if (stageId === 'stage_1_1') return true
-
-  // 老存档保护：如果这一关已经有星（之前通关过），直接放行。
-  // 防止 Sprint 19/30b 在已通关关卡之间插入新 ID 后，老关卡因新 prev 无星被锁。
-  if ((stageStars[stageId] || 0) >= 1) return true
-
   for (const chapter of campaignData.chapters) {
-    for (let i = 0; i < chapter.stages.length; i++) {
-      if (chapter.stages[i].id === stageId) {
-        const stage = chapter.stages[i]
-
-        // Advanced tutorial: unlocks after last basic tutorial (1-3) is done
-        if (stage.category === 'advanced') {
-          const basicStages = chapter.stages.filter(s => s.category === 'basic')
-          const lastBasic = basicStages[basicStages.length - 1]
-          if (!lastBasic) return false
-          // Also need previous advanced tutorial done (sequential within advanced)
-          const advStages = chapter.stages.filter(s => s.category === 'advanced')
-          const advIdx = advStages.indexOf(stage)
-          if (advIdx === 0) return (stageStars[lastBasic.id] || 0) >= 1
-          return (stageStars[advStages[advIdx - 1].id] || 0) >= 1
-        }
-
-        if (i === 0) {
-          // First stage of chapter: check previous chapter
-          const chIdx = campaignData.chapters.indexOf(chapter)
-          if (chIdx === 0) return true
-          const prevChapter = campaignData.chapters[chIdx - 1]
-          // For ch2+, only need basic tutorials of ch1 done (or last battle of previous chapter)
-          if (prevChapter.id === 'ch1') {
-            const basicStages = prevChapter.stages.filter(s => s.category === 'basic')
-            return basicStages.every(s => (stageStars[s.id] || 0) >= 1)
-          }
-          const lastStage = prevChapter.stages[prevChapter.stages.length - 1]
-          return (stageStars[lastStage.id] || 0) >= 1
-        }
-        // Regular sequential unlock
-        const prevStage = chapter.stages[i - 1]
-        // Skip advanced tutorials when checking sequential unlock for non-advanced stages
-        if (prevStage.category === 'advanced' && !stage.category) {
-          // Find the last non-advanced stage before this
-          const nonAdvStages = chapter.stages.filter(s => s.category !== 'advanced')
-          const myIdx = nonAdvStages.indexOf(stage)
-          if (myIdx <= 0) return true
-          return (stageStars[nonAdvStages[myIdx - 1].id] || 0) >= 1
-        }
-        return (stageStars[prevStage.id] || 0) >= 1
-      }
-    }
+    const stage = chapter.stages.find(s => s.id === stageId)
+    if (stage) return missingPrerequisites(stage, chapter, progress).length === 0
   }
   return false
+}
+
+// 沿同一组前置条件，找到玩家当前可以打开的第一关。
+export function nextStageFor(stage, chapter, progress) {
+  const missing = missingPrerequisites(stage, chapter, progress)[0]
+  if (!missing) return { stage, chapter }
+  const parent = campaignData.chapters.find(ch => ch.stages.includes(missing))
+  return nextStageFor(missing, parent, progress)
 }
 
 // 检查章节是否完成

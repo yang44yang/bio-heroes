@@ -58,6 +58,7 @@ const isolatedStorage = `const previewStorage = (() => {
     }
   };
 })();`
-const startInBattle = process.argv.includes('--battle')
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${fullGame ? '全游戏试玩' : startInBattle ? '浅色战场' : '四阵营卡面'} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${startInBattle ? 'battle' : 'gallery'}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
+const start = process.argv.includes('--shields') ? 'shields' : process.argv.includes('--battle') ? 'battle' : 'gallery'
+const titles = { shields: '护盾实战', battle: '浅色战场', gallery: '四阵营卡面' }
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${fullGame ? '全游戏试玩' : titles[start]} · 生物英雄传</title><style>${styles}</style></head><body><div id="root" data-start="${start}"></div><script>{${isolatedStorage}\n${script.replaceAll('</script', '<\\/script')}\n}</script></body></html>`
 await writeFile(destination, html)

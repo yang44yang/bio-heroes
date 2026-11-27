@@ -6,7 +6,7 @@ import ThemeBar from './appearance/ThemeBar'
 import { playerTestDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
-import { loadTutorialProgress } from './data/tutorialData'
+import { claimGraduationReward, loadTutorialProgress } from './data/tutorialData'
 import {
   loadCampaignProgress, saveCampaignProgress, calculateStars, getTotalStars,
 } from './data/campaignData'
@@ -74,7 +74,7 @@ export default function App() {
     // 首次进入：显示主菜单+IntroModal（而不是直接跳教学）
     if (!localStorage.getItem('bio-heroes-intro-seen')) return 'title'
     const tut = loadTutorialProgress()
-    if (!tut.graduated && tut.completedLevels.length === 0) {
+    if (localStorage.getItem('bio-heroes-intro-seen') !== 'skipped' && !tut.graduated && tut.completedLevels.length === 0) {
       return 'tutorial'
     }
     return 'title'
@@ -87,8 +87,8 @@ export default function App() {
   const [pendingAchievements, setPendingAchievements] = useState([]) // 战斗/答题成就弹窗 FIFO 队列
   const economy = useEconomy()
   const daily = useDailyChallenge()
-  const dailyRef = useRef(daily)
-  dailyRef.current = daily // 始终指向最新，供 handleExitBattle 读取而不进 deps
+  const { completeAndClaim } = daily
+  const [dailyAttempt, setDailyAttempt] = useState(0)
   const [dailyResult, setDailyResult] = useState(null) // 每日挑战刚完成的奖励结果（供 DailyChallenge 弹窗）
   const testArenaConfigRef = useRef(null)
   testArenaConfigRef.current = testArenaConfig // 供 handleExitBattle 判断是否测试场对战（不进 deps）
@@ -141,6 +141,40 @@ export default function App() {
     setScreen('battle')
   }, [])
 
+  const recordBattleAchievements = useCallback((battleResult) => {
+    const stats = economy.recordBattleResult(battleResult) // stateRef 同步新快照
+    const stageStars = { ...(loadCampaignProgress().stageStars || {}) }
+    // 把本场刚得的星 merge 进本地副本，让"击败全部 Boss"/"累计星"当场解锁（不写盘，campaign 分支才持久化）
+    // 每日挑战(daily_)是伪 stage，不计入星数成就
+    if (campaignStageRef.current && battleResult.won && !String(campaignStageRef.current.stageId).startsWith('daily_')) {
+      const sid = campaignStageRef.current.stageId
+      const earned = calculateStars({
+        won: true,
+        leaderHPPercent: battleResult.leaderHPPercent || 0,
+        turnCount: battleResult.turnsPlayed || 99,
+      })
+      stageStars[sid] = Math.max(stageStars[sid] || 0, earned)
+    }
+    const newly = detectNewlyUnlockedFrom(
+      BATTLE_QUIZ_POOL,
+      { stats, stageStars, battleResult },
+      economy.unlockedAchievements || []
+    )
+    if (newly.length > 0) {
+      economy.markAchievementsUnlocked(newly.map(a => a.id))
+      setPendingAchievements(q => [...q, ...newly])
+    }
+  }, [economy])
+
+  const settleDailyBattle = useCallback((battleResult) => {
+    recordBattleAchievements(battleResult)
+    if (battleResult.won) {
+      const challengeDate = campaignStageRef.current.stageId.slice('daily_'.length)
+      const receipt = completeAndClaim(battleResult, economy, challengeDate)
+      if (receipt.reward) setDailyResult(receipt)
+    }
+  }, [recordBattleAchievements, completeAndClaim, economy])
+
   const handleExitBattle = useCallback((battleResult) => {
     // 🔗 PvP 对战：绝不计战绩/成就/金币 —— 防止未来把 PvP 结算接进本函数污染单机经济。
     //    今天 PvP 结构上就零收益（onExit 回大厅、不经此函数），这是完整版兜底守卫，照 testArena 写法。
@@ -156,41 +190,13 @@ export default function App() {
       setScreen('title')
       return
     }
-    // —— 共享：累计战斗/答题统计 + 检测战斗/答题成就（campaign 分支会提前 return，故必须前置）——
-    if (battleResult) {
-      const stats = economy.recordBattleResult(battleResult) // stateRef 同步新快照
-      const stageStars = { ...(loadCampaignProgress().stageStars || {}) }
-      // 把本场刚得的星 merge 进本地副本，让"击败全部 Boss"/"累计星"当场解锁（不写盘，campaign 分支才持久化）
-      // 每日挑战(daily_)是伪 stage，不计入星数成就
-      if (campaignStageRef.current && battleResult.won && !String(campaignStageRef.current.stageId).startsWith('daily_')) {
-        const sid = campaignStageRef.current.stageId
-        const earned = calculateStars({
-          won: true,
-          leaderHPPercent: battleResult.leaderHPPercent || 0,
-          turnCount: battleResult.turnsPlayed || 99,
-        })
-        stageStars[sid] = Math.max(stageStars[sid] || 0, earned)
-      }
-      const newly = detectNewlyUnlockedFrom(
-        BATTLE_QUIZ_POOL,
-        { stats, stageStars, battleResult },
-        economy.unlockedAchievements || []
-      )
-      if (newly.length > 0) {
-        economy.markAchievementsUnlocked(newly.map(a => a.id))
-        setPendingAchievements(q => [...q, ...newly])
-      }
-    }
+    if (battleResult) recordBattleAchievements(battleResult)
 
     // 检查是否是闯关战斗
     const stageConfig = campaignStageRef.current
 
     // 每日挑战分支：daily_ 前缀的伪 stage，不走 campaign 进度逻辑（星数/SP解锁/章节奖励）
-    if (stageConfig && battleResult && String(stageConfig.stageId).startsWith('daily_')) {
-      if (battleResult.won) {
-        const result = dailyRef.current.completeAndClaim(battleResult, economy)
-        if (result?.reward) setDailyResult(result)
-      }
+    if (stageConfig?.stageId.startsWith('daily_')) {
       campaignStageRef.current = null
       setSelectedDeck(prev => {
         if (!prev) return null
@@ -309,7 +315,7 @@ export default function App() {
       return Object.keys(rest).length > 0 ? rest : null
     })
     setScreen('title')
-  }, [economy])
+  }, [economy, recordBattleAchievements])
 
   // === 闯关战役：开始战斗（先选卡组）===
   const handleCampaignBattle = useCallback((stageConfig) => {
@@ -322,10 +328,7 @@ export default function App() {
   // 用独立标记而非 tutorial.graduated —— 后者在进毕业画面前就已置 true，挡不住发奖。
   // 重玩最后一关→「毕业」→「开始自由对战」可重回此处，无幂等防护则每次都发 1400。
   const handleTutorialGraduate = useCallback(() => {
-    if (localStorage.getItem('bio-heroes-tutorial-reward-claimed')) return
-    localStorage.setItem('bio-heroes-tutorial-reward-claimed', '1') // ★ 先标记落盘，再发放
-    economy.addCoins(500) // 毕业金币
-    economy.addCoins(900) // 免费十连抽（十连价 MULTI_COST=900）
+    claimGraduationReward(economy.addCoins)
   }, [economy])
 
   // 新手欢迎弹窗（首次进入）
@@ -339,6 +342,7 @@ export default function App() {
 
   // 提取闯关配置
   const campaignEnemy = selectedDeck?._campaignEnemy
+  const isDailyBattle = campaignEnemy?.stageId.startsWith('daily_')
 
   return (
     <LanguageProvider>
@@ -354,7 +358,7 @@ export default function App() {
             setScreen('tutorial')
           }}
           onSkip={() => {
-            localStorage.setItem('bio-heroes-intro-seen', 'true')
+            localStorage.setItem('bio-heroes-intro-seen', 'skipped')
             setShowIntro(false)
             economy.dismissNewPlayer?.()
           }}
@@ -378,6 +382,10 @@ export default function App() {
       <Suspense fallback={<LoadingFallback />}>
         {screen === 'battle' && (
           <HostBattleScreen
+            key={dailyAttempt}
+            dailyReward={isDailyBattle ? daily.history.find(entry => campaignEnemy.stageId === `daily_${entry.date}`) : undefined}
+            onBattleEnd={isDailyBattle ? settleDailyBattle : undefined}
+            onRematch={isDailyBattle ? () => setDailyAttempt(n => n + 1) : undefined}
             playerDeckCards={selectedDeck?.mainCards || playerTestDeck}
             enemyDeckCards={campaignEnemy?.deck || enemyTestDeck}
             playerSpDeckCards={selectedDeck?.spCards}
@@ -405,6 +413,7 @@ export default function App() {
           <GachaScreen
             onBack={() => setScreen('title')}
             economy={economy}
+            onGotoDaily={() => setScreen('daily')}
             initialResults={previousPull.current}
             onGotoDeckBuilder={(cardIds, results) => {
               previousPull.current = results
@@ -458,6 +467,7 @@ export default function App() {
         )}
         {screen === 'daily' && (
           <DailyChallenge
+            onGotoGacha={() => setScreen('gacha')}
             daily={daily}
             economy={economy}
             justWon={dailyResult}
@@ -479,7 +489,7 @@ export default function App() {
 
       {/* 战斗/答题成就弹窗：SP 解锁弹窗消失后再逐个弹，避免两个全屏弹窗叠加 */}
       <AnimatePresence>
-        {!pendingSpUnlock && pendingAchievements.length > 0 && (
+        {screen !== 'battle' && !pendingSpUnlock && pendingAchievements.length > 0 && (
           <AchievementModal
             key={pendingAchievements[0].id}
             achievement={pendingAchievements[0]}

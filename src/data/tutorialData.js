@@ -696,11 +696,30 @@ export const ADVANCED_LEVELS = [LEVEL_4, LEVEL_5]
 export const TUTORIAL_LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5]
 
 export const TUTORIAL_STORAGE_KEY = 'bio-heroes-tutorial'
+const rewardClaimedKey = 'bio-heroes-tutorial-reward-claimed'
+export const GRADUATION_REWARD = { bonusCoins: 500, drawCoins: 900 }
+
+export function hasClaimedGraduationReward() {
+  return Boolean(localStorage.getItem(rewardClaimedKey))
+}
+
+export function claimGraduationReward(addCoins) {
+  if (hasClaimedGraduationReward()) return
+  localStorage.setItem(rewardClaimedKey, '1')
+  addCoins(GRADUATION_REWARD.bonusCoins)
+  addCoins(GRADUATION_REWARD.drawCoins)
+}
 
 export function loadTutorialProgress() {
   try {
     const raw = localStorage.getItem(TUTORIAL_STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      const levels = Array.isArray(parsed?.completedLevels) ? parsed.completedLevels :
+        Array.isArray(parsed?.done) ? parsed.done.map(id => Number(String(id).replace(/^t/, ''))) : []
+      const completedLevels = TUTORIAL_LEVELS.filter(level => levels.includes(level.id)).map(level => level.id)
+      return { ...parsed, completedLevels, graduated: !!parsed?.graduated }
+    }
   } catch (e) { /* ignore */ }
   return { completedLevels: [], graduated: false }
 }

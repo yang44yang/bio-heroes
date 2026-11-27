@@ -40,6 +40,7 @@ export default function SpUnlockModal({ spId, onClose }) {
           </div>
         </div>
 
+        <p className="text-sm mb-4">{t('spUnlock.findCard')}</p>
         <button
           onClick={onClose}
           className="bg-white text-orange-700 px-8 py-2.5 rounded-xl font-black text-base hover:bg-yellow-50 transition shadow-lg"

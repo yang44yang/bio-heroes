@@ -7,12 +7,13 @@
 // 一个纯函数模块同时解掉这两个问题。
 
 export const DECKS_STORAGE_KEY = 'bio-heroes-decks'
+export const DRAFTS_KEY = 'bio-heroes-deck-drafts'
 export const MAX_SLOTS = 10
 
 /** 读取全部卡组槽（永远返回长度 MAX_SLOTS 的数组，空槽为 null） */
-export function loadDecks() {
+export function loadDecks(key = DECKS_STORAGE_KEY) {
   try {
-    const raw = localStorage.getItem(DECKS_STORAGE_KEY)
+    const raw = localStorage.getItem(key)
     if (raw) {
       const parsed = JSON.parse(raw)
       // 显式挡住非数组，而不是靠下面 [...parsed] 抛错再被 catch 吞掉 ——
@@ -28,8 +29,8 @@ export function loadDecks() {
 }
 
 /** 写回全部卡组槽 */
-export function saveDecks(decks) {
+export function saveDecks(decks, key = DECKS_STORAGE_KEY) {
   try {
-    localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(decks))
+    localStorage.setItem(key, JSON.stringify(decks))
   } catch (e) { /* 隐私模式/配额满：写不进就算了，别炸 UI */ }
 }

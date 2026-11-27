@@ -121,9 +121,12 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
   const latestRef = useRef(null)
   latestRef.current = { battle: pvpBattle, playerHand, enemyHand, enemyMulliganedRef, pendingAttackRef }
 
+  // 交接后的首帧必须包含回合抽牌和能量。等这两个更新一起提交，再对外发布。
+  const ready = battle.phase !== 'enemyTurn' || bootstrappedRef.current
+
   // ---- ① 推送快照（提交后的 effect；4e 起带事件环）----
   useEffect(() => {
-    if (!enabled || !client) return
+    if (!enabled || !client || !ready) return
     try {
       const ring = ringRef.current
       const sync = buildSync({
@@ -155,7 +158,7 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
     //   sync 是全量快照而非增量，重复推是幂等的（多推一帧只是多一次同样的渲染）。
     // pendingEnemySpSummon 是**必需**依赖：SP 候选亮起/消失只改它，不动 battleState —— 漏了
     // guest 就永远等不到那个弹窗（棋盘没变 → effect 不重跑 → 候选压根不发）。
-  }, [enabled, client, battle.battleState, battle.pendingEnemySpSummon, playerHand.hand, enemyHand.hand, resumeTick])
+  }, [enabled, client, battle.battleState, battle.pendingEnemySpSummon, playerHand.hand, enemyHand.hand, resumeTick, ready])
 
   // ---- handCount：把双方手牌张数同步进公开棋盘树 → 随快照 mirror 给 guest ----
   //   guest 的 enemyHand.hand 是空的（隐私），对手手牌数只能读这个公开字段（此前恒 0）。
@@ -197,6 +200,7 @@ export function usePvpHost({ enabled, client, gameFrameRef, battle, playerHand, 
   //     天然 ≤ 真值（偏小=安全方向），原样恢复即可；cursor 则用环里最大 seq 兜一道上界。
   if (adapterRef) {
     adapterRef.current = {
+      ready,
       snapshot: () => ({
         g: gRef.current,
         lastN: lastNRef.current,

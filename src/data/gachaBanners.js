@@ -1,5 +1,5 @@
 // 抽卡 banner — 跟当前章节/进度关联
-// boostFactor 暂时只显示，不实际加权（避免破坏抽卡平衡，留到 Phase D 决定）
+// 章节推荐用于介绍卡牌；同档抽取由 useGacha 的卡池统一决定。
 
 export const GACHA_BANNERS = {
   default: {
@@ -13,28 +13,24 @@ export const GACHA_BANNERS = {
     title: '🦴 人体奇迹篇推荐',
     featuredCardIds: ['white_blood_cell', 'macrophage_tank', 'bone_marrow_forge'],
     description: '探索人体免疫系统的关键卡牌',
-    boostFactor: 1.5,
   },
   ch2: {
     id: 'ch2',
     title: '🦠 病原侵袭篇推荐',
     featuredCardIds: ['penicillin_pioneer', 'antibody_missile', 'vaccine_trainer'],
     description: '应对病原侵袭的关键卡',
-    boostFactor: 1.5,
   },
   ch3: {
     id: 'ch3',
     title: '🌊 生态危机篇推荐',
     featuredCardIds: ['orca_alpha', 'blue_whale_titan', 'whale_shark_wall'],
     description: '海洋顶级生物登场',
-    boostFactor: 1.5,
   },
   ch4: {
     id: 'ch4',
     title: '⚡ 终极挑战篇推荐',
     featuredCardIds: ['antibiotic_ultimate', 'crispr_editor', 'mrna_vaccine'],
     description: '现代科技的终极武器',
-    boostFactor: 1.5,
   },
 }
 

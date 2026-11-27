@@ -99,7 +99,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
     <header className="lesson-heading">
       <div><small>{en ? 'Lesson' : '教学'} {level.id} / 5</small><h2>{title}</h2></div>
       <span>{en ? `Round ${turn}` : `第 ${turn} 回合`}</span>
-      <button type="button" onClick={onSkip}>{t('tutorial.skip')}</button>
+      <button type="button" onClick={onSkip}>{t('tutorial.leaveLesson')}</button>
     </header>
 
     <div className="lesson-leader" data-observe={observing === 'enemy_leader' || undefined}>
