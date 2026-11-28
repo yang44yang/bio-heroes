@@ -75,7 +75,7 @@ const ub = src('src/hooks/useBattle.js')
 const ph = src('src/hooks/usePvpHost.js')
 const gb = src('src/hooks/useGuestBattle.js')
 const pvpScreen = src('src/components/PvpHostBattleScreen.jsx')
-const soloScreen = src('src/components/HostBattleScreen.jsx')
+const soloScreen = src('src/components/HostBattleScreen.jsx').replace(/\/\/[^\n]*/g, '')
 
 // ---- 引擎：远端真人走"待选"，AI 仍走同步代选 ----
 ok('① useBattle 接受 remoteEnemy 选项', /export function useBattle\(\{\s*remoteEnemy\s*=\s*false/.test(ub))
@@ -94,7 +94,7 @@ ok('① pendingEnemySpSummon 已导出（usePvpHost 要读它装桶）', /pendin
 // ---- 屏幕层：PvP host 开 remoteEnemy；单机**绝不能**开 ----
 ok('① PvpHostBattleScreen 传 remoteEnemy: true', /useBattle\(\{\s*remoteEnemy:\s*true\s*\}\)/.test(pvpScreen))
 ok('① HostBattleScreen（单机）不传 remoteEnemy —— 传了 AI 回合会卡死等真人选择',
-  /useBattle\(\)/.test(soloScreen) && !/remoteEnemy/.test(soloScreen))
+  /useBattle\(\s*(?:\{\s*trialQuizIds:\s*props\.trialHistory\?\.quizIds\s*\})?\s*\)/.test(soloScreen) && !/remoteEnemy/.test(soloScreen))
 
 // ---- host：装桶（privacy 关键）+ 收 intent + 兜底 ----
 ok('① ENEMY 桶装 guest 自己的待选', /\[ENEMY\]:[^\n]*spChoice: battle\.pendingEnemySpSummon \?\? null/.test(ph))

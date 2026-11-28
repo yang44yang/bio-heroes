@@ -41,7 +41,7 @@ function getBattleResult(battle) {
   }
 }
 
-export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, onExit, onBattleEnd, onRematch, dailyReward, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
+export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, trialHistory, onExit, onBattleEnd, onRematch, dailyReward, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
   const { t, lang, cardName, localName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
@@ -50,7 +50,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
 
   // 即时提示系统 (Sprint 21)
-  const { showHint, activeHint, dismissHint } = useBattleHints(lang)
+  const { showHint, activeHint, dismissHint } = useBattleHints(lang, trialHistory?.hints)
 
   // Sprint 27: 揭示手牌浮窗状态
   const [revealedCards, setRevealedCards] = useState(null)

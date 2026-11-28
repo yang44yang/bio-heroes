@@ -1370,7 +1370,7 @@ export const skillRegistry = {
     execute: (ctx) => {
       const card = ctx.card
       if (!card || card.currentHp <= 0) return null
-      return { type: 'APPLY_STATUS', targetUid: card.uid, status: { type: 'stealth', turnsLeft: 1, source: 'abyssal_dive' }, source: card.name, message: `🌊 ${card.name} 极限深潜！1 回合内不被选为攻击目标！` }
+      return { type: 'APPLY_STATUS', targetUid: card.uid, status: { type: 'stealth', turnsLeft: 1 }, source: card.name, message: `🌊 ${card.name} 极限深潜！1 回合内不被选为攻击目标！` }
     },
   },
   'Echo Hunt Strike': { timing: 'onPlay', execute: (ctx) => T.onPlayDamage(ctx, { target: 'one_lowest_hp', amount: 2500 }) },

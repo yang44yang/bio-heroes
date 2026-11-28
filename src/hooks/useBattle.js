@@ -16,7 +16,7 @@ import { getRandomQuiz, resetQuizHistory } from '../data/quizzes.js'
 import { recordQuizResult } from '../data/quizLeitner.js'
 import { getQuizMode } from '../utils/settings.js'
 import { triggerSkills } from '../engine/skillTriggers.js'
-import { processStatuses, removeNegativeStatuses, isResistanceProtection, expiresAfterOpposingTurn } from '../engine/statusEffects.js'
+import { processStatuses, removeNegativeStatuses, isResistanceProtection, afterDefendingTurn } from '../engine/statusEffects.js'
 import { settleCombatHit, resolveCardCombat, aggregateCombatMods, canCardAttack } from '../engine/combat.js'
 // S1: 规则守门人抽成 side 参数化的纯谓词（Node 可直测 → scripts/test-rules-gates.mjs）。
 // 本 commit 只把**玩家路径**接过去；ai* 仍是另一份实现，fork 还在（S4/S5 才拆）。
@@ -74,7 +74,7 @@ const PLAY_REJECT_MSG = {
  *   影响唯一一处：`resolveSpChoice` 的敌方分支 —— 真人要**自己选** SP（候选经 self 私有通道下发、
  *   spChoose intent 回传），而单机的 AI 必须**同步代选**（否则 AI 回合会卡住等一个永不到来的选择）。
  */
-export function useBattle({ remoteEnemy = false } = {}) {
+export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   // === 回合 & 阶段 === turn/activeSide/每侧 phase/winner 住在 battleReducer（E5c-4 → S3）
   // 真相源：state.activeSide（轮到谁） + state[side].phase（那一侧的进度：init|mulligan|main|battle|ended）
   // 对外仍暴露旧的顶层 phase 标量（derivePhase 派生）→ BattleScreen 20+ 处读取与 useAITurn 的
@@ -798,17 +798,16 @@ export function useBattle({ remoteEnemy = false } = {}) {
       }
     }
     // Keep the defending side's protection through the last attack and end-of-turn damage.
-    if (nextEnemy.some(c => c?.statuses?.some(expiresAfterOpposingTurn))) {
-      nextEnemy = nextEnemy.map(card => {
-        if (!card?.statuses?.some(expiresAfterOpposingTurn)) return card
-        const statuses = card.statuses.filter(s => !expiresAfterOpposingTurn(s))
-        if (card.statuses.some(s => s.type === 'stealth') && !statuses.some(s => s.type === 'stealth')) {
-          const message = `🌫️ ${card.name} 的隐身消失了`
-          addLog(message)
-          allEvents.push({ type: 'STEALTH_CLEAR', target: card.name, targetUid: card.uid, message })
-        }
-        return { ...card, statuses }
-      })
+    for (const [slot, card] of nextEnemy.entries()) {
+      const defended = afterDefendingTurn(card)
+      if (defended === card) continue
+      if (nextEnemy === enemyField) nextEnemy = [...enemyField]
+      nextEnemy[slot] = defended
+      if (card.statuses.some(s => s.type === 'stealth') && !defended.statuses.some(s => s.type === 'stealth')) {
+        const message = `🌫️ ${card.name} 的隐身消失了`
+        addLog(message)
+        allEvents.push({ type: 'STEALTH_CLEAR', target: card.name, targetUid: card.uid, message })
+      }
     }
     const action = { type: 'FIELDS_UPDATE', side, foe: oppSide, ownField: () => nextField,
       otherField: current => nextEnemy === enemyField ? current : nextEnemy }
@@ -2342,7 +2341,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     //    让代码把这个意思说出来，顺带满足 test-no-side-fork (e) 的「函数体 side-blind」。
     const battleCardIds = SIDES.flatMap(s =>
       battleStateRef.current[s].field.filter(Boolean).map(c => c.id))
-    const quiz = getRandomQuiz({ battleCardIds, streak: battleStateRef.current[side].quizStreak, mode: getQuizMode() })
+    const quiz = getRandomQuiz({ battleCardIds, streak: battleStateRef.current[side].quizStreak, mode: getQuizMode(), trialQuizIds })
 
     // 铸题目**实例 id**（不是题库的 _qid —— 同一道题下次被抽中时 _qid 逐字相同，
     // 那样一条迟到的上一轮答案会被当成本轮的）
@@ -2353,7 +2352,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     const pub = publicQuiz(quiz, qid)
     dispatch({ type: 'QUIZ_ASK', side, quiz: pub })
     return pub
-  }, [])
+  }, [trialQuizIds])
 
   /**
    * 答题。**side 参数化**（PvP 第 2 步）。
@@ -2383,7 +2382,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     // ☠️ Leitner 复习盒**只记玩家自己的**。host 替 guest 判卷时若照记，
     //    齐齐答的题会进爸爸这台设备的复习计划里 —— 数据归属错，两个人的复习都被污染。
     const isPlayer = side === PLAYER
-    if (isPlayer) recordQuizResult(key._qid, correct)
+    if (isPlayer && !trialQuizIds) recordQuizResult(key._qid, correct)
 
     // 揭晓帧：补 chosenIdx / rightIdx / fact 进该侧的公开槽 → guest 那边同一个 QuizModal 自动进反馈阶段
     dispatch({ type: 'QUIZ_REVEAL', side, chosenIdx, rightIdx: key.correct, fact: key.fact })
@@ -2420,7 +2419,7 @@ export function useBattle({ remoteEnemy = false } = {}) {
     addLog(`❌ 答错了，正常攻击${key.fact ? `\n📖 ${key.fact}` : ''}`)
     return { fact: key.fact, streak: 0 }
     // deps 摘掉 scientistMode.active：函数体已不读渲染闭包（全走 battleStateRef）。
-  }, [addLog, tryTriggerSp])
+  }, [addLog, tryTriggerSp, trialQuizIds])
 
   // ----------------------------------------------------------------
   //  Phase B 软条件：主人 HP 降至初始值的 50% 以下（监听双方 HP；阈值用各自初始 HP，

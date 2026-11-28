@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { SAVE_KEYS } from '../src/utils/saveManager.js'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const portable = new URL('../outputs/ui-review/第五章·海洋深渊试玩.html', import.meta.url)
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
-const page = await browser.newPage({ viewport: { width: 820, height: 1040 }, reducedMotion: 'reduce' })
+const page = await browser.newPage({ viewport: { width: 820, height: 1040 }, reducedMotion: 'reduce', storageState: process.env.QA_STORAGE_STATE })
 page.setDefaultTimeout(6000)
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
@@ -80,16 +82,31 @@ async function finish(number, focusId) {
   await route.waitFor()
   assert.match(await route.locator('li').nth(number - 1).innerText(), /已通过/)
   assert.equal(await route.getByRole('button', { name: /已通过 · 再试一次/ }).count(), number)
+  assert.match(await page.getByRole('status').filter({ hasText: '本次航线' }).innerText(), new RegExp(number + ' / 5'))
   console.log('5-' + number + ' won, returned to route, ' + number + '/5 recorded')
 }
-const save = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
-  .filter(([key]) => /bio-heroes-(campaign|economy|decks)/.test(key))))
+const save = () => page.evaluate(keys => {
+  const prefix = document.getElementById('root').dataset.start === 'ocean' ? 'bio-heroes-ocean-preview/' : ''
+  return Object.fromEntries(keys.map(key => [key, localStorage.getItem(prefix + key)]))
+}, SAVE_KEYS)
 
 try {
-  await page.goto(process.env.QA_URL || portable.href)
+  const url = new URL(process.env.QA_URL || portable.href)
+  await page.goto(url.href)
+  if (url.protocol !== 'file:' && !url.searchParams.has('preview')) {
+    if (!process.env.QA_STORAGE_STATE) await button(/我已经会玩了，跳过/).click()
+    await button(/闯关战役/).click()
+    await button(/查看试玩航线/).click()
+  }
   await route.waitFor()
   assert.equal(await route.getByRole('button').count(), 5)
   const before = await save()
+  if (process.env.QA_STORAGE_STATE) {
+    const profile = JSON.parse(await readFile(process.env.QA_STORAGE_STATE, 'utf8'))
+    const stored = new Map(profile.origins.find(o => o.origin === url.origin).localStorage.map(item => [item.name, item.value]))
+    const expected = Object.fromEntries(SAVE_KEYS.map(key => [key, stored.get(key) ?? null]))
+    assert.deepEqual(before, expected, 'The new version must open the existing player save intact')
+  }
 
   await openStop(1)
   await checkHp('player', 'sea_turtle_navigator', '1000/3500')
@@ -98,6 +115,7 @@ try {
   await play('hermit_crab')
   await card('player', 'hermit_crab').locator('[data-shield-value]').getByText('2000').waitFor()
   await finish(1)
+  assert.deepEqual(await save(), before, 'The first loan battle must preserve the player save')
 
   await openStop(2)
   await play('hermit_crab')
@@ -162,6 +180,15 @@ try {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
   }
+  await button(/^经典$/).click()
+  const classicSave = await save()
+  await openStop(2)
+  await page.locator('[data-top-bar]').getByText('R1', { exact: true }).waitFor()
+  await button('🚪').click()
+  await button('确认退出').click()
+  await route.waitFor()
+  assert.equal(await route.getByRole('button', { name: /已通过 · 再试一次/ }).count(), 5)
+  assert.deepEqual(await save(), classicSave)
   assert.deepEqual(errors, [])
   console.log('Five consecutive wins, encounter checks and campaign save isolation passed.')
 } catch (error) {

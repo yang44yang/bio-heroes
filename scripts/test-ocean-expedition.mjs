@@ -6,7 +6,7 @@ import { deepPressureLoss, getStageRule } from '../src/engine/stageRules.js'
 import { canPlayWithMarkers } from '../src/utils/factionMarkers.js'
 import { attackTargetBlocker } from '../src/utils/guardSkill.js'
 import { triggerSkills } from '../src/engine/skillTriggers.js'
-import { processStatuses, expiresAfterOpposingTurn } from '../src/engine/statusEffects.js'
+import { processStatuses, afterDefendingTurn } from '../src/engine/statusEffects.js'
 
 const byId = new Map(cards.map(card => [card.id, card]))
 const playable = oceanStops.filter(stop => stop.trial)
@@ -70,7 +70,6 @@ assert.equal(diveStatus.turnsLeft, 1)
 whale.statuses = [diveStatus]
 assert.deepEqual(processStatuses(whale), [])
 assert.equal(attackTargetBlocker([whale], squid, 0), 'stealth')
-whale.statuses = whale.statuses.filter(s => !expiresAfterOpposingTurn(s))
-assert.equal(attackTargetBlocker([whale], squid, 0), null)
+assert.equal(attackTargetBlocker([afterDefendingTurn(whale)], squid, 0), null)
 assert(encounter.some(e => e.type === 'AOE_DAMAGE' && e.targetSlot === 0 && e.damage === 2500))
 console.log('All five expedition encounters and their loan-deck conditions verified.')

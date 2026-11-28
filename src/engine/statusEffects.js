@@ -12,8 +12,18 @@ export function isResistanceProtection(status) {
   return status.type === 'immune_tech' && status.source === 'event_drug_resistance'
 }
 
-export function expiresAfterOpposingTurn(status) {
-  return isResistanceProtection(status) || (status.type === 'stealth' && status.source === 'abyssal_dive')
+function ticksAfterDefending(status) {
+  return isResistanceProtection(status) || status.type === 'stealth'
+}
+
+export function afterDefendingTurn(card) {
+  if (!card?.statuses?.some(ticksAfterDefending)) return card
+  const statuses = card.statuses.flatMap(status => {
+    if (!ticksAfterDefending(status)) return [status]
+    if (status.turnsLeft > 1) return [{ ...status, turnsLeft: status.turnsLeft - 1 }]
+    return []
+  })
+  return { ...card, statuses }
 }
 
 /** 处理己方回合末的状态，更新卡牌并返回实际发生的事件。 */
@@ -24,7 +34,7 @@ export function processStatuses(card) {
   const remaining = []
 
   for (const status of card.statuses) {
-    if (expiresAfterOpposingTurn(status)) {
+    if (ticksAfterDefending(status)) {
       remaining.push(status)
       continue
     }
@@ -95,20 +105,6 @@ export function processStatuses(card) {
             type: 'IMMUNE_TECH_CLEAR',
             target: card.name,
             message: `⚗️ ${card.name} 不再免疫科技系伤害`,
-          })
-        }
-        break
-      }
-
-      case 'stealth': {
-        // 隐身：按回合递减，到期后消失
-        if (status.turnsLeft > 1) {
-          remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })
-        } else {
-          events.push({
-            type: 'STEALTH_CLEAR',
-            target: card.name,
-            message: `🌫️ ${card.name} 的隐身消失了`,
           })
         }
         break

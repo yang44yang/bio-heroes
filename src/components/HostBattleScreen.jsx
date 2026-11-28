@@ -13,7 +13,7 @@ import { useHand } from '../hooks/useHand'
 import BattleScreen from './BattleScreen'
 
 export default function HostBattleScreen(props) {
-  const battle = useBattle()
+  const battle = useBattle({ trialQuizIds: props.trialHistory?.quizIds })
   const playerHand = useHand(props.playerDeckCards, 'player')
   const enemyHand = useHand(props.enemyDeckCards, 'enemy')
   return <BattleScreen {...props} battle={battle} playerHand={playerHand} enemyHand={enemyHand} />

@@ -61,9 +61,10 @@ const HINTS = {
  * useBattleHints — hook for managing battle hints
  * Returns { showHint, activeHint, dismissHint }
  */
-export function useBattleHints(lang) {
+export function useBattleHints(lang, trialHints) {
   const [activeHint, setActiveHint] = useState(null)
-  const seenRef = useRef(loadHintsSeen())
+  const seen = useRef(null)
+  if (!seen.current) seen.current = trialHints ?? loadHintsSeen()
   const timerRef = useRef(null)
 
   const dismissHint = useCallback(() => {
@@ -74,11 +75,11 @@ export function useBattleHints(lang) {
   const showHint = useCallback((hintId) => {
     const hint = HINTS[hintId]
     if (!hint) return
-    if (hint.once && seenRef.current[hintId]) return
+    if (hint.once && seen.current[hintId]) return
 
     if (hint.once) {
-      saveHintSeen(hintId)
-      seenRef.current[hintId] = true
+      if (!trialHints) saveHintSeen(hintId)
+      seen.current[hintId] = true
     }
 
     const text = lang === 'en' ? hint.en : hint.zh
@@ -86,7 +87,7 @@ export function useBattleHints(lang) {
 
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => setActiveHint(null), 4000)
-  }, [lang])
+  }, [lang, trialHints])
 
   useEffect(() => {
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }

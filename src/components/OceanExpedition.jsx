@@ -14,10 +14,12 @@ export default function OceanExpedition({ onBack }) {
   const [stop, setStop] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [cleared, setCleared] = useState([])
+  const [trialHistory] = useState(() => ({ quizIds: new Set(), hints: {} }))
 
   if (stop) {
     const trial = stop.trial
     return <HostBattleScreen key={attempt}
+      trialHistory={trialHistory}
       playerDeckCards={trial.deck.map(id => byId.get(id))}
       enemyDeckCards={trial.enemyDeck.map(id => byId.get(id))}
       playerSpDeckCards={[]} enemySpDeckCards={[]}

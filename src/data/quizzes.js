@@ -895,15 +895,15 @@ const isCardQuiz = q => (q.scope || 'card') === 'card'
  * @param {number}   opts.streak        - 连续答对次数
  * @param {string}   opts.mode          - 'card' | 'any'（默认 'any'）
  */
-export function getRandomQuiz({ battleCardIds = [], streak = 0, mode = 'any' } = {}) {
+export function getRandomQuiz({ battleCardIds = [], streak = 0, mode = 'any', trialQuizIds } = {}) {
   let targetDifficulty = 'easy'
   if (streak >= 5) targetDifficulty = 'hard'
   else if (streak >= 3) targetDifficulty = 'medium'
 
-  const seen = getSeenToday()
+  const seen = trialQuizIds ?? getSeenToday()
 
   // Leitner：优先出"到期"题（新题/dueDay≤今天）。读一次盒子 map，pickFrom 内复用。
-  const lmap = readLeitner()
+  const lmap = trialQuizIds ? {} : readLeitner()
   const lToday = todayNum()
 
   // 从一组候选里挑：优先未出过 → 优先到期(Leitner) → 匹配难度；层层抽干则平滑放宽，保证有题
@@ -933,7 +933,8 @@ export function getRandomQuiz({ battleCardIds = [], streak = 0, mode = 'any' } =
   }
   if (!picked) picked = quizzes[Math.floor(Math.random() * quizzes.length)]
 
-  markSeen(picked._qid)
+  if (trialQuizIds) trialQuizIds.add(picked._qid)
+  else markSeen(picked._qid)
 
   // 返回统一格式（兼容 QuizModal 和 answerQuiz）。带上 _qid → answerQuiz 才能更 Leitner 盒子。
   return {

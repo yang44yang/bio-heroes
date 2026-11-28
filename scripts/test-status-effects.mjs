@@ -55,11 +55,10 @@ ok('空 statuses → []', processStatuses(mk([])).length === 0)
   ok('sleep 到期移除 + SLEEP_CLEAR', !types(c).includes('sleep') && hasEvt(e, 'SLEEP_CLEAR'))
 }
 
-// ============ 结构同型「递减到期清除」分支：immune / immune_tech / stealth / swift_boost / ecosystem_shelter ============
+// ============ 己方回合末递减的状态。隐身按防守方回合结算，见 test-stealth。 ============
 for (const [type, clearEvt] of [
   ['immune', 'IMMUNE_CLEAR'],
   ['immune_tech', 'IMMUNE_TECH_CLEAR'],
-  ['stealth', 'STEALTH_CLEAR'],
   ['swift_boost', 'SWIFT_CLEAR'],
   ['ecosystem_shelter', 'ECOSYSTEM_SHELTER_CLEAR'],
 ]) {

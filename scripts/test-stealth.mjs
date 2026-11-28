@@ -11,6 +11,9 @@ import { dirname, join } from 'path'
 import cardsRaw from '../src/data/cards.js'
 import { canTargetSlot } from '../src/engine/rules.js'
 import { pickAiTarget } from '../src/engine/aiTarget.js'
+import { triggerSkills } from '../src/engine/skillTriggers.js'
+import { processStatuses, afterDefendingTurn } from '../src/engine/statusEffects.js'
+import { getStageRule } from '../src/engine/stageRules.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const cards = cardsRaw.default || cardsRaw
@@ -43,6 +46,26 @@ ok('③ 抹香鲸 Abyssal Dive 仍用真 stealth status（正解参照）',
 
 // ---- 数据：变色龙技能名是 Color Camouflage ----
 const chameleon = cards.find(c => c.id === 'chameleon_stealth')
+const units = [chameleon, cards.find(c => c.id === 'sperm_whale')].map(c => {
+  const unit = { ...c, uid: c.id, currentHp: c.hp, statuses: [] }
+  const events = triggerSkills('onPlay', { card: unit, friendlyField: [unit], enemyField: [] })
+  unit.statuses.push(events.find(e => e.status?.type === 'stealth').status)
+  return unit
+})
+let mistField = [{ ...plain, uid: plain.id, currentHp: plain.hp, statuses: [] }]
+getStageRule('jungle_mist').onEnemyCardPlayed({
+  card: mistField[0], setEnemyField: update => { mistField = update(mistField) }, addLog() {},
+})
+for (const unit of [...units, ...mistField]) {
+  processStatuses(unit)
+  ok(unit.name + ' 的隐身覆盖敌方攻击回合', canTargetSlot({ enemy: { field: [unit] } }, 'player', plain, 0).reason === 'stealth')
+  const visible = afterDefendingTurn(unit)
+  ok(unit.name + ' 在防守结束后恢复可选', canTargetSlot({ enemy: { field: [visible] } }, 'player', plain, 0).ok)
+}
+const longer = { ...plain, statuses: [{ type: 'stealth', turnsLeft: 2 }, { type: 'shield', amount: 500 }] }
+const once = afterDefendingTurn(longer)
+ok('两回合隐身经过一次防守还剩一回合', once.statuses[0].turnsLeft === 1 && longer.statuses[0].turnsLeft === 2)
+ok('经过第二次防守仅余原护盾', afterDefendingTurn(once).statuses[0] === longer.statuses[1])
 ok('数据：变色龙技能为 Color Camouflage', chameleon?.skills?.[0]?.nameEn === 'Color Camouflage')
 console.log(`  变色龙：${chameleon?.name}（${chameleon?.atk}/${chameleon?.hp}，技能「${chameleon?.skills?.[0]?.name}」）`)
 
