@@ -12,6 +12,10 @@ export function isResistanceProtection(status) {
   return status.type === 'immune_tech' && status.source === 'event_drug_resistance'
 }
 
+export function expiresAfterOpposingTurn(status) {
+  return isResistanceProtection(status) || (status.type === 'stealth' && status.source === 'abyssal_dive')
+}
+
 /** 处理己方回合末的状态，更新卡牌并返回实际发生的事件。 */
 export function processStatuses(card) {
   if (!card || !card.statuses || card.statuses.length === 0) return []
@@ -20,6 +24,10 @@ export function processStatuses(card) {
   const remaining = []
 
   for (const status of card.statuses) {
+    if (expiresAfterOpposingTurn(status)) {
+      remaining.push(status)
+      continue
+    }
     switch (status.type) {
       case 'poison': {
         const hit = applyCardDamage(card, status.damage)
@@ -79,10 +87,6 @@ export function processStatuses(card) {
       }
 
       case 'immune_tech': {
-        if (isResistanceProtection(status)) {
-          remaining.push(status)
-          break
-        }
         // 科技免疫通常持续到战斗结束（turnsLeft=99），但仍支持回合递减
         if (status.turnsLeft > 1) {
           remaining.push({ ...status, turnsLeft: status.turnsLeft - 1 })

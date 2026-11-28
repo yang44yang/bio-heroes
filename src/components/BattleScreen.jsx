@@ -267,13 +267,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     }
     // 应用 Conundrum effect（HP bonus + 预置敌方单位）到 startBattle 入参
     const eff = conundrumEffect || {}
-    // preplaceEnemyCards: 把 ID 数组转成卡牌对象数组（等待期间病毒已扩散到战场）
-    const preplaceEnemyCards = Array.isArray(eff.preplaceEnemyCards)
-      ? eff.preplaceEnemyCards.map(id => {
-          const found = cards.find(c => c.id === id)
-          return found ? { ...found } : null
-        }).filter(Boolean)
-      : null
+    const supportIds = Array.isArray(eff.preplaceEnemyCards) ? [...eff.preplaceEnemyCards] : []
+    if (opening?.enemySupport) supportIds.push(opening.enemySupport)
+    const preplaceEnemyCards = supportIds.map(id => cards.find(c => c.id === id)).filter(Boolean)
     // Conundrum globalEffect: 字符串 → 数组（startBattle 接受数组）
     const globalEffects = eff.globalEffect ? [eff.globalEffect] : []
     battle.startBattle({
@@ -290,6 +286,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       testPlayerField: testArenaConfig?.playerField,
       testEnemyField: testArenaConfig?.enemyField,
       openingAlly: opening?.ally && cards.find(card => card.id === opening.ally),
+      openingDiscard: opening?.discard?.map(id => cards.find(card => card.id === id)).filter(Boolean),
       playerStartEnergy: testArenaConfig?.startEnergy ?? opening?.energy,
       enemyStartEnergy: testArenaConfig?.startEnergy,
     })
@@ -673,9 +670,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     // 第一次看到 Power Bank (turn 2+, PB intact)
     if (battle.turn === 2 && battle.playerPowerBank?.intact) showHint('power_bank')
     // 第一次手牌有锁定的 SSR
-    const hasLockedSSR = playerHand.hand.some(c => c.rarity === 'SSR' && c.factionRequirement)
+    const hasLockedSSR = playerHand.hand.some(c => c.rarity === 'SSR' && !canPlayWithMarkers(c, battle.playerDiscard))
     if (hasLockedSSR) showHint('ssr_locked')
-  }, [battle.turn, battle.playerPowerBank, playerHand.hand, showHint])
+  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint])
 
   useEffect(() => {
     // 第一次遇到守护卡
@@ -1581,7 +1578,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 {won ? t('battle.victory') : t('battle.defeat')}
               </motion.div>
               <div className="text-gray-400 text-sm mb-4">
-                {won ? t('battle.victoryMsg') : t('battle.defeatMsg')}
+                {won && campaignConfig?.observation ? (lang === 'en' ? campaignConfig.observationEn : campaignConfig.observation)
+                  : t(won ? 'battle.victoryMsg' : 'battle.defeatMsg')}
               </div>
 
               {/* Stats */}

@@ -16,7 +16,7 @@ import { getRandomQuiz, resetQuizHistory } from '../data/quizzes.js'
 import { recordQuizResult } from '../data/quizLeitner.js'
 import { getQuizMode } from '../utils/settings.js'
 import { triggerSkills } from '../engine/skillTriggers.js'
-import { processStatuses, removeNegativeStatuses, isResistanceProtection } from '../engine/statusEffects.js'
+import { processStatuses, removeNegativeStatuses, isResistanceProtection, expiresAfterOpposingTurn } from '../engine/statusEffects.js'
 import { settleCombatHit, resolveCardCombat, aggregateCombatMods, canCardAttack } from '../engine/combat.js'
 // S1: 规则守门人抽成 side 参数化的纯谓词（Node 可直测 → scripts/test-rules-gates.mjs）。
 // 本 commit 只把**玩家路径**接过去；ai* 仍是另一份实现，fork 还在（S4/S5 才拆）。
@@ -797,10 +797,18 @@ export function useBattle({ remoteEnemy = false } = {}) {
         }
       }
     }
-    // The other side's resistance covers this entire turn, including end-of-turn damage.
-    if (nextEnemy.some(c => c?.statuses?.some(isResistanceProtection))) {
-      nextEnemy = nextEnemy.map(c => c?.statuses?.some(isResistanceProtection)
-        ? { ...c, statuses: c.statuses.filter(s => !isResistanceProtection(s)) } : c)
+    // Keep the defending side's protection through the last attack and end-of-turn damage.
+    if (nextEnemy.some(c => c?.statuses?.some(expiresAfterOpposingTurn))) {
+      nextEnemy = nextEnemy.map(card => {
+        if (!card?.statuses?.some(expiresAfterOpposingTurn)) return card
+        const statuses = card.statuses.filter(s => !expiresAfterOpposingTurn(s))
+        if (card.statuses.some(s => s.type === 'stealth') && !statuses.some(s => s.type === 'stealth')) {
+          const message = `🌫️ ${card.name} 的隐身消失了`
+          addLog(message)
+          allEvents.push({ type: 'STEALTH_CLEAR', target: card.name, targetUid: card.uid, message })
+        }
+        return { ...card, statuses }
+      })
     }
     const action = { type: 'FIELDS_UPDATE', side, foe: oppSide, ownField: () => nextField,
       otherField: current => nextEnemy === enemyField ? current : nextEnemy }
@@ -1567,7 +1575,10 @@ export function useBattle({ remoteEnemy = false } = {}) {
     setSkillEvents([])
     dispatch({ type: 'POWERBANK_SET', side: 'player', powerBank: { stored: 0, intact: true } })
     dispatch({ type: 'POWERBANK_SET', side: 'enemy', powerBank: { stored: 0, intact: true } })
-    dispatch({ type: 'DISCARD_SET', side: 'player', pile: [] })
+    const openingDiscard = (spDecks.openingDiscard || []).map((card, i) => ({
+      ...card, uid: `opening_discard_player_${card.id}_${i}`, currentHp: 0, maxHp: card.hp,
+    }))
+    dispatch({ type: 'DISCARD_SET', side: 'player', pile: openingDiscard })
     dispatch({ type: 'DISCARD_SET', side: 'enemy', pile: [] })
     // SP decks (give each card a uid)
     const pSp = (spDecks.player || []).map((c, i) => ({ ...c, uid: `sp_p_${c.id}_${i}` }))
@@ -1641,7 +1652,11 @@ export function useBattle({ remoteEnemy = false } = {}) {
         }
         return next
       })
-      addLog(`🦠 等待期间，${cards.length} 个敌方单位已经入侵了战场！`)
+      if (spDecks.campaignConfig?.opening?.enemySupport) {
+        addLog(`${cards.map(c => c.name).join('、')} 已在敌方阵位。`)
+      } else {
+        addLog(`🦠 等待期间，${cards.length} 个敌方单位已经入侵了战场！`)
+      }
       // 不加入 summonedThisTurn → 它们可以立刻攻击
     }
     // 测试场：直接把卡摆到双方指定格（sparse 5-array 按 index 放；不加召唤疲劳 → 可立刻攻击）。

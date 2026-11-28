@@ -20,12 +20,18 @@ export default function ExpeditionBrief({ config, battle, hand, selected }) {
     note = en ? `Try playing ${shortName(partner)} in another empty slot.` : `再点${shortName(partner)}，把它放进另一个空位。`
   } else if (battle.turn === 1 && battle.phase === 'main' && !onField.length && hand.slice(0, 2).every(c => c.cost <= battle.playerEnergy)) {
     note = en ? config.briefEn : config.brief
-  } else if (battle.turn === 1 && onField.length === pair.length) {
-    note = pressure
-      ? (en ? 'Both are in position. End the turn to see what pressure changes.' : '水母和蜜蜂都就位了。结束回合，看看水压会改变谁的攻击。')
-      : (en ? 'Check the shields on the turtle and the crab, then attack.' : '看看海龟和寄居蟹身上的盾值，接下来可以发起攻击。')
+  } else if (battle.turn === 1 && battle.phase === 'main' && onField.length === pair.length) {
+    note = en ? config.readyBriefEn : config.readyBrief
   } else if (battle.turn === 2 && pressure && onField.length > 0) {
     note = (en ? 'Attack on the field now: ' : '下潜后，场上攻击为 ') + onField.map(c => shortName(c) + ' ' + c.atk).join(en ? ', ' : '、')
   }
-  return <aside className="ocean-note" aria-live="polite"><strong>{config.number} {config.stageName}</strong>{note}</aside>
+  let observation
+  if (config.stageId === 'stage_5_4' && battle.turn === 2) {
+    const patient = battle.playerField.find(c => c?.id === config.opening.ally && c.currentHp > 0)
+    if (patient) observation = en ? `Octopus HP now: ${patient.currentHp}/${patient.maxHp}. ` : `章鱼现在的生命为 ${patient.currentHp}/${patient.maxHp}。 `
+  }
+  if (config.stageId === 'stage_5_5' && battle.playerField.some(c => c?.id === 'sperm_whale' && c.currentHp > 0 && c.statuses.some(s => s.type === 'stealth'))) {
+    observation = en ? 'The whale is hidden. ' : '抹香鲸正在隐身。'
+  }
+  return <aside className="ocean-note" aria-live="polite"><strong>{config.number} {config.stageName}</strong>{observation}{note}</aside>
 }

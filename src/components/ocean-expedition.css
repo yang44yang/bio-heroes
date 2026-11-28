@@ -25,10 +25,9 @@
 }
 .ocean-stop-number {
   align-self: start; margin-top: 13px; position: relative; padding: 4px 0; text-align: center;
-  border: 1px solid var(--wake); border-radius: 20px; background: var(--coast); color: var(--sound);
+  border: 1px solid var(--sea); border-radius: 20px; background: var(--sea); color: var(--coast);
   font: 600 .9rem/1.25 Georgia,serif;
 }
-[data-open=true] > .ocean-stop-number { color: var(--coast); background: var(--sea); border-color: var(--sea); }
 .ocean-station {
   display: grid; grid-template-columns: clamp(62px,15vw,106px) 1fr; align-items: center; gap: clamp(10px,3vw,20px);
   padding: 9px 12px 9px 9px; border: 1px solid var(--wake); border-radius: 8px; background: var(--coast);
@@ -36,8 +35,7 @@
 .ocean-station img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
 .ocean-station h2 { color: var(--sea); font: 600 clamp(18px,3vw,23px)/1.3 "Songti SC",Georgia,serif; }
 .ocean-station p { margin-top: 3px; }
-.ocean-station small,.ocean-footnote { font-size: .82rem; color: var(--sound); }
-.ocean-station small { display: inline-block; margin-top: 4px; }
+.ocean-footnote { font-size: .82rem; color: var(--sound); }
 .ocean-station button { margin-top: 7px; min-height: 44px; padding: 6px 15px; background: var(--sea); color: var(--coast); border-radius: 5px; cursor: pointer; }
 .ocean-note { flex: none; margin: .1rem .125rem; padding: 5px 9px; border-inline-start: 3px solid #699b99; background: #21414b; color: #f4faf8; font: 500 13px/1.4 system-ui,sans-serif; }
 .ocean-note strong { margin-inline-end: .65em; }
