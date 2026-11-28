@@ -1,6 +1,6 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-11-28
-- 第 5 章「海洋深渊」五站均可用现有卡试玩。5-2 选靶看安康鱼守护，5-4 结束回合看管虫给章鱼回血，5-5 用抹香鲸的回声与深潜对阵大王乌贼。通关标记记录本次航线，正式战役星数与奖励独立结算。家庭试玩时可观察孩子能否自己找出守护目标，以及能否注意到管虫在什么时候回血。[五关航线](outputs/ui-review/第五章·五关航线.png) · [独立试玩](outputs/ui-review/第五章·海洋深渊试玩.html)
+- 第 5 章「海洋深渊」已随 `57176ee` 上线 [正式站五关航线](https://bio.socialcontract.capital/?preview=ocean)。用旧版实际抽过卡的测试档从首页连过五站，13 个存档项前后一致。GitHub CI 通过，正式域名 197/197 个文件与构建一致。回退包为 `/var/backups/bio-heroes/pre-ocean-20261128.UntQJW/site.tar.gz`，对应 `9b359c3`。下一步家庭试玩可观察孩子能否独立找到守护目标、看出管虫的回血时机。[离线试玩](outputs/ui-review/第五章·海洋深渊试玩.html)
 - 上次正式发布修复 AI 遇到标记或隐身守护时漏攻，以及测试场能误关原生守护的问题。10 张守护卡已逐张验过。发布前版本为 `e365283`，回退包为 `/var/backups/bio-heroes/pre-guard-targets-20261127.F221L1/site.tar.gz`。[正式发布及睫毛对局记录](https://app.notion.com/p/324264d1849280d2a69bfe448e64ff26)
 
 - 水彩战场和教学的守护卡在只有守护时也显示阵营外罩，另有护盾时才标剩余点数。[睫毛实战对照](outputs/ui-review/睫毛·守护与护盾.png)中左卡只有守护，右卡另有 3000 护盾。此修补的上一版为 `5ddbfa4`，发布前归档在 `/var/backups/bio-heroes/pre-guard-art-20261127.Eg3FRC/site.tar.gz`。
