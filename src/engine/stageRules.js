@@ -82,7 +82,7 @@ export function deepPressureLoss(card) {
 const deepSeaRule = {
   id: 'deep_sea_pressure',
   // 标记已被深海压力影响的卡（通过 status）
-  onTurnStart({ playerField, setPlayerField, addLog }) {
+  onTurnStart({ playerField, setPlayerField, addLog, recordPressure = false }) {
     // E5c-5：setPlayerField 是 reducer 垫片、updater 延迟执行 → 闭包内 affected++ 读不回。
     //   受影响计数从 playerField 快照同步算（谓词与下面 updater 一致），日志/banner 才能触发；
     //   ATK 扣减仍走 updater（对运行中场跑）。
@@ -93,11 +93,17 @@ const deepSeaRule = {
     const affected = playerField.filter(notMarineNoDebuff).length
     setPlayerField(prev =>
       prev.map(c => {
-        if (!notMarineNoDebuff(c)) return c
+        if (!c || c.currentHp <= 0) return c
+        if (!notMarineNoDebuff(c)) {
+          if (!recordPressure || c.pressureReading) return c
+          return { ...c, pressureReading: { before: c.atk, after: c.atk } }
+        }
         const loss = deepPressureLoss(c)
+        const after = Math.max(0, c.atk - loss)
         return {
           ...c,
-          atk: Math.max(0, c.atk - loss),
+          atk: after,
+          ...(recordPressure && { pressureReading: { before: c.atk, after } }),
           statuses: [...(c.statuses || []), { type: 'deep_pressure', turnsLeft: 99, amount: loss }],
         }
       })

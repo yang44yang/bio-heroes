@@ -3140,7 +3140,7 @@ const cards = [
     type: "character", faction: "nature", subType: "fish", set: "OCEAN",
     cost: 2, rarity: "SR", atk: 1000, hp: 3000, factionRequirement: null,
     skills: [
-      { name: "钻进触手", nameEn: "Tentacle Shelter", type: "unique", description: "出场时，为当前 HP 最低的一张友方卡添加 2000 点护盾", scienceNote: "小丑鱼身上裹着一层特别厚的黏液（比别的鱼厚 3-4 倍），让海葵的毒刺把它'认成自家人'不发射。于是它能钻进海葵的触手丛里躲天敌——就像给自己披了一层护盾，游戏里表现为给最虚弱的队友加盾。" },
+      { name: "钻进触手", nameEn: "Tentacle Shelter", type: "unique", description: "出场时，看其他队友的血条，给剩下那一截最短的队友加 2000 点护盾。一样短时选最左边的。", descriptionEn: "On play, give 2,000 shield to the other ally with the lowest percentage of health left. Ties go to the leftmost ally.", scienceNote: "小丑鱼身上裹着一层特别厚的黏液（比别的鱼厚 3-4 倍），让海葵的毒刺把它'认成自家人'不发射。于是它能钻进海葵的触手丛里躲天敌——就像给自己披了一层护盾，游戏里表现为给最虚弱的队友加盾。" },
       { name: "海葵蜇人", nameEn: "Anemone Sting", type: "unique", description: "被攻击时，对攻击者反击造成 1000 点伤害", scienceNote: "海葵的触手上长满'刺细胞'，像无数支微型毒针。小丑鱼帮海葵赶走啃食者、清理垃圾、用粪便给它'施肥'、游动带来氧气和食物碎屑；作为回报，海葵的毒刺替小丑鱼蜇退靠近的敌人——这是双方互相帮忙的互利共生。" },
     ],
     scienceCard: "小丑鱼和海葵是大海里最有名的'好搭档'！海葵的触手上长满会射毒针的'刺细胞'，别的鱼一碰就被蜇。可小丑鱼身上裹着一层特别厚的黏液（比普通鱼厚 3-4 倍，可能还会沾上海葵的黏液当'通行证'），毒刺就把它当自家人、不发射。于是小丑鱼住进触手丛里，天敌不敢追进来。它也没白住：帮海葵赶走专啃触手的蝴蝶鱼、清理垃圾、用粪便当肥料，游动时还带来新鲜氧气和食物碎屑。一个出'房子'，一个出'打扫和保安'，谁也离不开谁——这就是'互利共生'。",
@@ -3228,7 +3228,7 @@ const cards = [
     type: "character", faction: "nature", subType: "arthropod", set: "OCEAN",
     cost: 3, rarity: "SR", atk: 1500, hp: 4500, factionRequirement: null,
     skills: [
-      { name: "清洁站", nameEn: "Cleaning Station", type: "unique", description: "回合结束时，为当前 HP 最低的一张友方卡回复 1000 HP（帮它清掉寄生虫和坏死的皮）", scienceNote: "清洁虾会在珊瑚礁上开一个固定的'清洁站'。大鱼游过来停下，清洁虾就爬上去，把它们身上的寄生虫、坏死的皮和食物残渣一点点吃掉、清理干净——大鱼变得更健康，清洁虾也吃饱了。所以表现为每回合给最虚弱的队友'做清洁'回血。" },
+      { name: "清洁站", nameEn: "Cleaning Station", type: "unique", description: "我方回合结束时，看谁的血条剩下那一截最短，就给谁补最多 1000 生命。清洁虾也算，一样短时选最左边的。", descriptionEn: "At the end of your turn, heal the ally with the lowest percentage of health left by up to 1,000. The shrimp can heal itself. Ties go to the leftmost ally.", scienceNote: "清洁虾会在珊瑚礁上开一个固定的'清洁站'。大鱼游过来停下，清洁虾就爬上去，把它们身上的寄生虫、坏死的皮和食物残渣一点点吃掉、清理干净——大鱼变得更健康，清洁虾也吃饱了。所以表现为每回合给最虚弱的队友'做清洁'回血。" },
       { name: "信任休战", nameEn: "Trusted Truce", type: "unique", description: "出场时，解除所有友方卡的负面状态（中毒、沉睡等）", scienceNote: "神奇的是：连凶猛的大鱼、海鳗都会乖乖排队、张大嘴巴让小小的清洁虾钻进嘴里和鳃里清理，绝不把它吃掉——因为有清洁虾帮忙，大家都活得更好，这份'信任休战'是双方的互利共生。清理掉病灶和寄生虫，正像替全队解除负面状态。" },
     ],
     scienceCard: "在珊瑚礁里有一种神奇的'海底诊所'，开诊所的就是清洁虾！它会找一个固定的地方当'清洁站'，挥舞着白色的长触须打招呼：'看病的来排队啦～'。大鱼们就一条接一条游过来，安静地停下、张开嘴巴、撑开鳃盖。清洁虾爬上爬下，把它们身上的寄生虫、坏死的皮、食物残渣统统吃掉，连嘴里、牙缝里都清理得干干净净。最不可思议的是：哪怕是会吃虾的凶猛大鱼、长着尖牙的海鳗，也绝不会趁机一口吞掉清洁虾——因为大家都需要它'看病'，吃掉它就再也没人帮忙清理了。大鱼变健康，清洁虾吃饱饭，谁也离不开谁，这就是互利共生。",

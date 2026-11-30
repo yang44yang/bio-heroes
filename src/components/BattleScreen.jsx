@@ -1,5 +1,6 @@
 import { rallyCandidates } from '../engine/skillTemplates.js'
 import ExpeditionBrief from './ExpeditionBrief'
+import { expeditionVictoryNote } from '../data/oceanObservations'
 import { damageTargetSlot } from '../utils/damage.js'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import CardPortrait from '../appearance/CardPortrait'
@@ -45,6 +46,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const { t, lang, cardName, localName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
+  const endPlayLabel = t(layout ? 'battle.enterAttack' : 'battle.endPlay')
   const feedback = useBattleFeedback(battle, !!layout, playSound)
   // ★ 4b：battle / playerHand / enemyHand 现从 prop 收（HostBattleScreen 供）。playerDeckCards /
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
@@ -1214,7 +1216,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 手牌区 */}
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true">
-        {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}/>}
+        {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
+          endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard}/>}
         <div className="flex items-center gap-1 sm:gap-2 px-1">
           <span className="text-[10px] sm:text-xs text-gray-400">{t('battle.hand')}({playerHand.hand.length})</span>
           <span className="text-[10px] sm:text-xs text-gray-600">{t('battle.deckPile')}{playerHand.drawPileCount}</span>
@@ -1243,7 +1246,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 whileTap={{ scale: 0.95 }}
                 onClick={advancePhase}
               >
-                {t('battle.endPlay')}
+                {endPlayLabel}
               </motion.button>
             )}
             {isBattlePhase && (
@@ -1334,7 +1337,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         </div>
       </div>
 
-      {layout && <layout.Actions phase={battle.phase} selectedHand={selectedHand}
+      {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand}
         selectedAttacker={selectedAttacker}
         guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
           validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
@@ -1578,8 +1581,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 {won ? t('battle.victory') : t('battle.defeat')}
               </motion.div>
               <div className="text-gray-400 text-sm mb-4">
-                {won && campaignConfig?.observation ? (lang === 'en' ? campaignConfig.observationEn : campaignConfig.observation)
-                  : t(won ? 'battle.victoryMsg' : 'battle.defeatMsg')}
+                {(won && campaignConfig?.opening && expeditionVictoryNote(campaignConfig, battle, lang))
+                  || t(won ? 'battle.victoryMsg' : 'battle.defeatMsg')}
               </div>
 
               {/* Stats */}

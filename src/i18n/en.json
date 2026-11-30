@@ -80,6 +80,7 @@
   "battle.battlePhase": "Battle",
   "battle.enemyTurn": "Enemy...",
   "battle.waitingOpponent": "Opponent's turn — please wait…",
+  "battle.enterAttack": "Attack →",
   "battle.endPlay": "End Play →",
   "battle.endTurn": "End Turn",
   "battle.selectTarget": "Pick target",

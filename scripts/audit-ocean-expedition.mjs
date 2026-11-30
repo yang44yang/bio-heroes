@@ -15,16 +15,29 @@ const button = name => page.getByRole('button', { name }).first()
 const route = page.locator('.ocean-route')
 const row = side => page.locator(`[data-field-area][data-side="${side}"]`)
 const card = (side, id) => row(side).locator(`[data-card-id="${id}"]`).first()
-const hand = id => page.locator('[data-hand-card]').filter({ has: page.locator(`[data-card-id="${id}"]`) }).first().locator('[data-face-action]')
-const empty = row('player').locator('[data-placeable]:not(:has([data-card-id])) [data-face-action]').first()
-const action = selector => row('player').locator(selector + ' [data-face-action]').first()
+let classic = false
+const face = slot => classic ? slot.first() : slot.locator('[data-face-action]').first()
+const hand = id => face(page.locator('[data-hand-card]').filter({ has: page.locator(`[data-card-id="${id}"]`) }).first())
+const empty = () => face(row('player').locator(':scope > div:not(:has([data-card-id]))').first())
+const action = selector => face(row('player').locator(selector).first())
 const enemyTargets = row('enemy').locator('[data-attack-target]')
 const result = page.locator('.battle-result')
-const roundTwo = () => page.locator('.field-toolbar').getByText('第 2 回合').waitFor({ timeout: 16000 })
+const nextPhase = () => button(classic ? /结束出牌/ : /进入攻击/)
+const roundTwo = () => (classic ? page.locator('[data-top-bar]').getByText('R2', { exact: true })
+  : page.locator('.field-toolbar').getByText('第 2 回合')).waitFor({ timeout: 16000 })
+async function leaveBattle() {
+  if (classic) await button('🚪').click()
+  else {
+    await page.locator('.field-toolbar summary').click()
+    await button(/退出/).click()
+  }
+  await button('确认退出').click()
+  await route.waitFor()
+}
 
 async function play(id) {
   await hand(id).click()
-  await empty.click()
+  await empty().click()
 }
 async function openStop(number) {
   await route.getByRole('button', { name: new RegExp('^5-' + number) }).click()
@@ -33,7 +46,7 @@ async function openStop(number) {
 async function checkHp(side, id, hp) {
   await card(side, id).getByLabel('生命 ' + hp, { exact: true }).waitFor()
 }
-async function fight(focusId) {
+async function fight(focusId, playMoreCards = true) {
   // Drive the same controls as the player, including quizzes and environmental events.
   const deadline = Date.now() + 150000
   while (Date.now() < deadline) {
@@ -50,20 +63,22 @@ async function fight(focusId) {
       await button(/^确认$/).click()
     } else if (await button(/我看好了/).isVisible()) {
       await button(/我看好了/).click()
-    } else if (await button(/进入攻击/).isVisible()) {
+    } else if (await nextPhase().isVisible()) {
       const affordable = page.locator('[data-hand-card]:not(:has([data-shortfall],[data-faction-lock])) [data-face-action]').first()
       const freeSlots = row('player').locator(':scope > div:not(:has([data-card-id]))')
-      if (await affordable.isVisible() && await freeSlots.count()) {
+      if (playMoreCards && await affordable.isVisible() && await freeSlots.count()) {
         await affordable.click()
-        if (await empty.isVisible()) { await empty.click(); continue }
+        if (await empty().isVisible()) { await empty().click(); continue }
       }
-      await button(/进入攻击/).click()
+      await nextPhase().click()
     } else if (focusId && await enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) }).count()) {
-      await enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) }).locator('[data-face-action]').first().click()
-    } else if (await button(/^攻击主将$/).isVisible()) {
-      await button(/^攻击主将$/).click()
+      await face(enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) })).click()
+    } else if (await page.locator('[data-leader-panel][data-attack-target]').isVisible()) {
+      if (focusId === 'anglerfish') assert.match(await page.locator('.ocean-note').innerText(), /击败敌方主将/)
+      if (classic) await page.locator('[data-leader-panel][data-attack-target]').click()
+      else await button(/^攻击主将$/).click()
     } else if (await enemyTargets.count()) {
-      await enemyTargets.first().locator('[data-face-action]').click()
+      await face(enemyTargets.first()).click()
     } else if (await action('[data-ready]').isVisible()) {
       await action('[data-ready]').click()
     } else if (await button(/^结束回合$/).isVisible()) {
@@ -77,7 +92,8 @@ async function fight(focusId) {
 async function finish(number, focusId) {
   await fight(focusId)
   if (focusId) assert.equal(await card('enemy', focusId).count(), 0, 'Featured enemy was defeated')
-  if (number === 4) assert.match(await result.innerText(), /管虫体内住着细菌伙伴/)
+  if (number === 4) assert.match(await result.innerText(), /管虫给章鱼补了 1,000 生命/)
+  if (number === 5) assert.match(await result.innerText(), /回声找到了大王乌贼.*先退场/)
   await button(/^返回航线$/).click()
   await route.waitFor()
   assert.match(await route.locator('li').nth(number - 1).innerText(), /已通过/)
@@ -131,6 +147,7 @@ try {
   assert.equal(await enemyTargets.count(), 1)
   assert.equal(await enemyTargets.locator('[data-card-id=anglerfish]').count(), 1)
   assert.equal(await button(/^攻击主将$/).count(), 0)
+  assert.match(await page.locator('.ocean-note').innerText(), /安康鱼守护着队友，点它/)
   await enemyTargets.locator('[data-card-info]').first().click()
   await page.getByRole('dialog').waitFor()
   await button('关闭卡牌详情').click()
@@ -141,7 +158,7 @@ try {
   for (const [id, forecast] of [['jellyfish_stealth', '2000 → 2000'], ['bee_worker', '2000 → 1500']]) {
     await hand(id).click()
     assert((await page.locator('[data-pressure-forecast]').innerText()).includes(forecast))
-    await empty.click()
+    await empty().click()
   }
   await button(/进入攻击/).click()
   await button(/^结束回合$/).click()
@@ -188,14 +205,50 @@ try {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
   }
+  async function lateBee() {
+    await openStop(3)
+    await play('jellyfish_stealth')
+    await nextPhase().click()
+    await button(/^结束回合$/).click()
+    await roundTwo()
+    await play('bee_worker')
+    assert.match(await page.locator('.ocean-note').innerText(), /蜜蜂刚上场，下回合再看/)
+    await nextPhase().click()
+    await button(/^结束回合$/).click()
+    await page.locator('.ocean-note').filter({ hasText: /蜜蜂受压前后：2000 → 1500/ }).waitFor({ timeout: 16000 })
+    if (await button(/^确认$/).isVisible()) await button(/^确认$/).click()
+    await leaveBattle()
+  }
+  async function alternativeWins() {
+    await openStop(4)
+    await fight(null, false)
+    assert.match(await result.innerText(), /下次试试让管虫和受伤的章鱼一起上场/)
+    assert.doesNotMatch(await result.innerText(), /管虫给章鱼补了/)
+    await button(/^返回航线$/).click()
+    await openStop(5)
+    await play('sperm_whale')
+    await play('sea_turtle_navigator')
+    await fight(null, false)
+    assert.match(await result.innerText(), /回声找到了大王乌贼.*乌贼还在场上/)
+    assert.equal(await card('enemy', 'giant_squid').count(), 1)
+    await button(/^返回航线$/).click()
+  }
+  await lateBee()
+  await alternativeWins()
+  assert.deepEqual(await save(), before)
   await button(/^经典$/).click()
+  classic = true
   const classicSave = await save()
   await page.setViewportSize({ width: 390, height: 844 })
   await openStop(2)
   await page.locator('[data-top-bar]').getByText('R1', { exact: true }).waitFor()
-  await button('🚪').click()
-  await button('确认退出').click()
-  await route.waitFor()
+  assert.match(await page.locator('.ocean-note').innerText(), /结束出牌/)
+  await button(/结束出牌/).click()
+  await action('[data-ready]').click()
+  assert.match(await page.locator('.ocean-note').innerText(), /安康鱼守护着队友，点它/)
+  await leaveBattle()
+  await lateBee()
+  await alternativeWins()
   assert.equal(await route.getByRole('button', { name: /已通过 · 再试一次/ }).count(), 5)
   assert.deepEqual(await save(), classicSave)
   assert.deepEqual(errors, [])

@@ -57,7 +57,7 @@ function Resources({ side, energy, bank, onRelease }) {
   </div>
 }
 
-function Actions({ phase, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
+function Actions({ phase, endPlayLabel, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
   const { lang, t, cardName } = useLanguage()
   const en = lang === 'en'
   let hint
@@ -81,7 +81,7 @@ function Actions({ phase, selectedHand, selectedAttacker, guardTargeting, canPla
     else hint = en ? 'No attacks left this turn.' : '本回合没有可攻击的卡。'
   } else return null
   return <div className="field-actions"><span role="status">{hint}</span>
-    <button onClick={onNext}>{phase === 'main' ? (en ? 'Attack →' : '进入攻击 →') : t('battle.endTurn')}</button>
+    <button onClick={onNext}>{phase === 'main' ? endPlayLabel : t('battle.endTurn')}</button>
   </div>
 }
 

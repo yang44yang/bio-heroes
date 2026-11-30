@@ -1,9 +1,9 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-11-30
+- 第五章四项实战反馈已在本地修复。5-1 的卡面说明血条比例，5-2 的守护提示跟随选靶，5-3 分别记录每张卡的首次水压，5-4、5-5 按本局治疗、回声和乌贼退场情况收尾。网页版及[离线试玩](outputs/ui-review/第五章·海洋深渊试玩.html)均已回验。
 - 探险营地已随 `8c75629` 同步 GitHub main 并发布[正式站](https://bio.socialcontract.capital/)。85 套守卫、lint、构建及 [CI](https://github.com/yang44yang/bio-heroes/actions/runs/46346105458) 通过，正式域名全部 197 个文件哈希吻合。新档教学、老档续关、图鉴、组牌、双端联机均已在线回验。上线前归档 313 个文件，已演练同档回退和已打开旧标签页的刷新。下一步观察孩子能否独立续关、找到新卡。[回退手册](docs/home-rollback.md)
 - 第 5 章「海洋深渊」已随 `57176ee` 上线 [正式站五关航线](https://bio.socialcontract.capital/?preview=ocean)。用旧版实际抽过卡的测试档从首页连过五站，13 个存档项前后一致。GitHub CI 通过，正式域名 197/197 个文件与构建一致。回退包为 `/var/backups/bio-heroes/pre-ocean-20261128.UntQJW/site.tar.gz`，对应 `9b359c3`。下一步家庭试玩可观察孩子能否独立找到守护目标、看出管虫的回血时机。[离线试玩](outputs/ui-review/第五章·海洋深渊试玩.html)
 - 上次正式发布修复 AI 遇到标记或隐身守护时漏攻，以及测试场能误关原生守护的问题。10 张守护卡已逐张验过。发布前版本为 `e365283`，回退包为 `/var/backups/bio-heroes/pre-guard-targets-20261127.F221L1/site.tar.gz`。[正式发布及睫毛对局记录](https://app.notion.com/p/324264d1849280d2a69bfe448e64ff26)
-
 - 水彩战场和教学的守护卡在只有守护时也显示阵营外罩，另有护盾时才标剩余点数。[睫毛实战对照](outputs/ui-review/睫毛·守护与护盾.png)中左卡只有守护，右卡另有 3000 护盾。此修补的上一版为 `5ddbfa4`，发布前归档在 `/var/backups/bio-heroes/pre-guard-art-20261127.Eg3FRC/site.tar.gz`。
 - 教学毕业页采用双联奖票，两张分别展示 500 金币和够十连抽的 900 金币。Chrome 手机、平板视口走完五关，首次领取增加 1400 金币，重玩显示已领。[手机画面](outputs/ui-review/教学毕业·手机.png) · [平板画面](outputs/ui-review/教学毕业·平板.png)
 - [界面清晰度审计与复查](outputs/01a20cd0-ec2f-73d3-821f-a568b88c9ca9/界面清晰度审计与复查.xlsx)覆盖 10 个主界面。U04–U25 已修复，U01–U03 已回归，25/25 本地复测通过。工作簿内有逐条复测记录、62 张初审与修后截图，以及单独的设备与家测记录。

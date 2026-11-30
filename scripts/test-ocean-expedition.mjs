@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import cards from '../src/data/cards.js'
+import { expeditionVictoryNote } from '../src/data/oceanObservations.js'
 import { oceanStops } from '../src/data/oceanExpedition.js'
 import { campaignData } from '../src/data/campaignData.js'
 import { deepPressureLoss, getStageRule } from '../src/engine/stageRules.js'
@@ -45,6 +46,29 @@ for (const turn of [2, 3]) {
 function unit(id, hp = byId.get(id).hp) {
   return { ...byId.get(id), uid: id, currentHp: hp, maxHp: byId.get(id).hp, statuses: [] }
 }
+// The more depleted bar can belong to the ally with MORE remaining HP.
+const jelly = unit('jellyfish_stealth', 2000)
+const octopus = unit('octopus_genius', 2500)
+const clownfish = unit('clownfish_anemone')
+const shrimp = unit('cleaner_shrimp')
+for (const [source, timing, type, amount] of [[clownfish, 'onPlay', 'APPLY_SHIELD', 2000], [shrimp, 'onTurnEnd', 'HEAL', 1000]]) {
+  const events = triggerSkills(timing, { card: source, friendlyField: [jelly, octopus, source] })
+  assert(events.some(e => e.type === type && e.targetUid === octopus.uid && e.amount === amount))
+}
+const fullField = [unit('hermit_crab'), unit('jellyfish_stealth'), clownfish]
+assert.equal(triggerSkills('onPlay', { card: clownfish, friendlyField: fullField })[0].targetUid, fullField[0].uid)
+const diveField = [jelly, null]
+const applyPressure = () => rule.onTurnStart({ playerField: diveField, recordPressure: true,
+  setPlayerField(update) { diveField.splice(0, diveField.length, ...update(diveField)) }, addLog() {} })
+applyPressure()
+assert.deepEqual(diveField[0].pressureReading, { before: 2000, after: 2000 })
+diveField[1] = unit('bee_worker')
+assert.equal(diveField[1].pressureReading, undefined)
+applyPressure()
+assert.deepEqual(diveField[1].pressureReading, { before: 2000, after: 1500 })
+applyPressure()
+assert.equal(diveField[1].atk, 1500)
+
 const attacker = unit(lantern.opening.ally)
 const enemies = [unit(lantern.bossPreplaced), unit(lantern.opening.enemySupport)]
 assert.deepEqual([0, 1, -1].map(slot => attackTargetBlocker(enemies, attacker, slot)), [null, 'guard', 'guard'])
@@ -72,4 +96,13 @@ assert.deepEqual(processStatuses(whale), [])
 assert.equal(attackTargetBlocker([whale], squid, 0), 'stealth')
 assert.equal(attackTargetBlocker([afterDefendingTurn(whale)], squid, 0), null)
 assert(encounter.some(e => e.type === 'AOE_DAMAGE' && e.targetSlot === 0 && e.damage === 2500))
+const recap = (index, skillEvents, enemyField = []) => {
+  const { id, trial } = playable[index]
+  return expeditionVictoryNote({ ...trial, stageId: id }, { skillEvents, enemyField }, 'zh')
+}
+assert.match(recap(3, heals), /管虫给章鱼补了 1,000 生命/)
+assert.match(recap(3, []), /下次试试/)
+assert.match(recap(4, encounter, [squid]), /回声找到了大王乌贼.*乌贼还在场上.*下次/)
+assert.match(recap(4, encounter), /回声找到了大王乌贼.*先退场/)
+assert.match(recap(4, [], [squid]), /下次试试让抹香鲸出场/)
 console.log('All five expedition encounters and their loan-deck conditions verified.')

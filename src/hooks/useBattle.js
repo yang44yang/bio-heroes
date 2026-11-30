@@ -745,8 +745,14 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         addLog(evt.message)
       } else if (evt.type === 'HEAL' && evt.amount > 0) {
         const target = nextField.find(c => c && c.uid === evt.targetUid) || nextField.find(c => c && c.name === evt.target)
-        if (target) target.currentHp = Math.min(target.maxHp, target.currentHp + evt.amount)
-        addLog(evt.message)
+        if (!target || target.currentHp <= 0) continue
+        const healed = Math.min(evt.amount, target.maxHp - target.currentHp)
+        if (healed <= 0) continue
+        target.currentHp += healed
+        const message = healed === evt.amount ? evt.message : `${evt.source} 为 ${target.name} 回复 ${healed} HP`
+        addLog(message)
+        allEvents.push({ ...evt, amount: healed, message })
+        continue
       } else if (evt.type === 'OVERFLOW_DAMAGE' && evt.damage > 0) {
         // 扣敌方主人血（蛔虫 Nutrient Hijack 吸血等）
         dispatch({ type: 'LEADER_DAMAGE', side: oppSide, amount: evt.damage })
@@ -2292,6 +2298,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     if (stageRule?.onTurnStart) {
       const ruleEvents = stageRule.onTurnStart({
         turn: newTurn,
+        recordPressure: Boolean(campaignConfigRef.current?.opening),
         playerField: settled.player.field,
         setPlayerField,
         enemyField: settled.enemy.field,
