@@ -51,8 +51,10 @@ const art = Object.fromEntries(Object.entries(images).filter(([path]) => !path.e
 art.cheetah_sprinter.focus = '56% 38%'
 export { art as watercolorArt }
 
+export const chapterArt = { ch1: trainingArt, ch2: campaignArt, ch3: ecologyArt, ch4: medicineArt }
+
 export const themes = [classic, {
   id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', browserColor: '#f8f6ed', art,
-  campaignArt, chapterArt: { ch1: trainingArt, ch2: campaignArt, ch3: ecologyArt, ch4: medicineArt },
+  campaignArt, chapterArt,
   CatalogCard: SpecimenCard, CardVitals, CardNotes, GraduationPage, collectionArchive: true, battleLayout: fieldGuideLayout,
 }]

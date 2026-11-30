@@ -46,7 +46,7 @@ function getSkillIcon(skillName) {
   return '🎯' // 专属技能默认图标
 }
 
-export default function DeckBuilder({ onBack, onSelectDeck, collection, highlightCardIds = [], onHighlightExpire, recommendedFactions = null }) {
+export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, collection, highlightCardIds = [], onHighlightExpire, recommendedFactions = null }) {
   const { t, cardName, lang, localName } = useLanguage()
   // 如果传入collection，只显示玩家拥有的卡牌；否则显示全部（向后兼容）
   const ownedMainCards = useMemo(() => {
@@ -298,7 +298,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
               （从抽卡、闯关过来也是同一个界面，所以措辞要三条路都成立。） */}
           <div>
             <h1 className="text-2xl font-black text-yellow-400">{t('deck.title')}</h1>
-            <p className="text-xs text-gray-400 mt-0.5">{t('deck.subtitle')}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{t(manageOnly ? 'home.manageHint' : 'deck.subtitle')}</p>
           </div>
           <button
             className="text-sm px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg"
@@ -309,7 +309,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
         </div>
 
         {/* 一个卡组都没有时，先给一条「马上能玩」的路 —— 组卡是后面的事 */}
-        {!hasAnyDeck && (
+        {!hasAnyDeck && !manageOnly && (
           <motion.button
             className="w-full mb-5 py-4 bg-green-600 hover:bg-green-500 rounded-2xl text-white text-lg font-black shadow-lg"
             whileHover={{ scale: 1.02 }}
@@ -385,7 +385,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
                       {t('deck.repair')}
                     </button>
                   )}
-                  {slot && !issues && slot.main.length === DECK_SIZE && (
+                  {!manageOnly && slot && !issues && slot.main.length === DECK_SIZE && (
                     <button
                       className="text-xs px-3 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg font-bold"
                       onClick={() => handleSelectForBattle(i)}
@@ -433,7 +433,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
         </div>
 
         {/* Quick start with test deck */}
-        <div className="mt-6 text-center">
+        {!manageOnly && <div className="mt-6 text-center">
           <button
             className="text-xs text-gray-500 hover:text-gray-300"
             onClick={() => {
@@ -442,7 +442,7 @@ export default function DeckBuilder({ onBack, onSelectDeck, collection, highligh
           >
             {t('deck.defaultDeck')}
           </button>
-        </div>
+        </div>}
       </div>
     )
   }

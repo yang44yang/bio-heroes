@@ -13,11 +13,11 @@ React 19 + Vite 7 + Tailwind 4 + Framer Motion 12 的卡牌对战网页游戏（
 
 ## 2. 顶层结构与屏幕路由
 
-入口 `src/App.jsx` 用一个 `screen` state 做屏幕切换（非 react-router）。`TitleScreen` 随入口同步加载，其余屏幕全部 `React.lazy` 懒加载分包：
+入口 `src/App.jsx` 用一个 `screen` state 做屏幕切换（非 react-router）。默认首页为 `CampHome`。它和可切回的 `TitleScreen` 随入口同步加载。教学与战役共用 `src/data/homeJourney.js` 确定续关位置。
 
 ```
 App.jsx  (screen state + 全局经济/存档/成就编排)
- ├─ 'title'       TitleScreen          主菜单（同步加载）
+ ├─ 'title'       CampHome / TitleScreen 探险营地 / 旧版首页
  ├─ 'tutorial'    TutorialScreen       教学关（3 基础 + 2 进阶）
  ├─ 'campaign'    CampaignScreen       闯关战役（4 章 29 关）
  ├─ 'battle'      HostBattleScreen     ★ 单机 / 测试场的战斗入口：调 useBattle + 两个 useHand，

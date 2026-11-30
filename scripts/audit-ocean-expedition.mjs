@@ -94,8 +94,12 @@ try {
   const url = new URL(process.env.QA_URL || portable.href)
   await page.goto(url.href)
   if (url.protocol !== 'file:' && !url.searchParams.has('preview')) {
-    if (!process.env.QA_STORAGE_STATE) await button(/我已经会玩了，跳过/).click()
-    await button(/闯关战役/).click()
+    await page.locator('.camp-page, .home-menu').first().waitFor()
+    if (await page.locator('.camp-page').isVisible()) await button(/^选择关卡$/).click()
+    else {
+      if (await button(/我已经会玩了，跳过/).isVisible()) await button(/我已经会玩了，跳过/).click()
+      await button(/闯关战役/).click()
+    }
     await button(/查看试玩航线/).click()
   }
   await route.waitFor()
@@ -117,6 +121,7 @@ try {
   await finish(1)
   assert.deepEqual(await save(), before, 'The first loan battle must preserve the player save')
 
+  await page.setViewportSize({ width: 390, height: 844 })
   await openStop(2)
   await play('hermit_crab')
   await play('electric_eel_battery')
@@ -126,9 +131,12 @@ try {
   assert.equal(await enemyTargets.count(), 1)
   assert.equal(await enemyTargets.locator('[data-card-id=anglerfish]').count(), 1)
   assert.equal(await button(/^攻击主将$/).count(), 0)
+  await enemyTargets.locator('[data-card-info]').first().click()
+  await page.getByRole('dialog').waitFor()
+  await button('关闭卡牌详情').click()
+  assert.equal(await enemyTargets.locator('[data-card-id=anglerfish]').count(), 1)
   await finish(2, 'anglerfish')
 
-  await page.setViewportSize({ width: 390, height: 844 })
   await openStop(3)
   for (const [id, forecast] of [['jellyfish_stealth', '2000 → 2000'], ['bee_worker', '2000 → 1500']]) {
     await hand(id).click()
@@ -182,6 +190,7 @@ try {
   }
   await button(/^经典$/).click()
   const classicSave = await save()
+  await page.setViewportSize({ width: 390, height: 844 })
   await openStop(2)
   await page.locator('[data-top-bar]').getByText('R1', { exact: true }).waitFor()
   await button('🚪').click()

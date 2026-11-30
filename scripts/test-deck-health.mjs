@@ -128,7 +128,7 @@ ok('⑤ ★ 修正用的是玩家拥有的卡池（不得拿全卡池去补）',
 // ⚠️ 这条曾写成 /issues/.test(db) —— 太松：源码里别处也有这个词，把「出战」闸门拆掉都不会红
 //    （变异测试当场抓到）。改成检查那道闸本身：出战按钮必须挂在 !issues 上。
 ok('⑤ ★ 超限的卡组不许直接「出战」（出战按钮必须挂在 !issues 上，否则揣着违规的牌就开打了）',
-  /\{slot && !issues && slot\.main\.length === DECK_SIZE && \(/.test(db))
+  /\{!manageOnly && slot && !issues && slot\.main\.length === DECK_SIZE && \(/.test(db))
 ok('⑤ ★ 超限时改为显示「修正」按钮（不能只是不给出战、又不给出路）',
   /\{slot && issues && \([\s\S]{0,300}handleRepair\(i\)/.test(db))
 

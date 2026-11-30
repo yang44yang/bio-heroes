@@ -28,6 +28,10 @@ function arrayToCollectionMap(ids) {
   return map
 }
 
+function recentCards(previous, gained) {
+  return [...new Set([...gained].reverse().concat(Array.isArray(previous) ? previous : []))].slice(0, 3)
+}
+
 function loadEconomy() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -208,6 +212,7 @@ export function useEconomy() {
       fragments: newFragments,
       pityCounter: newPity,
       totalPulls: prev.totalPulls + pulledCards.length,
+      recentCardIds: recentCards(prev.recentCardIds, results.filter(card => !card.isDupe).map(card => card.id)),
     }
     stateRef.current = nextState
     setState(nextState)
@@ -260,6 +265,7 @@ export function useEconomy() {
       return {
         ...prev,
         collection: newCollection,
+        recentCardIds: prev.collection[evo.targetCardId] ? prev.recentCardIds : recentCards(prev.recentCardIds, [evo.targetCardId]),
         fragments: newFragments,
       }
     })
@@ -336,6 +342,7 @@ export function useEconomy() {
     const next = {
       ...prev,
       unlockedSPs: [...(prev.unlockedSPs || []), spId],
+      recentCardIds: prev.collection[spId] ? prev.recentCardIds : recentCards(prev.recentCardIds, [spId]),
       // 真正进库（镜像 pullCards）：DeckBuilder/图鉴 只认 collection，不写就永远进不了卡组 → 解锁=空欢喜
       collection: { ...prev.collection, [spId]: prev.collection[spId] || 1 },
     }
@@ -382,6 +389,7 @@ export function useEconomy() {
     fragments: state.fragments,
     pityCounter: state.pityCounter,
     totalPulls: state.totalPulls,
+    recentCardIds: Array.isArray(state.recentCardIds) ? state.recentCardIds : [],
     isNewPlayer: !!state.isNewPlayer,
     unlockedSPs: state.unlockedSPs || [],
     unlockedAchievements: state.unlockedAchievements || [],

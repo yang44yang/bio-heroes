@@ -9,6 +9,7 @@ import {
   missingPrerequisites, nextStageFor, isStageUnlocked, isChapterComplete, getTotalStars, getMaxStars,
   calculateStars,
 } from '../data/campaignData'
+import { withTutorialStars } from '../data/homeJourney'
 import { loadTutorialProgress } from '../data/tutorialData'
 import { loadDecks } from '../utils/decks'
 import { FACTIONS } from '../data/deckRules'
@@ -24,12 +25,16 @@ import { useLanguage } from '../i18n/LanguageContext'
  *   onStartTutorial: (tutorialLevel) => void — 启动教学关卡
  *   economy: useEconomy()
  */
-export default function CampaignScreen({ activeChapter, onChapterChange, onBack, onOpenOcean, onStartBattle, onStartTutorial, economy }) {
+export default function CampaignScreen({ initialStageId, activeChapter, onChapterChange, onBack, onOpenOcean, onStartBattle, onStartTutorial, economy }) {
   const { t, lang, cardName } = useLanguage()
   const { theme } = useAppearance()
-  const [progress, setProgress] = useState(() => loadCampaignProgress())
-  const [selectedStage, setSelectedStage] = useState(null) // 详情弹窗
+  const [progress, setProgress] = useState(() => withTutorialStars(loadCampaignProgress(), loadTutorialProgress()))
   const chapter = campaignData.chapters[activeChapter]
+  const [selectedStage, setSelectedStage] = useState(() => {
+    const stage = chapter.stages.find(s => s.id === initialStageId)
+    if (!stage) return null
+    return isStageUnlocked(stage.id, progress) ? { ...stage, chapter } : null
+  })
   const [lockedTarget, setLockedTarget] = useState(null)
   const lockedHint = useRef(null)
   useEffect(() => { if (lockedTarget) lockedHint.current?.focus() }, [lockedTarget])
@@ -38,27 +43,6 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
   const panorama = theme.chapterArt?.[chapter.id]
   const opponents = new Set(selectedStage?.enemyConfig?.deck)
   const encounterCards = [...opponents].slice(0, 3).map(id => ALL_DEX_CARDS.find(card => card.id === id)).filter(Boolean)
-
-  // 同步教学关卡进度到战役进度
-  useEffect(() => {
-    const tutProgress = loadTutorialProgress()
-    if (tutProgress.completedLevels.length > 0) {
-      setProgress(prev => {
-        const next = { ...prev, stageStars: { ...prev.stageStars } }
-        tutProgress.completedLevels.forEach(lvl => {
-          // 用当前关卡 id 格式 stage_1_N（章1 = 5 个教学关）。历史 bug：这里曾写旧连字符格式 1-N，
-          // 而 loadCampaignProgress 迁移后关卡 id 已是 stage_1_N → 旧格式写回成「幽灵 key」，
-          // 与 stage_1_N 并存被 getTotalStars 双算，导致右上角 ★ 已得星 > 总星数。
-          const stageId = `stage_1_${lvl}`
-          if (!next.stageStars[stageId]) {
-            next.stageStars[stageId] = 3 // 教学完成默认3星
-          }
-        })
-        saveCampaignProgress(next)
-        return next
-      })
-    }
-  }, [])
 
   const totalStars = getTotalStars(progress)
   const maxStars = getMaxStars()
@@ -71,8 +55,9 @@ export default function CampaignScreen({ activeChapter, onChapterChange, onBack,
 
   // 进入页面时检查里程碑奖励（补发机制）
   useEffect(() => {
-    const prog = loadCampaignProgress()
-    let changed = false
+    const saved = loadCampaignProgress()
+    const prog = withTutorialStars(saved, loadTutorialProgress())
+    let changed = prog !== saved
     const stars = getTotalStars(prog)
     if (stars >= 30 && !prog.claimedRewards?.star_milestone_30) {
       prog.claimedRewards = prog.claimedRewards || {}

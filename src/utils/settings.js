@@ -35,3 +35,18 @@ export function getAppearanceId() {
 export function setAppearanceId(appearance) {
   write({ appearance })
 }
+
+export function getHomeLayout() {
+  const override = new URLSearchParams(window.location.search).get('home')
+  if (override === 'legacy' || override === 'camp') return override
+  return read().homeLayout === 'legacy' ? 'legacy' : 'camp'
+}
+
+export function saveHomeLayout(homeLayout) {
+  write({ homeLayout })
+  const url = new URL(window.location.href)
+  if (url.searchParams.has('home')) {
+    url.searchParams.delete('home')
+    window.history.replaceState(window.history.state, '', url)
+  }
+}

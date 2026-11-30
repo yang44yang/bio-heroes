@@ -1,8 +1,9 @@
-import React, { useLayoutEffect, useState, useRef } from 'react'
+import React, { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
 import { exportSave, readSaveFile, applySaveData, resetSave } from '../utils/saveManager'
 import { getQuizMode, setQuizMode } from '../utils/settings'
+import { AppearanceOptions } from '../appearance/ThemeBar'
 import { useLanguage } from '../i18n/LanguageContext'
 
 // ================================================================
@@ -15,8 +16,19 @@ import { useLanguage } from '../i18n/LanguageContext'
 //  ☠️ 必须是 **fixed 浮层**，不能是旧那种内联展开：内联展开会把首页撑高，横屏当场溢出。
 //     浮层脱离文档流，开多大都不会给首页添一像素。（守卫 test-title-menu ④ 钉死）
 // ================================================================
-export default function MoreMenu({ open, openerRef, onClose, graduated, onOpenCollection, onOpenTutorial, onOpenTestArena }) {
+export default function MoreMenu({ camp = false, onSwitchHome, open, openerRef, onClose, graduated, onOpenCollection, onOpenTutorial, onOpenTestArena }) {
   const { t, lang, toggleLang } = useLanguage()
+  const [sound, setSound] = useState(null)
+  const [muted, setMuted] = useState(false)
+  useEffect(() => {
+    if (!open || !camp) return
+    let active = true
+    import('../audio/soundManager').then(api => {
+      if (active) { setSound(api); setMuted(api.isMuted()) }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [open, camp])
+  const title = t(camp ? 'home.settings' : 'menu.more')
   const [importMsg, setImportMsg] = useState(null)
   const [quizMode, setQuizModeState] = useState(() => getQuizMode())
   const fileRef = useRef(null)
@@ -115,7 +127,7 @@ export default function MoreMenu({ open, openerRef, onClose, graduated, onOpenCo
           {/* 点背景关掉 */}
           <div className="absolute inset-0 bg-black/70" onClick={closeMenu} />
 
-          <motion.div {...dialog} aria-label={t('menu.more')}
+          <motion.div {...dialog} aria-label={title}
             className="relative w-full max-w-xs bg-gray-800 rounded-2xl border border-gray-700 p-4 max-h-[80vh] overflow-y-auto"
             initial={{ scale: 0.96, y: 8 }}
             animate={{ scale: 1, y: 0 }}
@@ -123,7 +135,7 @@ export default function MoreMenu({ open, openerRef, onClose, graduated, onOpenCo
             transition={{ duration: 0.15 }}
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-base font-black text-gray-200">{t('menu.more')}</span>
+              <span className="text-base font-black text-gray-200">{title}</span>
               <button
                 className="text-gray-500 hover:text-gray-300 text-sm px-2 py-1"
                 onClick={closeMenu}
@@ -173,6 +185,15 @@ export default function MoreMenu({ open, openerRef, onClose, graduated, onOpenCo
               </button>
             </div>
 
+            <div className="space-y-2 mt-2">
+              {camp && <AppearanceOptions />}
+              {camp && sound && <button className={rowCls} onClick={() => setMuted(sound.toggleMute())}>
+                {t(muted ? 'home.soundOff' : 'home.soundOn')}
+              </button>}
+              {onSwitchHome && <button className={rowCls} onClick={onSwitchHome}>
+                {t(camp ? 'home.useLegacy' : 'home.useCamp')}
+              </button>}
+            </div>
             {/* ——— 家长专区 ——— */}
             <div className="pt-3 mt-3 border-t border-gray-700">
               <div className="text-xs text-gray-500 mb-2">{t('menu.parentZone')}</div>

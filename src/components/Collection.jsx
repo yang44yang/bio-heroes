@@ -19,7 +19,7 @@ const cardMap = Object.fromEntries(allCards.map(c => [c.id, c]))
 // 稀有度颜色
 const rarityLabel = { R: 'text-blue-400', SR: 'text-purple-400', SSR: 'text-yellow-400' }
 
-export default function Collection({ onBack, economy }) {
+export default function Collection({ onBack, economy, initialCardId }) {
   const { t, lang, cardName, skillName, localName } = useLanguage()
   const { theme } = useAppearance()
   const Archive = theme.collectionArchive ? 'details' : 'div'
@@ -27,7 +27,7 @@ export default function Collection({ onBack, economy }) {
   const [filterFaction, setFilterFaction] = useState('all')
   const [filterType, setFilterType] = useState('all')
   const [filterSet, setFilterSet] = useState('all')
-  const [selectedCard, setSelectedCard] = useState(null)
+  const [selectedCard, setSelectedCard] = useState(() => economy.collection[initialCardId] ? cardMap[initialCardId] ?? null : null)
   const [showEvolutionChain, setShowEvolutionChain] = useState(null) // chain id
   const [evolving, setEvolving] = useState(false) // 进化动画中
   const [sellAmount, setSellAmount] = useState(1)

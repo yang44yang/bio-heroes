@@ -19,7 +19,7 @@ import { useAppearance } from '../appearance/Appearance'
 
 const BIG = 'w-full rounded-2xl text-white font-black shadow-lg py-2.5 sm:py-4 text-lg sm:text-xl'
 
-export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollection, onOpenTutorial, onOpenCampaign, onOpenDailyChallenge, onOpenTestArena, onOpenPvp, daily, economy }) {
+export default function TitleScreen({ onSwitchHome, onStartBattle, onOpenGacha, onOpenCollection, onOpenTutorial, onOpenCampaign, onOpenDailyChallenge, onOpenTestArena, onOpenPvp, daily, economy }) {
   const { t } = useLanguage()
   const { theme } = useAppearance()
   const moreButton = useRef(null)
@@ -184,6 +184,7 @@ export default function TitleScreen({ onStartBattle, onOpenGacha, onOpenCollecti
 
       {/* === ⚙️ 更多：二级菜单（浮层，不占首页高度） === */}
       <MoreMenu
+        onSwitchHome={onSwitchHome}
         open={showMore} openerRef={moreButton}
         onClose={() => setShowMore(false)}
         graduated={graduated}

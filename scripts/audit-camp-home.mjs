@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { SAVE_KEYS } from '../src/utils/saveManager.js'
+import { ALL_DEX_CARDS } from '../src/data/dexSets.js'
+
+const require = createRequire(import.meta.url)
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const url = new URL(process.env.QA_URL || 'http://127.0.0.1:4317')
+const baseline = process.env.QA_BASELINE_DIST
+const archiveProfile = process.env.QA_STORAGE_STATE
+  ? JSON.parse(await readFile(process.env.QA_STORAGE_STATE, 'utf8')).origins[0].localStorage : []
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
+const errors = []
+const button = (page, name) => page.getByRole('button', { name }).first()
+const screen = (page, name) => page.locator('[data-game-screen="' + name + '"]')
+async function open(width, height, records = []) {
+  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce',
+    storageState: { cookies: [], origins: [{ origin: url.origin, localStorage: records }] } })
+  const page = await context.newPage()
+  page.setDefaultTimeout(9000)
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto(url.href)
+  await page.locator('.camp-page').waitFor()
+  return page
+}
+const stored = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem('bio-heroes-' + k)), key)
+
+async function newPlayer() {
+  const page = await open(390, 844)
+  for (const hub of ['.camp-collection', '.camp-decks', '.camp-battle']) {
+    const box = await page.locator(hub).boundingBox()
+    assert(box.x >= 0 && box.x + box.width <= 391 && box.y + box.height <= 844)
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '手机首页.png') })
+  await button(page, '开始第一次战斗').click()
+  await button(page, '开始！').click()
+  const board = page.locator('[data-tutorial-board="1"]')
+  await board.waitFor()
+  let inspected = false
+  while (await board.count()) {
+    const action = board.locator('button[data-lesson-action]').first()
+    if (!inspected && await board.getAttribute('data-tutorial-step') === 'play_card_1') {
+      await board.locator('[data-hand-card]:has([data-lesson-action]) [data-card-info]').first().click()
+      await button(page, '关闭卡牌详情').click()
+      assert.equal(await board.getAttribute('data-tutorial-step'), 'play_card_1')
+      inspected = true
+    }
+    const tab = action.locator('.lesson-action-tab')
+    await (await tab.count() ? tab : action).click()
+    await page.waitForTimeout(80)
+  }
+  assert(inspected)
+  assert.deepEqual((await stored(page, 'campaign')).homeResume, { id: 'stage_1_1', finished: true })
+  await page.reload()
+  await button(page, '继续探险').click()
+  await button(page, '开始！').click()
+  await page.locator('[data-tutorial-board="2"]').waitFor()
+  await page.reload()
+  await button(page, '继续探险').click()
+  assert.deepEqual((await stored(page, 'campaign')).homeResume, { id: 'stage_1_2', finished: false })
+  console.log('PASS fresh tutorial, field detail, first clear and interrupted second lesson')
+  await page.context().close()
+}
+
+async function collectionAndDecks() {
+  const page = await open(1024, 768)
+  const scene = await page.locator('.camp-scene').boundingBox()
+  assert((await page.locator('.camp-collection').boundingBox()).x > scene.x + scene.width)
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '横屏首页.png') })
+  await page.locator('.camp-collection').click()
+  await screen(page, 'collection').locator('[data-card-id]').first().waitFor()
+  await button(page, /返回/).click()
+  await page.locator('.camp-decks').click()
+  await button(page, /新建/).click()
+  await screen(page, 'deckBuilder').locator('[data-card-id]').first().waitFor()
+  await page.reload()
+  await button(page, /每日挑战/).click()
+  await screen(page, 'daily').waitFor()
+  await page.reload()
+  await button(page, /抽卡/).click()
+  const index = ALL_DEX_CARDS.filter(c => c.type !== 'sp' && c.rarity === 'R')
+  const id = 'norovirus_storm'
+  await button(page, /单抽/).evaluate((btn, roll) => {
+    const random = Math.random
+    const rolls = [.95, roll]
+    Math.random = () => rolls.shift() ?? random()
+    try { btn.click() } finally { Math.random = random }
+  }, (index.findIndex(c => c.id === id) + .5) / index.length)
+  const reveal = page.locator('[data-showcase-card="' + id + '"]')
+  await reveal.waitFor()
+  await reveal.locator('button').last().click()
+  await button(page, /返回/).click()
+  await page.locator('.camp-cards button').first().click()
+  const detail = page.getByRole('dialog')
+  await detail.waitFor()
+  assert.match(await detail.innerText(), /诺如/)
+  assert.equal((await stored(page, 'economy')).recentCardIds[0], id)
+  await page.keyboard.press('Escape')
+  await button(page, /返回/).click()
+  await page.locator('.camp-battle').click()
+  await button(page, /和电脑玩/).click()
+  await button(page, /一键组卡/).click()
+  await screen(page, 'battle').waitFor()
+  await button(page, /不换了/).click()
+  await button(page, /进入攻击/).waitFor()
+  console.log('PASS tablet layout, collection, editor, daily, actual draw, recent card and solo battle')
+  await page.context().close()
+}
+
+async function returningPlayer() {
+  const player = new Map(archiveProfile.map(item => [item.name, item.value]))
+  player.set('bio-heroes-intro-seen', 'skipped')
+  // Prior to the campaign ID migration the second boss was stored as 2-4.
+  player.set('bio-heroes-campaign', JSON.stringify({ stageStars: { '2-4': 1 }, claimedRewards: { '2-4_first': true } }))
+  const page = await open(390, 844, [...player].map(([name, value]) => ({ name, value })))
+  const wallet = await stored(page, 'economy')
+  if (player.has('bio-heroes-economy')) assert.deepEqual(wallet, JSON.parse(player.get('bio-heroes-economy')))
+  await button(page, '继续探险').click()
+  await page.getByRole('dialog', { name: '电鳗风暴' }).waitFor()
+  await button(page, /开始战斗/).click()
+  await button(page, /一键组卡/).click()
+  await screen(page, 'battle').waitFor()
+  await page.reload()
+  await button(page, '继续探险').click()
+  await page.getByRole('dialog', { name: '电鳗风暴' }).waitFor()
+  const campaign = await stored(page, 'campaign')
+  assert.equal(campaign.stageStars.stage_2_8, 1)
+  assert.equal(campaign.claimedRewards.stage_2_8_first, true)
+  assert.deepEqual(campaign.homeResume, { id: 'stage_3_1', finished: false })
+  await page.reload()
+  await page.locator('.camp-gear').click()
+  await button(page, '经典').click()
+  assert.equal(await page.locator('html').getAttribute('data-ui-theme'), 'classic')
+  await button(page, '切换到旧版首页').click()
+  await page.locator('.home-menu').waitFor()
+  await page.reload()
+  await page.locator('.home-menu').waitFor()
+  await button(page, /更多/).click()
+  await button(page, '切换到探险营地').click()
+  await page.locator('.camp-scene').getByText('电鳗风暴').waitFor()
+  await page.goto(new URL('?home=legacy', url).href)
+  await page.locator('.home-menu').waitFor()
+  await page.goto(url.href)
+  await page.locator('.camp-page').waitFor()
+  if (baseline) {
+    const oldSite = async route => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname)
+      await route.fulfill({ path: join(baseline, path === '/' ? 'index.html' : path) })
+    }
+    const pattern = url.origin + '/**'
+    const snapshot = () => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), SAVE_KEYS)
+    const before = await snapshot()
+    await page.route(pattern, oldSite)
+    await page.reload()
+    await page.locator('.home-menu').waitFor()
+    await button(page, /闯关战役/).click()
+    await screen(page, 'campaign').waitFor()
+    assert.deepEqual(await stored(page, 'campaign'), campaign)
+    assert.deepEqual(await stored(page, 'economy'), wallet)
+    assert.deepEqual(await snapshot(), before, 'Archived build can read all current save keys')
+    await page.unroute(pattern, oldSite)
+    await page.reload()
+    await page.locator('.camp-page').waitFor()
+    await button(page, '继续探险').click()
+    await page.getByRole('dialog', { name: '电鳗风暴' }).waitFor()
+  }
+  console.log('PASS historical save, chapter migration, campaign start, reload, classic layout and rollback' + (baseline ? ' using archived site' : ' switches'))
+  await page.context().close()
+}
+
+async function familyBattle() {
+  const host = await open(1024, 768)
+  const guest = await open(390, 844)
+  for (const page of [host, guest]) {
+    await page.locator('.camp-battle').click()
+    await button(page, /和家人玩/).click()
+    await screen(page, 'pvp').waitFor()
+  }
+  await button(host, /创建房间/).click()
+  const code = host.locator('.text-5xl').filter({ hasText: /[A-Z0-9]{4}/ })
+  await code.waitFor()
+  await guest.getByPlaceholder('房间码').fill((await code.textContent()).trim())
+  await button(guest, '加入').click()
+  for (const page of [host, guest]) await button(page, /队$/).click()
+  await button(host, /开始对战/).click()
+  for (const page of [host, guest]) await button(page, /不换了/).click()
+  await button(host, /进入攻击/).click()
+  await button(host, /结束回合/).click()
+  await button(guest, /进入攻击/).waitFor()
+  console.log('PASS two independent family players joined a real room and exchanged turns')
+  await Promise.all([host.context().close(), guest.context().close()])
+}
+
+try {
+  for (const run of [newPlayer, collectionAndDecks, returningPlayer, familyBattle]) {
+    if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

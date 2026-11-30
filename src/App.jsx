@@ -2,6 +2,9 @@ import React, { useState, Suspense, lazy, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { LanguageProvider } from './i18n/LanguageContext'
 import TitleScreen from './components/TitleScreen'
+import CampHome from './components/CampHome'
+import { getHomeLayout, saveHomeLayout } from './utils/settings'
+import { rememberStage } from './data/homeJourney'
 import ThemeBar from './appearance/ThemeBar'
 import { playerTestDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
@@ -70,11 +73,19 @@ function buildEnemyDeck(deckIds) {
 }
 
 export default function App() {
-  // 首次进入：检查是否需要自动开始教学
+  const [homeLayout, setHomeLayout] = useState(getHomeLayout)
+  const campHome = homeLayout === 'camp'
+  const Home = campHome ? CampHome : TitleScreen
+  function switchHome() {
+    const layout = campHome ? 'legacy' : 'camp'
+    saveHomeLayout(layout)
+    setHomeLayout(layout)
+  }
+
   const [screen, setScreen] = useState(() => {
     if (document.getElementById('root')?.dataset.start === 'ocean' ||
         new URLSearchParams(window.location.search).get('preview') === 'ocean') return 'ocean'
-    // 首次进入：显示主菜单+IntroModal（而不是直接跳教学）
+    if (campHome || new URLSearchParams(window.location.search).has('home')) return 'title'
     if (!localStorage.getItem('bio-heroes-intro-seen')) return 'title'
     const tut = loadTutorialProgress()
     if (localStorage.getItem('bio-heroes-intro-seen') !== 'skipped' && !tut.graduated && tut.completedLevels.length === 0) {
@@ -102,6 +113,10 @@ export default function App() {
   const campaignStageRef = useRef(null) // 当前战斗的关卡配置
   const pendingCampaignRef = useRef(null) // 等待选卡组后开始的闯关配置
   const [activeChapter, setActiveChapter] = useState(0)
+  const [campaignEntry, setCampaignEntry] = useState(null)
+  const [collectionEntry, setCollectionEntry] = useState(null)
+  const [manageDecks, setManageDecks] = useState(false)
+  const tutorialOrigin = useRef('title')
   const deckOrigin = useRef('title')
   const previousPull = useRef([])
 
@@ -220,6 +235,7 @@ export default function App() {
 
       // 更新闯关进度
       const prog = loadCampaignProgress()
+      prog.homeResume = { id: stageConfig.stageId, finished: Boolean(battleResult.won) }
       const prevStars = prog.stageStars[stageConfig.stageId] || 0
       if (stars > prevStars) {
         prog.stageStars[stageConfig.stageId] = stars
@@ -322,6 +338,9 @@ export default function App() {
 
   // === 闯关战役：开始战斗（先选卡组）===
   const handleCampaignBattle = useCallback((stageConfig) => {
+    setManageDecks(false)
+    setCampaignEntry(null)
+    rememberStage(stageConfig.stageId)
     pendingCampaignRef.current = stageConfig
     deckOrigin.current = stageConfig.stageId.startsWith('daily_') ? 'daily' : 'campaign'
     setScreen('deckBuilder')
@@ -343,6 +362,32 @@ export default function App() {
     economy.dismissNewPlayer()
   }, [economy])
 
+  function openDecks(manage = false) {
+    pendingCampaignRef.current = null
+    deckOrigin.current = 'title'
+    setManageDecks(manage)
+    setScreen('deckBuilder')
+  }
+
+  function openTutorial(level, origin) {
+    tutorialOrigin.current = origin
+    setTutorialStartLevel(level)
+    setCampaignEntry(null)
+    setScreen('tutorial')
+  }
+
+  function enterJourney({ chapterIndex, stage }) {
+    if (!localStorage.getItem('bio-heroes-intro-seen')) localStorage.setItem('bio-heroes-intro-seen', 'true')
+    setShowIntro(false)
+    if (economy.isNewPlayer) economy.dismissNewPlayer()
+    setActiveChapter(chapterIndex)
+    if (stage?.type === 'tutorial') openTutorial(stage.tutorialLevel, 'title')
+    else {
+      setCampaignEntry(stage?.id ?? null)
+      setScreen('campaign')
+    }
+  }
+
   // 提取闯关配置
   const campaignEnemy = selectedDeck?._campaignEnemy
   const isDailyBattle = campaignEnemy?.stageId.startsWith('daily_')
@@ -350,9 +395,9 @@ export default function App() {
   return (
     <LanguageProvider>
     <div className="min-h-screen-d bg-gray-900 text-white" data-game-screen={screen}>
-      <ThemeBar />
+      {(screen !== 'title' || !campHome) && <ThemeBar />}
       {/* 新手欢迎弹窗（首次进入游戏） */}
-      {showIntro && screen === 'title' && (
+      {!campHome && showIntro && screen === 'title' && (
         <IntroModal
           onStartTutorial={() => {
             localStorage.setItem('bio-heroes-intro-seen', 'true')
@@ -369,12 +414,15 @@ export default function App() {
       )}
 
       {screen === 'title' && (
-        <TitleScreen
-          onStartBattle={() => { deckOrigin.current = 'title'; setScreen('deckBuilder') }}
+        <Home
+          onSwitchHome={switchHome}
+          onContinue={enterJourney}
+          onManageDecks={() => openDecks(true)}
+          onStartBattle={() => openDecks()}
           onOpenGacha={() => { previousPull.current = []; setScreen('gacha') }}
-          onOpenCollection={() => setScreen('collection')}
-          onOpenTutorial={() => setScreen('tutorial')}
-          onOpenCampaign={() => { setActiveChapter(0); setScreen('campaign') }}
+          onOpenCollection={id => { setCollectionEntry(typeof id === 'string' ? id : null); setScreen('collection') }}
+          onOpenTutorial={() => openTutorial(null, 'title')}
+          onOpenCampaign={index => { setCampaignEntry(null); setActiveChapter(Number.isInteger(index) ? index : 0); setScreen('campaign') }}
           onOpenDailyChallenge={() => setScreen('daily')}
           onOpenTestArena={() => setScreen('testArena')}
           onOpenPvp={() => setScreen('pvp')}
@@ -420,6 +468,7 @@ export default function App() {
             initialResults={previousPull.current}
             onGotoDeckBuilder={(cardIds, results) => {
               previousPull.current = results
+              setManageDecks(false)
               deckOrigin.current = 'gacha'
               setHighlightCardIds(cardIds || [])
               setScreen('deckBuilder')
@@ -431,6 +480,7 @@ export default function App() {
             ref 在 setScreen 之前就写好了，所以本次渲染读到的就是对的那一关。 */}
         {screen === 'deckBuilder' && (
           <DeckBuilder
+            manageOnly={manageDecks}
             onBack={() => {
               setHighlightCardIds([])
               pendingCampaignRef.current = null
@@ -444,12 +494,12 @@ export default function App() {
           />
         )}
         {screen === 'collection' && (
-          <Collection onBack={() => setScreen('title')} economy={economy} />
+          <Collection initialCardId={collectionEntry} onBack={() => setScreen('title')} economy={economy} />
         )}
         {screen === 'tutorial' && (
           <TutorialScreen
             onExit={() => { setTutorialStartLevel(null); setScreen('title') }}
-            onExitToCampaign={() => { setTutorialStartLevel(null); setScreen('campaign') }}
+            onExitToCampaign={tutorialOrigin.current === 'campaign' ? () => { setTutorialStartLevel(null); setScreen('campaign') } : undefined}
             initialLevel={tutorialStartLevel}
             onGraduate={handleTutorialGraduate}
             economy={economy}
@@ -458,15 +508,13 @@ export default function App() {
         {screen === 'ocean' && <OceanExpedition onBack={() => setScreen('campaign')}/>}
         {screen === 'campaign' && (
           <CampaignScreen
+            initialStageId={campaignEntry}
             onOpenOcean={() => setScreen('ocean')}
             activeChapter={activeChapter}
             onChapterChange={setActiveChapter}
             onBack={() => setScreen('title')}
             onStartBattle={handleCampaignBattle}
-            onStartTutorial={(lvl) => {
-              setTutorialStartLevel(lvl ?? null)
-              setScreen('tutorial')
-            }}
+            onStartTutorial={lvl => openTutorial(lvl ?? null, 'campaign')}
             economy={economy}
           />
         )}

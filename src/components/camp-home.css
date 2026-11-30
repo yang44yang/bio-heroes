@@ -1,0 +1,29 @@
+.camp-page{--camp-paper:#f7f8f0;--camp-card:#fffef8;--camp-ink:#173c3b;--camp-muted:#4c6662;--camp-rule:#c9d4c8;min-height:100dvh;background:var(--camp-paper);color:var(--camp-ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+[data-ui-theme=classic] .camp-page{--camp-paper:#101b2d;--camp-card:#19293c;--camp-ink:#f4f8f3;--camp-muted:#c1cfd5;--camp-rule:#3a5064}
+.camp-width{width:min(100%,1190px);margin:auto;padding-inline:clamp(16px,4vw,54px)}
+.camp-bar{background:var(--camp-card);border-bottom:1px solid var(--camp-rule)}
+.camp-bar .camp-width,.camp-brand,.camp-wallet,.camp-actions,.camp-hub,.camp-primary,.camp-tools,.camp-heading,.camp-cards button{display:flex;align-items:center}
+.camp-bar .camp-width{gap:16px;min-height:62px}.camp-brand{gap:10px;font-size:1.2rem}.camp-brand>svg{width:35px;height:35px;padding:6px;border-radius:50%;background:#174546;color:#ffdc91}
+.camp-wallet{margin-left:auto;gap:13px;font-size:.9rem;font-weight:650}
+.camp-body{padding-block:clamp(14px,2.5vh,30px) 22px}
+.camp-body h1,.camp-body h2,.camp-dialog h2,.camp-brand b{font-family:"Songti SC","Songti TC","STSong",Georgia,serif;font-weight:700;line-height:1.2}
+.camp-body h1{font-size:clamp(1.65rem,3.2vw,2.6rem);margin:0 0 15px}
+.camp-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,.92fr);gap:14px}
+.camp-scene{color:#fffef6;min-height:clamp(255px,41vh,372px);border-radius:17px;background-size:cover;background-position:center;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:clamp(20px,3vw,36px);gap:16px}
+.camp-scene>p{color:#ffdb91;font-weight:750}.camp-scene h2{color:#fffef6;font-size:clamp(1.95rem,4vw,3.55rem);margin-bottom:8px}.camp-scene p{margin:0}
+.camp-hubs{display:grid;grid-template-rows:repeat(3,1fr);gap:9px}
+.camp-hub,.camp-cards button,.camp-option,.camp-dialog{border:1px solid var(--camp-rule);background:var(--camp-card);border-radius:13px}
+.camp-hub,.camp-cards button{padding:12px;gap:13px;text-align:start}.camp-hub strong,.camp-hub small{display:block}.camp-hub strong{font-size:1.15rem}.camp-hub small{margin-top:3px;color:var(--camp-muted);font-size:.9rem}
+.camp-mark{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:#e6eee2;color:#395e4c;font-size:1.55rem}.camp-decks .camp-mark{background:#f7ead1;color:#875b27}.camp-battle .camp-mark{background:#f5e0d5;color:#924e35}
+.camp-mark img.card-portrait,.camp-cards img.card-portrait{width:100%;height:100%;object-fit:cover}
+.camp-cards button img.card-portrait,.camp-cards button>span{width:clamp(44px,6vw,70px);height:clamp(44px,6vw,70px);border-radius:8px;flex:none}.camp-cards button>span{display:grid;place-items:center;font-size:1.75rem}
+.camp-actions{gap:12px;flex-wrap:wrap}.camp-actions button,.camp-tools button,.camp-gear,.camp-heading button{min-height:44px;padding:6px 9px;font-weight:650}
+.camp-actions .camp-primary{gap:8px;padding:9px 17px;background:#ffd37e;border-radius:10px;color:#183939}
+.camp-gear{min-width:44px;border:1px solid var(--camp-rule);border-radius:50%;display:grid;place-items:center}
+.camp-tools,.camp-heading{justify-content:space-between}.camp-tools{justify-content:flex-end;gap:12px}.camp-heading{gap:12px;margin:8px 0}.camp-heading h2,.camp-dialog h2{font-size:1.55rem}
+.camp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.camp-cards b{overflow-wrap:anywhere}
+.camp-page button:focus-visible{outline:3px solid #be812a;outline-offset:2px}
+.camp-overlay{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:#071e2ac9;padding:16px}
+.camp-dialog{width:min(100%,370px);padding:18px}.camp-option{display:block;width:100%;padding:13px;text-align:start;margin-top:9px;font-weight:bold}
+@media (max-width:650px){.camp-grid{grid-template-columns:1fr;gap:10px}.camp-hubs{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:6px}.camp-hub{padding:9px 2px;flex-direction:column;gap:5px;text-align:center}.camp-mark{width:36px;height:36px}.camp-hub strong{font-size:1rem}.camp-hub small{display:none}.camp-scene{min-height:240px}.camp-cards{grid-template-columns:1fr;gap:8px}.camp-cards button{padding:8px 12px}.camp-bar .camp-width{min-height:52px;gap:7px}.camp-brand{font-size:1rem;gap:5px}.camp-wallet{gap:6px;font-size:.8rem}.camp-body h1{margin-bottom:10px}.camp-tools{gap:4px}.camp-gear{border:0}}
+@media(max-height:730px) and (min-width:651px){.camp-scene{min-height:220px}.camp-body{padding-top:12px}.camp-hub{padding-block:7px}}

@@ -55,11 +55,13 @@ const allStageIds = campaignData.chapters.flatMap(ch => ch.stages.map(s => s.id)
   ok('⑤ 缺 stageStars 字段不抛 → 0', getTotalStars({}) === 0)
 }
 
-// ⑥ grep 锚点：教学同步写当前 id（stage_1_${lvl}），不再写旧格式（1-${lvl}）
+// ⑥ 教学星数与战役共用当前关卡 ID，保留原有星数和领奖状态。
 {
-  const cs = readFileSync(join(ROOT, 'src/components/CampaignScreen.jsx'), 'utf8')
-  ok('⑥ 教学同步用当前 id stage_1_${lvl}', cs.includes('stage_1_${lvl}'))
-  ok('⑥ 不再用旧格式 1-${lvl} 写星', !cs.includes('`1-${lvl}`'))
+  const { withTutorialStars } = await import('../src/data/homeJourney.js')
+  const saved = { stageStars: { stage_1_1: 2 }, claimedRewards: { intro: true } }
+  const result = withTutorialStars(saved, { completedLevels: [1, 2] })
+  ok('⑥ 只补缺少的当前教学星数', result.stageStars.stage_1_1 === 2 && result.stageStars.stage_1_2 === 3 && Object.keys(result.stageStars).length === 2)
+  ok('⑥ 同步保留奖励且重复读取不改存档', result.claimedRewards === saved.claimedRewards && withTutorialStars(result, { completedLevels: [1, 2] }) === result)
 }
 
 // ⑦ grep 锚点：getTotalStars 遍历当前关卡（防退回 Object.values 全 key 求和）
