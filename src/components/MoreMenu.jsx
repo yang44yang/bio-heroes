@@ -16,7 +16,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 //  ☠️ 必须是 **fixed 浮层**，不能是旧那种内联展开：内联展开会把首页撑高，横屏当场溢出。
 //     浮层脱离文档流，开多大都不会给首页添一像素。（守卫 test-title-menu ④ 钉死）
 // ================================================================
-export default function MoreMenu({ camp = false, onSwitchHome, open, openerRef, onClose, graduated, onOpenCollection, onOpenTutorial, onOpenTestArena }) {
+export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome, open, openerRef, onClose, graduated, onOpenCollection, onOpenTutorial, onOpenTestArena }) {
   const { t, lang, toggleLang } = useLanguage()
   const [sound, setSound] = useState(null)
   const [muted, setMuted] = useState(false)
@@ -160,6 +160,9 @@ export default function MoreMenu({ camp = false, onSwitchHome, open, openerRef, 
             ) : <>
             {/* ——— 孩子也会用的 ——— */}
             <div className="space-y-2">
+              {onOpenInvitation && <button className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-white`} onClick={onOpenInvitation}>
+                {t('invite.menu')}
+              </button>}
               <button
                 className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-white`}
                 onClick={onOpenCollection}

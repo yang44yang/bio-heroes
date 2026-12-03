@@ -1,4 +1,13 @@
 {
+  "invite.welcome": "欢迎来到",
+  "invite.title": "生物英雄传",
+  "invite.message": "蚂蚁和蜜蜂在训练场等你，带它们打赢第一场战斗吧！",
+  "invite.go": "和蚂蚁一起出发",
+  "invite.explore": "先逛逛营地",
+  "invite.back": "返回营地",
+  "invite.menu": "游戏介绍",
+  "invite.ant": "兵蚁",
+  "invite.bee": "工蜂",
   "home.camp": "探险营地",
   "home.first": "开始第一次战斗",
   "home.continue": "继续探险",

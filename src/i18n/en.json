@@ -1,4 +1,13 @@
 {
+  "invite.welcome": "Welcome to",
+  "invite.title": "Bio Heroes",
+  "invite.message": "Join Ant and Bee at the training ground for your first battle!",
+  "invite.go": "Set off with Ant",
+  "invite.explore": "Explore the camp first",
+  "invite.back": "Back to camp",
+  "invite.menu": "Game introduction",
+  "invite.ant": "Soldier ant",
+  "invite.bee": "Worker bee",
   "home.camp": "Expedition camp",
   "home.first": "Start your first battle",
   "home.continue": "Continue expedition",

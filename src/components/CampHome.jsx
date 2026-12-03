@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
 import { chapterArt } from '../appearance/themes'
 import CardPortrait from '../appearance/CardPortrait'
@@ -7,6 +7,7 @@ import { loadCampaignProgress } from '../data/campaignData'
 import { loadTutorialProgress } from '../data/tutorialData'
 import { getHomeJourney } from '../data/homeJourney'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import CampInvitation from './CampInvitation'
 import MoreMenu from './MoreMenu'
 import './camp-home.css'
 
@@ -24,7 +25,7 @@ function Icon({ name }) {
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={symbols[name]}/></svg>
 }
 
-export default function CampHome({ economy, daily, onContinue, onOpenCampaign, onOpenCollection, onManageDecks,
+export default function CampHome({ economy, daily, showInvitation, onSkipInvitation, onContinue, onOpenCampaign, onOpenCollection, onManageDecks,
   onStartBattle, onOpenPvp, onOpenGacha, onOpenDailyChallenge, onOpenTutorial, onOpenTestArena, onSwitchHome }) {
   const { t, localName, cardName } = useLanguage()
   const [tutorial] = useState(loadTutorialProgress)
@@ -32,6 +33,18 @@ export default function CampHome({ economy, daily, onContinue, onOpenCampaign, o
   const { chapter, chapterIndex, stage, cleared, firstVisit } = journey
   const [panel, setPanel] = useState(null)
   const gear = useRef(null)
+  const journeyButton = useRef(null)
+  const returnFocus = useRef(null)
+  const firstBattle = firstVisit && !tutorial.graduated
+  const firstInvitation = showInvitation && firstBattle
+  const viewingInvitation = firstInvitation || panel === 'invitation'
+  useLayoutEffect(() => {
+    if (!viewingInvitation && returnFocus.current) {
+      const target = returnFocus.current === 'settings' ? gear : journeyButton
+      target.current?.focus({ preventScroll: true })
+      returnFocus.current = null
+    }
+  }, [viewingInvitation])
   const dialog = useDialogFocus(panel === 'battle', () => setPanel(null))
   const recent = economy.recentCardIds.map(id => cardById.get(id)).filter(card => card && economy.collection[card.id])
   const cards = recent.length ? recent : ALL_DEX_CARDS.filter(c => economy.collection[c.id]).slice(0, 3)
@@ -41,6 +54,15 @@ export default function CampHome({ economy, daily, onContinue, onOpenCampaign, o
       <span className="camp-mark">{illustration}</span><span><strong>{t('home.' + name)}</strong><small>{hint}</small></span>
     </button>
   }
+
+  if (viewingInvitation) return <CampInvitation
+    firstBattle={firstBattle} fromMenu={panel === 'invitation'} hasStage={Boolean(stage)}
+    onGo={() => onContinue(journey, firstBattle)}
+    onBack={() => {
+      returnFocus.current = firstInvitation ? 'journey' : 'settings'
+      if (firstInvitation) onSkipInvitation()
+      setPanel(null)
+    }} />
 
   return <div className="camp-page">
     <header className="camp-bar"><div className="camp-width">
@@ -58,7 +80,7 @@ export default function CampHome({ economy, daily, onContinue, onOpenCampaign, o
           <p>{t('home.chapter', { n: chapterIndex + 1, name: localName(chapter) })}</p>
           <div><h2>{stage ? localName(stage) : t('home.all')}</h2><p>{firstVisit ? t('home.intro') : t('home.cleared', { n: cleared, total: chapter.stages.length })}</p></div>
           <div className="camp-actions">
-            <button className="camp-primary" onClick={() => onContinue(journey)}><Icon name="play"/>{t(firstVisit ? 'home.first' : stage ? 'home.continue' : 'home.map')}</button>
+            <button className="camp-primary" ref={journeyButton} onClick={() => onContinue(journey)}><Icon name="play"/>{t(firstVisit ? 'home.first' : stage ? 'home.continue' : 'home.map')}</button>
             {stage && <button onClick={() => onOpenCampaign(chapterIndex)}>{t('home.map')}</button>}
           </div>
         </section>
@@ -80,7 +102,7 @@ export default function CampHome({ economy, daily, onContinue, onOpenCampaign, o
         </button>)}</div>
       </section>}
     </main>
-    <MoreMenu camp open={panel === 'settings'} openerRef={gear} onClose={() => setPanel(null)} onSwitchHome={onSwitchHome}
+    <MoreMenu camp onOpenInvitation={() => setPanel('invitation')} open={panel === 'settings'} openerRef={gear} onClose={() => setPanel(null)} onSwitchHome={onSwitchHome}
       graduated={tutorial.graduated} onOpenCollection={() => onOpenCollection()} onOpenTutorial={onOpenTutorial} onOpenTestArena={onOpenTestArena}/>
     {panel === 'battle' && <div className="camp-overlay" onClick={() => setPanel(null)}>
       <section {...dialog} className="camp-dialog" aria-labelledby="camp-battle-heading" onClick={e => e.stopPropagation()}>

@@ -130,8 +130,10 @@ async function auditPractice() {
   await page.goto(url.href)
   if (url.protocol !== 'file:' && !url.searchParams.has('preview')) {
     await page.locator('.camp-page, .home-menu').first().waitFor()
-    if (await page.locator('.camp-page').isVisible()) await button(/^选择关卡$/).click()
-    else {
+    if (await page.locator('.camp-page').isVisible()) {
+      if (await button('先逛逛营地').isVisible()) await button('先逛逛营地').click()
+      await button(/^选择关卡$/).click()
+    } else {
       if (await button(/我已经会玩了，跳过/).isVisible()) await button(/我已经会玩了，跳过/).click()
       await button(/闯关战役/).click()
     }
@@ -278,6 +280,8 @@ async function auditCampaign() {
   const url = process.env.QA_URL
   assert(url && new URL(url).protocol.startsWith('http'), 'Use the official campaign homepage')
   await page.goto(url)
+  await page.locator('.camp-page').waitFor()
+  if (await button('先逛逛营地').isVisible()) await button('先逛逛营地').click()
   await button('选择关卡').click()
   if (process.env.QA_CLASSIC) { await button(/^经典$/).click(); classic = true }
   await page.locator('[data-chapter-id="ch5"]').click()

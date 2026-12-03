@@ -409,12 +409,16 @@ export default function App() {
     setScreen('tutorial')
   }
 
-  function enterJourney({ chapterIndex, stage }) {
-    if (!localStorage.getItem('bio-heroes-intro-seen')) localStorage.setItem('bio-heroes-intro-seen', 'true')
+  function dismissIntro(value) {
+    if (!localStorage.getItem('bio-heroes-intro-seen')) localStorage.setItem('bio-heroes-intro-seen', value)
     setShowIntro(false)
     if (economy.isNewPlayer) economy.dismissNewPlayer()
+  }
+
+  function enterJourney({ chapterIndex, stage }, fromInvitation = false) {
+    dismissIntro('true')
     setActiveChapter(chapterIndex)
-    if (stage?.type === 'tutorial') openTutorial(stage.tutorialLevel, 'title')
+    if (stage?.type === 'tutorial') openTutorial(stage.tutorialLevel, fromInvitation ? 'invitation' : 'title')
     else {
       setCampaignEntry(stage?.id ?? null)
       setScreen('campaign')
@@ -433,21 +437,17 @@ export default function App() {
       {!campHome && showIntro && screen === 'title' && (
         <IntroModal
           onStartTutorial={() => {
-            localStorage.setItem('bio-heroes-intro-seen', 'true')
-            setShowIntro(false)
-            economy.dismissNewPlayer?.()
-            setScreen('tutorial')
+            dismissIntro('true')
+            openTutorial(null, 'title')
           }}
-          onSkip={() => {
-            localStorage.setItem('bio-heroes-intro-seen', 'skipped')
-            setShowIntro(false)
-            economy.dismissNewPlayer?.()
-          }}
+          onSkip={() => dismissIntro('skipped')}
         />
       )}
 
       {screen === 'title' && (
         <Home
+          showInvitation={showIntro && economy.isNewPlayer}
+          onSkipInvitation={() => dismissIntro('skipped')}
           onSwitchHome={switchHome}
           onContinue={enterJourney}
           onManageDecks={() => openDecks(true)}
@@ -548,6 +548,7 @@ export default function App() {
             onExit={() => { setTutorialStartLevel(null); setScreen('title') }}
             onExitToCampaign={tutorialOrigin.current === 'campaign' ? () => { setTutorialStartLevel(null); setScreen('campaign') } : undefined}
             initialLevel={tutorialStartLevel}
+            startOnBoard={tutorialOrigin.current === 'invitation'}
             onGraduate={handleTutorialGraduate}
             economy={economy}
           />

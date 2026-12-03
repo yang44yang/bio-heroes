@@ -15,7 +15,7 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
 const errors = []
 const button = (page, name) => page.getByRole('button', { name }).first()
 const screen = (page, name) => page.locator('[data-game-screen="' + name + '"]')
-async function open(width, height, records = []) {
+async function open(width, height, records = [], keepInvitation = false) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce',
     storageState: { cookies: [], origins: [{ origin: url.origin, localStorage: records }] } })
   const page = await context.newPage()
@@ -23,20 +23,15 @@ async function open(width, height, records = []) {
   page.on('pageerror', e => errors.push(e.message))
   await page.goto(url.href)
   await page.locator('.camp-page').waitFor()
+  if (!keepInvitation && await page.locator('.camp-invitation').isVisible()) await button(page, '先逛逛营地').click()
   return page
 }
 const stored = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem('bio-heroes-' + k)), key)
 
 async function newPlayer() {
-  const page = await open(390, 844)
-  for (const hub of ['.camp-collection', '.camp-decks', '.camp-battle']) {
-    const box = await page.locator(hub).boundingBox()
-    assert(box.x >= 0 && box.x + box.width <= 391 && box.y + box.height <= 844)
-  }
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '手机首页.png') })
-  await button(page, '开始第一次战斗').click()
-  await button(page, '开始！').click()
+  const page = await open(390, 844, [], true)
+  await page.locator('.camp-invitation').waitFor()
+  await button(page, '和蚂蚁一起出发').click()
   const board = page.locator('[data-tutorial-board="1"]')
   await board.waitFor()
   let inspected = false
@@ -63,6 +58,64 @@ async function newPlayer() {
   assert.deepEqual((await stored(page, 'campaign')).homeResume, { id: 'stage_1_2', finished: false })
   console.log('PASS fresh tutorial, field detail, first clear and interrupted second lesson')
   await page.context().close()
+}
+
+async function invitation() {
+  const page = await open(390, 844, [], true)
+  const cover = page.locator('.camp-invitation')
+  await cover.waitFor()
+  await page.waitForFunction(() => [...document.querySelectorAll('.invite-art img')].every(img => img.naturalWidth > 0))
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '探险邀请函·手机.png') })
+  async function fits() {
+    assert(await page.evaluate(() => {
+      const doc = document.documentElement
+      return doc.scrollHeight <= innerHeight && doc.scrollWidth <= innerWidth &&
+        [...document.querySelectorAll('.camp-invitation button, .invite-art img')].every(el => {
+          const rect = el.getBoundingClientRect()
+          return rect.width > 0 && rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth
+        })
+    }))
+  }
+  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [667, 375], [1024, 768]]) {
+    await page.setViewportSize({ width, height })
+    await fits()
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button(page, '先逛逛营地').click()
+  for (const hub of ['.camp-collection', '.camp-decks', '.camp-battle']) {
+    const box = await page.locator(hub).boundingBox()
+    assert(box.x >= 0 && box.x + box.width <= 391 && box.y + box.height <= 844)
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '手机首页.png') })
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'camp-primary')
+  await page.reload()
+  await page.locator('.camp-gear').click()
+  await button(page, '游戏介绍').click()
+  await cover.waitFor()
+  await button(page, '返回营地').click()
+  assert(await page.locator('.camp-gear').evaluate(el => el === document.activeElement))
+  await page.context().close()
+  const profile = [{ name: 'bio-heroes-lang', value: 'en' }, { name: 'bio-heroes-settings', value: '{"appearance":"classic"}' }]
+  const english = await open(320, 568, profile, true)
+  await button(english, 'Set off with Ant').waitFor()
+  assert.equal(await english.locator('html').getAttribute('data-ui-theme'), 'classic')
+  assert(await english.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth))
+  await button(english, 'Set off with Ant').click()
+  await english.getByText(/Look at Ant and Bee/).waitFor()
+  await english.locator('[data-tut-lit="true"]').first().waitFor()
+  await english.context().close()
+  const veteran = await open(390, 844, [{ name: 'bio-heroes-campaign', value: '{"stageStars":{"stage_4_8":1},"claimedRewards":{}}' }], true)
+  await button(veteran, '继续探险').waitFor()
+  assert.equal(await veteran.locator('.camp-invitation').count(), 0)
+  const progress = await stored(veteran, 'campaign')
+  await veteran.locator('.camp-gear').click()
+  await button(veteran, '游戏介绍').click()
+  await button(veteran, '继续探险').click()
+  await veteran.getByRole('dialog', { name: '珊瑚礁避风港' }).waitFor()
+  assert.deepEqual(await stored(veteran, 'campaign'), progress)
+  await veteran.context().close()
+  console.log('PASS first-visit invitation, one-screen artwork, skip, menu replay, focus, classic English and returning campaign')
 }
 
 async function collectionAndDecks() {
@@ -195,7 +248,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [newPlayer, collectionAndDecks, returningPlayer, familyBattle]) {
+  for (const run of [invitation, newPlayer, collectionAndDecks, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

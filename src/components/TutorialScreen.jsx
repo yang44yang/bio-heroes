@@ -38,7 +38,7 @@ const ARROW_BOUNCE = { up: { y: [0, -4, 0] }, down: { y: [0, 4, 0] }, left: { x:
 //  5个渐进式教学关卡，预设手牌/场面/脚本AI
 // ================================================================
 
-export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel }) {
+export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel, startOnBoard = false }) {
   const { t, lang } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
@@ -160,7 +160,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
 
   // === 初始化关卡 ===
-  const startLevel = useCallback((idx) => {
+  const startLevel = useCallback((idx, firstPhase = 'intro') => {
     const lv = TUTORIAL_LEVELS[idx]
     rememberStage(`stage_1_${lv.id}`)
     setCurrentLevelIdx(idx)
@@ -181,7 +181,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     setSelectedAtkSlot(null)
     setTurn(1)
     setFloatingDmgs([])
-    setPhase('intro')
+    setPhase(firstPhase)
   }, [])
 
   // === 从闯关跳转时自动开始指定关卡 ===
@@ -191,9 +191,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       initialLevelHandled.current = true
       // initialLevel 是 1-5，转为数组索引 0-4
       const idx = TUTORIAL_LEVELS.findIndex(lv => lv.id === initialLevel)
-      if (idx >= 0) startLevel(idx)
+      if (idx >= 0) startLevel(idx, startOnBoard && initialLevel === 1 ? 'battle' : 'intro')
     }
-  }, [initialLevel, startLevel])
+  }, [initialLevel, startLevel, startOnBoard])
 
   // Apply the scripted move with its instruction so a fast tap cannot carry damage into the next step.
   const executeAutoAction = useCallback(action => {
