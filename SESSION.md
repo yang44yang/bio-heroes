@@ -1,6 +1,6 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-12-03
-- 本地版本已加入首次营地邀请函。新玩家可一键进入蚂蚁的第一战，已有关卡进度的玩家直接续关。手机布局、实际通关及离线验证见[变更记录](CHANGELOG.md)。[手机截图](outputs/ui-review/探险邀请函·手机.png) · [本地试玩](outputs/ui-review/生物英雄传·全游戏试玩.html)
+- 首次营地邀请函已随 `627a57b` 同步 GitHub main 并上线[正式站](https://bio.socialcontract.capital/)。正式域名回验了新档一键进入第一战、刷新续接第二课、老档续关和从设置重看。200/200 个公开文件校验一致，回退包见[变更记录](CHANGELOG.md)。
 - [v0.3.0 正式版](https://github.com/yang44yang/bio-heroes/releases/tag/v0.3.0)已上线，游戏提交 `0056916`。第五章逐关自组或借牌，正式站通关 5/5，共 10 星，200/200 文件校验一致。难度对照、回退包和通关截图见[发布记录](CHANGELOG.md)。后续家庭试玩重点观察 5-2 的守护空档和 5-5 的半血增援。
 - 探险营地已随 `8c75629` 同步 GitHub main 并发布[正式站](https://bio.socialcontract.capital/)。85 套守卫、lint、构建及 [CI](https://github.com/yang44yang/bio-heroes/actions/runs/46346105458) 通过，正式域名全部 197 个文件哈希吻合。新档教学、老档续关、图鉴、组牌、双端联机均已在线回验。上线前归档 313 个文件，已演练同档回退和已打开旧标签页的刷新。下一步观察孩子能否独立续关、找到新卡。[回退手册](docs/home-rollback.md)
 - 第 5 章「海洋深渊」已随 `57176ee` 上线 [正式站五关航线](https://bio.socialcontract.capital/?preview=ocean)。用旧版实际抽过卡的测试档从首页连过五站，13 个存档项前后一致。GitHub CI 通过，正式域名 197/197 个文件与构建一致。回退包为 `/var/backups/bio-heroes/pre-ocean-20261128.UntQJW/site.tar.gz`，对应 `9b359c3`。下一步家庭试玩可观察孩子能否独立找到守护目标、看出管虫的回血时机。[离线试玩](outputs/ui-review/第五章·海洋深渊试玩.html)
