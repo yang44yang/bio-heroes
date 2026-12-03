@@ -11,6 +11,8 @@ Bio Heroes 历史 Sprint 完成记录，最新在最上。
 - 首通五站可得 3,000 金币与 20 钻石，全部三星再得 1,500 金币。奖励与战绩写入钱包时一同保留待同步的关卡记录，即使两次存档之间中断，重开也会恢复进度。
 - 修订抹香鲸深潜和深海管虫摄取溶解二氧化碳的卡面与题解，保留旧题标识。[抹香鲸深潜与回声定位](https://www.fisheries.noaa.gov/feature-story/sperm-whales-revealing-mysteries-deep) · [管虫从海水中获取无机碳](https://pubmed.ncbi.nlm.nih.gov/9318669/)
 - 两种主题已在本地从旧档续入第五章，验证重复通关、立即重开和刷新，自动测试覆盖首次一星、补三星、里程碑与存档中断。运行 `QA_CAMPAIGN=1 QA_URL=<网站> node scripts/audit-ocean-expedition.mjs` 可从正式战役入口复测。
+- 游戏提交 `0cae090` 已同步 GitHub main。用隔离的旧格式存档从正式首页进入第五章，五站全获三星。结果页刷新、重玩和中途退出后均核对了钱包和关卡星数。自由练习使用独立单抽档复测，逐项比对 13 项存档。[正式站](https://bio.socialcontract.capital/) · [正式版与离线附件](https://github.com/yang44yang/bio-heroes/releases/tag/v0.2.0) · [正式战役通关画面](outputs/ui-review/第五章·正式战役通关-20261203.png)
+- 86 套测试与[发布 CI](https://github.com/yang44yang/bio-heroes/actions/runs/47072683044)通过，正式域名 198/198 个文件 SHA-256 吻合。切换前的 343 个文件已备份至 `/var/backups/bio-heroes/pre-ocean-campaign-20261203.2crRi5/site.tar.gz`，可恢复上一版游戏 `10033ac`。
 
 ## 第五章借牌试玩反馈修正（2026-11-30 修复，2026-12-01 上线）
 

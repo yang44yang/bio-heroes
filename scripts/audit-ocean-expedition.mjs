@@ -329,7 +329,14 @@ async function auditCampaign() {
       await button('选择关卡').click()
       await page.locator('[data-chapter-id="ch5"]').click()
       await page.locator('[data-stage-id="stage_5_5"]').waitFor()
-      if (process.env.QA_ROUTE_IMAGE) await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
+      if (process.env.QA_ROUTE_IMAGE) {
+        await page.evaluate(() => document.fonts.ready)
+        await page.waitForFunction(() => {
+          const stops = Array.from(document.querySelectorAll('[data-stage-id^="stage_5_"]'))
+          return stops.length === 5 && stops.every(stop => Number(getComputedStyle(stop).opacity) >= 0.99)
+        })
+        await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
+      }
     }
   }
   const final = await snapshot()

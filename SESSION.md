@@ -1,6 +1,6 @@
 # Bio Heroes Session State
 ## 当前工作 · 2026-12-03
-- v0.2.0 将海洋五站接入正式战役，首通和三星奖励随胜利结算。旧档前置、两主题五关与中断恢复已本地验证。上一版游戏为 `10033ac`。上线验收见[变更记录](CHANGELOG.md)。
+- [v0.2.0 正式版](https://github.com/yang44yang/bio-heroes/releases/tag/v0.2.0)已发布，游戏提交 `0cae090`。正式站实测 5/5、15 星，旧格式测试档增加 4,500 金币和 20 钻石。198/198 个公开文件与构建一致。上版为 `10033ac`，回退包和通关截图见[变更记录](CHANGELOG.md)。
 - 探险营地已随 `8c75629` 同步 GitHub main 并发布[正式站](https://bio.socialcontract.capital/)。85 套守卫、lint、构建及 [CI](https://github.com/yang44yang/bio-heroes/actions/runs/46346105458) 通过，正式域名全部 197 个文件哈希吻合。新档教学、老档续关、图鉴、组牌、双端联机均已在线回验。上线前归档 313 个文件，已演练同档回退和已打开旧标签页的刷新。下一步观察孩子能否独立续关、找到新卡。[回退手册](docs/home-rollback.md)
 - 第 5 章「海洋深渊」已随 `57176ee` 上线 [正式站五关航线](https://bio.socialcontract.capital/?preview=ocean)。用旧版实际抽过卡的测试档从首页连过五站，13 个存档项前后一致。GitHub CI 通过，正式域名 197/197 个文件与构建一致。回退包为 `/var/backups/bio-heroes/pre-ocean-20261128.UntQJW/site.tar.gz`，对应 `9b359c3`。下一步家庭试玩可观察孩子能否独立找到守护目标、看出管虫的回血时机。[离线试玩](outputs/ui-review/第五章·海洋深渊试玩.html)
 - 上次正式发布修复 AI 遇到标记或隐身守护时漏攻，以及测试场能误关原生守护的问题。10 张守护卡已逐张验过。发布前版本为 `e365283`，回退包为 `/var/backups/bio-heroes/pre-guard-targets-20261127.F221L1/site.tar.gz`。[正式发布及睫毛对局记录](https://app.notion.com/p/324264d1849280d2a69bfe448e64ff26)
