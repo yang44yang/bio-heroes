@@ -13,6 +13,7 @@ import { claimGraduationReward, loadTutorialProgress } from './data/tutorialData
 import {
   loadCampaignProgress, saveCampaignProgress, calculateStars, getTotalStars,
 } from './data/campaignData'
+import { oceanChapter } from './data/oceanExpedition'
 import cards from './data/cards'
 import eventCards from './data/eventCards'
 import spCards from './data/spCards'
@@ -41,6 +42,7 @@ const DeckBuilder = lazy(() => import('./components/DeckBuilder'))
 const Collection = lazy(() => import('./components/Collection'))
 const TutorialScreen = lazy(() => import('./components/TutorialScreen'))
 const CampaignScreen = lazy(() => import('./components/CampaignScreen'))
+const OceanBattle = lazy(() => import('./components/OceanBattle'))
 const OceanExpedition = lazy(() => import('./components/OceanExpedition'))
 const DailyChallenge = lazy(() => import('./components/DailyChallenge'))
 const TestArena = lazy(() => import('./components/TestArena'))
@@ -112,6 +114,8 @@ export default function App() {
   // === 闯关战役状态 ===
   const campaignStageRef = useRef(null) // 当前战斗的关卡配置
   const pendingCampaignRef = useRef(null) // 等待选卡组后开始的闯关配置
+  const [oceanRun, setOceanRun] = useState(null)
+  const [oceanReceipt, setOceanReceipt] = useState(null)
   const [activeChapter, setActiveChapter] = useState(0)
   const [campaignEntry, setCampaignEntry] = useState(null)
   const [collectionEntry, setCollectionEntry] = useState(null)
@@ -336,10 +340,28 @@ export default function App() {
     setScreen('title')
   }, [economy, recordBattleAchievements])
 
-  // === 闯关战役：开始战斗（先选卡组）===
+  function startOceanStage(stage) {
+    rememberStage(stage.id)
+    setOceanReceipt(null)
+    setOceanRun({ stage, attempt: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') })
+    setScreen('battle')
+  }
+
+  async function finishOceanStage(result) {
+    const { receipt, unlocked } = await economy.settleOcean(oceanRun.stage, result, oceanRun.attempt)
+    setOceanReceipt(receipt)
+    if (unlocked.length) setPendingAchievements(queue => [...queue, ...unlocked])
+  }
+
+  // Regular campaigns use the player's selected deck.
   const handleCampaignBattle = useCallback((stageConfig) => {
     setManageDecks(false)
     setCampaignEntry(null)
+    const oceanStage = oceanChapter.stages.find(stage => stage.id === stageConfig.stageId)
+    if (oceanStage) {
+      startOceanStage(oceanStage)
+      return
+    }
     rememberStage(stageConfig.stageId)
     pendingCampaignRef.current = stageConfig
     deckOrigin.current = stageConfig.stageId.startsWith('daily_') ? 'daily' : 'campaign'
@@ -431,7 +453,17 @@ export default function App() {
         />
       )}
       <Suspense fallback={<LoadingFallback />}>
-        {screen === 'battle' && (
+        {screen === 'battle' && oceanRun && <OceanBattle key={oceanRun.attempt} stop={oceanRun.stage}
+          oceanReceipt={oceanReceipt} onBattleEnd={finishOceanStage}
+          onRematch={() => startOceanStage(oceanRun.stage)}
+          onNextStage={oceanRun.stage !== oceanChapter.stages.at(-1) ? () =>
+            startOceanStage(oceanChapter.stages[oceanChapter.stages.indexOf(oceanRun.stage) + 1]) : undefined}
+          onExit={async result => {
+            if (result) await finishOceanStage(result)
+            setOceanRun(null)
+            setScreen('campaign')
+          }}/>}
+        {screen === 'battle' && !oceanRun && (
           <HostBattleScreen
             key={dailyAttempt}
             dailyReward={isDailyBattle ? daily.history.find(entry => campaignEnemy.stageId === `daily_${entry.date}`) : undefined}

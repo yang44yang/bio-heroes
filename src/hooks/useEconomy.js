@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { getEvolutionTarget } from '../data/evolutions.js'
+import { settleOceanResult, recoverOceanResult } from '../data/oceanCampaignRewards.js'
 import { migrateData } from '../utils/saveManager.js'
 import { STARTER_COLLECTION, STARTER_EVENT_CARDS } from '../data/starterPack.js'
 
@@ -67,13 +68,24 @@ function saveEconomy(state) {
  * 管理金币/钻石/卡牌收藏/碎片/保底计数
  */
 export function useEconomy() {
-  const [state, setState] = useState(() => loadEconomy())
+  const [state, setState] = useState(() => recoverOceanResult(loadEconomy(), saveEconomy))
   const stateRef = useRef(state)
+  const persisted = useRef(null)
+  const settleOcean = useCallback((stage, result, attempt) => {
+    const commit = () => {
+      const settled = settleOceanResult(stage, result, attempt, loadEconomy(), saveEconomy)
+      persisted.current = settled.wallet
+      stateRef.current = settled.wallet
+      setState(settled.wallet)
+      return settled
+    }
+    return navigator.locks ? navigator.locks.request(STORAGE_KEY, commit) : Promise.resolve().then(commit)
+  }, [])
 
   // Auto-save on state change + 同步最新 state 到 ref（供 pullCards 同步计算结果使用）
   useEffect(() => {
     stateRef.current = state
-    saveEconomy(state)
+    if (persisted.current !== state) saveEconomy(state)
   }, [state])
 
   // === 货币操作 ===
@@ -406,6 +418,7 @@ export function useEconomy() {
     canAffordDiamonds,
     calculateBattleReward,
     claimBattleReward,
+    settleOcean,
     pullCards,
     checkEvolution,
     evolveCard,

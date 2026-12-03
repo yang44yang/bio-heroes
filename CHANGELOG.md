@@ -5,6 +5,13 @@ Bio Heroes 历史 Sprint 完成记录，最新在最上。
 
 ---
 
+## v0.2.0 · 正式战役第五章「海洋深渊」（2026-12-03）
+
+- 4-8 取得一星后，可借用固定卡组逐关完成五站。结果页保存战果与最高星数，可直接进入下一关。全战役共 34 关、102 星。自由试玩继续使用独立的航线成绩。
+- 首通五站可得 3,000 金币与 20 钻石，全部三星再得 1,500 金币。奖励与战绩写入钱包时一同保留待同步的关卡记录，即使两次存档之间中断，重开也会恢复进度。
+- 修订抹香鲸深潜和深海管虫摄取溶解二氧化碳的卡面与题解，保留旧题标识。[抹香鲸深潜与回声定位](https://www.fisheries.noaa.gov/feature-story/sperm-whales-revealing-mysteries-deep) · [管虫从海水中获取无机碳](https://pubmed.ncbi.nlm.nih.gov/9318669/)
+- 两种主题已在本地从旧档续入第五章，验证重复通关、立即重开和刷新，自动测试覆盖首次一星、补三星、里程碑与存档中断。运行 `QA_CAMPAIGN=1 QA_URL=<网站> node scripts/audit-ocean-expedition.mjs` 可从正式战役入口复测。
+
 ## 第五章借牌试玩反馈修正（2026-11-30 修复，2026-12-01 上线）
 
 - 游戏提交 `10033ac` 已同步 GitHub main 并发布。正式域名返回的 197 个文件与本次构建 SHA-256 全部一致。切换前的 329 个文件已归档到部署机 `/var/backups/bio-heroes/pre-ocean-feedback-20261201.I2adxd/site.tar.gz`，归档中的首页对应上一版 `8c75629`。[发布 CI](https://github.com/yang44yang/bio-heroes/actions/runs/46555510071)

@@ -1,12 +1,9 @@
-import React, { lazy, useState } from 'react'
+import React, { useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
-import cards from '../data/cards'
+import OceanBattle from './OceanBattle'
 import { oceanStops } from '../data/oceanExpedition'
 import { watercolorArt } from '../appearance/themes'
 import './ocean-expedition.css'
-
-const HostBattleScreen = lazy(() => import('./HostBattleScreen'))
-const byId = new Map(cards.map(card => [card.id, card]))
 
 export default function OceanExpedition({ onBack }) {
   const { lang } = useLanguage()
@@ -17,13 +14,7 @@ export default function OceanExpedition({ onBack }) {
   const [trialHistory] = useState(() => ({ quizIds: new Set(), hints: {} }))
 
   if (stop) {
-    const trial = stop.trial
-    return <HostBattleScreen key={attempt}
-      trialHistory={trialHistory}
-      playerDeckCards={trial.deck.map(id => byId.get(id))}
-      enemyDeckCards={trial.enemyDeck.map(id => byId.get(id))}
-      playerSpDeckCards={[]} enemySpDeckCards={[]}
-      campaignConfig={{ ...trial, stageId: stop.id, stageName: en ? stop.nameEn : stop.name, number: stop.number }}
+    return <OceanBattle key={attempt} stop={stop} trialHistory={trialHistory}
       onBattleEnd={result => {
         if (result.won) setCleared(prev => prev.includes(stop.id) ? prev : [...prev, stop.id])
       }}

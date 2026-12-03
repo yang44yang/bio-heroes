@@ -41,7 +41,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
   const stageName = stage => lang === 'en' ? (stage.nameEn || stage.name) : stage.name
   const next = lockedTarget && nextStageFor(lockedTarget.stage, lockedTarget.chapter, progress)
   const panorama = theme.chapterArt?.[chapter.id]
-  const opponents = new Set(selectedStage?.enemyConfig?.deck)
+  const opponents = new Set([selectedStage?.enemyConfig?.bossPreplaced, ...(selectedStage?.enemyConfig?.deck || [])].filter(Boolean))
   const encounterCards = [...opponents].slice(0, 3).map(id => ALL_DEX_CARDS.find(card => card.id === id)).filter(Boolean)
 
   const totalStars = getTotalStars(progress)
@@ -88,7 +88,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
     } else {
       onStartBattle({
         stageId: stage.id,
-        stageName: stage.name,
+        stageName: stageName(stage),
         stageType: stage.type,
         firstChapterClear: stage.type === 'boss' && !progress.claimedRewards?.[stage.chapter.id + '_complete'],
         enemyConfig: stage.enemyConfig,
@@ -100,7 +100,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
       })
     }
     setSelectedStage(null)
-  }, [onStartBattle, onStartTutorial, progress.claimedRewards])
+  }, [onStartBattle, onStartTutorial, progress.claimedRewards, lang])
 
   return (
     <div className="campaign-atlas min-h-screen bg-gray-900 flex flex-col">
@@ -125,9 +125,6 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
         </div>
       </div>
 
-      {onOpenOcean && <button className="mx-4 my-2 min-h-11 text-start border-b border-gray-600 text-sm" onClick={onOpenOcean}>
-        {lang === 'en' ? 'Chapter 5 · Ocean Abyss — Open trial route →' : '第 5 章 · 海洋深渊　查看试玩航线 →'}
-      </button>}
       {/* 章节 Tab */}
       <div className="flex border-b border-gray-800 overflow-x-auto">
         {campaignData.chapters.map((ch, idx) => {
@@ -227,7 +224,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-sm truncate">
                       {isBoss && <span className="text-red-400 mr-1">BOSS</span>}
-                      {lang === 'en' ? (stage.nameEn || stage.name) : stage.name}
+                      {stage.number && stage.number + ' '}{stageName(stage)}
                     </div>
                     <div className="text-[10px] text-gray-500">
                       {!unlocked && <div>{t('campaign.prerequisite', { name: missingPrerequisites(stage, chapter, progress).map(stageName).join('、') })}</div>}
@@ -285,6 +282,9 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
       </div>
 
       {/* ================================================================ */}
+      {onOpenOcean && <button className="mx-4 my-2 min-h-11 text-start border-b border-gray-600 text-sm" onClick={onOpenOcean}>
+        {lang === 'en' ? 'Ocean Abyss practice · Open trial route →' : '海洋深渊自由练习　查看试玩航线 →'}
+      </button>}
       {/* 关卡详情弹窗 */}
       {/* ================================================================ */}
       <AnimatePresence>
@@ -298,7 +298,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
           >
             <motion.div
               role="dialog" aria-modal="true" aria-labelledby="campaign-stage-name"
-              className={`w-full max-w-sm rounded-2xl p-5 border-2 ${
+              className={`w-full max-w-sm max-h-[92dvh] overflow-y-auto rounded-2xl p-5 border-2 ${
                 selectedStage.type === 'boss'
                   ? 'bg-gray-900 border-red-600'
                   : 'bg-gray-900 border-gray-600'
@@ -387,7 +387,8 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
               )}
 
               {/* 卡组状态提示 */}
-              {selectedStage.type !== 'tutorial' && (() => {
+              {selectedStage.trial && <p className="mb-3 text-sm">{lang === 'en' ? 'Loan deck provided. ' + selectedStage.clueEn : '本关提供借用卡组。' + selectedStage.clue}</p>}
+              {selectedStage.type !== 'tutorial' && !selectedStage.trial && (() => {
                 try {
                   // 走 DeckBuilder.loadDecks 而不是裸读 key：全项目唯一一处跨模块硬编码 key，
                   // 绕过了 loadDecks 的 padding/容错，也是存档 key 清单漂移的另一个入口。

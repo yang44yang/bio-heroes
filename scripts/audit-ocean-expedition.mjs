@@ -64,7 +64,8 @@ async function fight(focusId, playMoreCards = true) {
     } else if (await button(/我看好了/).isVisible()) {
       await button(/我看好了/).click()
     } else if (await nextPhase().isVisible()) {
-      const affordable = page.locator('[data-hand-card]:not(:has([data-shortfall],[data-faction-lock])) [data-face-action]').first()
+      const affordable = classic ? page.locator('[data-hand-card].opacity-100').first()
+        : page.locator('[data-hand-card]:not(:has([data-shortfall],[data-faction-lock])) [data-face-action]').first()
       const freeSlots = row('player').locator(':scope > div:not(:has([data-card-id]))')
       if (playMoreCards && await affordable.isVisible() && await freeSlots.count()) {
         await affordable.click()
@@ -106,7 +107,7 @@ const save = () => page.evaluate(keys => {
   return Object.fromEntries(keys.map(key => [key, localStorage.getItem(prefix + key)]))
 }, SAVE_KEYS)
 
-try {
+async function auditPractice() {
   const url = new URL(process.env.QA_URL || portable.href)
   await page.goto(url.href)
   if (url.protocol !== 'file:' && !url.searchParams.has('preview')) {
@@ -253,6 +254,114 @@ try {
   assert.deepEqual(await save(), classicSave)
   assert.deepEqual(errors, [])
   console.log('Five consecutive wins, encounter checks and campaign save isolation passed.')
+}
+
+async function auditCampaign() {
+  const url = process.env.QA_URL
+  assert(url && new URL(url).protocol.startsWith('http'), 'Use the official campaign homepage')
+  await page.goto(url)
+  await button('选择关卡').click()
+  if (process.env.QA_CLASSIC) { await button(/^经典$/).click(); classic = true }
+  await page.locator('[data-chapter-id="ch5"]').click()
+  await page.getByRole('status').filter({ hasText: /超级细菌/ }).waitFor()
+  assert.equal(await page.locator('[data-stage-id="stage_5_1"]').count(), 0)
+  // A returning family who already cleared the prior boss. All subsequent
+  // progression and payouts come from normal UI actions in this isolated profile.
+  await page.evaluate(() => {
+    localStorage.setItem('bio-heroes-campaign', JSON.stringify({
+      stageStars: { '4-4': 1 }, claimedRewards: { '4-4_first': true },
+    }))
+  })
+  await page.reload()
+  const snapshot = () => page.evaluate(() => ({
+    progress: JSON.parse(localStorage.getItem('bio-heroes-campaign')),
+    wallet: JSON.parse(localStorage.getItem('bio-heroes-economy')),
+  }))
+  await button('继续探险').click()
+  const before = await snapshot()
+  assert.equal(before.progress.stageStars.stage_4_8, 1)
+  assert.equal(before.progress.claimedRewards.stage_4_8_first, true)
+  await page.getByRole('dialog').getByText(/本关提供借用卡组/).waitFor()
+  await button(/开始战斗/).click()
+  const receipt = result.locator('[data-ocean-receipt]')
+  let coins = before.wallet.coins
+  for (let n = 1; n <= 5; ++n) {
+    await page.locator('.ocean-note').filter({ hasText: '5-' + n }).waitFor()
+    const focus = n === 2 ? 'anglerfish' : n === 5 ? 'giant_squid' : null
+    if (n === 4) { await play('tube_worm_vent'); await play('jellyfish_stealth') }
+    if (n === 5) { await play('sperm_whale'); await play('sea_turtle_navigator') }
+    await fight(focus)
+    await receipt.waitFor()
+    const state = await snapshot()
+    const id = 'stage_5_' + n
+    const stars = state.progress.stageStars[id]
+    assert(stars >= 1 && stars <= 3)
+    const base = 300 + n * 100
+    const earned = base + (stars === 3 ? base / 2 : 0)
+    coins += earned
+    assert((await receipt.innerText()).includes('+' + earned))
+    assert.equal(state.wallet.coins, coins)
+    assert.equal(state.wallet.diamonds, before.wallet.diamonds + (n === 5 ? 20 : 0))
+    assert.equal(state.progress.claimedRewards[id + '_first'], true)
+    assert.equal(!!state.progress.claimedRewards[id + '_three'], stars === 3)
+    assert.deepEqual(state.progress.homeResume, { id, finished: true })
+    assert.deepEqual(state.wallet.collection, before.wallet.collection)
+    console.log('Official 5-' + n + ' cleared: ' + stars + ' stars, +' + earned + ' coins, wallet ' + coins)
+    if (n === 1) {
+      // Refresh directly on the result, then replay the same stage from its map.
+      await page.reload()
+      await button('继续探险').click()
+      await page.getByRole('dialog', { name: '谁点亮了灯？' }).waitFor()
+      await page.getByRole('dialog').getByRole('button', { name: /返回/ }).click()
+      await page.locator('[data-stage-id="stage_5_1"]').click()
+      await button(/开始战斗/).click()
+      await fight(null)
+      await receipt.waitFor()
+      assert.equal((await snapshot()).wallet.coins, coins)
+      if (stars === 3) assert.match(await receipt.innerText(), /本局没有新增奖励/)
+    }
+    if (n < 5) {
+      await button(/下一关/).click()
+    } else {
+      assert.match(await receipt.innerText(), /海洋深渊全章通关/)
+      assert.equal(await button(/下一关/).count(), 0)
+      await page.reload()
+      await button('选择关卡').click()
+      await page.locator('[data-chapter-id="ch5"]').click()
+      await page.locator('[data-stage-id="stage_5_5"]').waitFor()
+      if (process.env.QA_ROUTE_IMAGE) await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
+    }
+  }
+  const final = await snapshot()
+  assert.equal(final.progress.claimedRewards.ch5_complete, true)
+  assert.equal(final.wallet.battlesWon, (before.wallet.battlesWon || 0) + 6)
+  assert(final.wallet.quizTotalAnswered > (before.wallet.quizTotalAnswered || 0))
+  // Replay from the completed map, restart straight from victory, then concede.
+  await page.locator('[data-stage-id="stage_5_1"]').click()
+  await button(/开始战斗/).click()
+  await fight(null)
+  await receipt.waitFor()
+  await button(/再来一局/).click()
+  await page.locator('.ocean-note').waitFor()
+  if (classic) await button('🚪').click()
+  else {
+    await page.locator('.field-toolbar summary').click()
+    await button(/退出/).click()
+  }
+  await button('确认退出').click()
+  await page.locator('[data-chapter-id="ch5"]').waitFor()
+  const replayed = await snapshot()
+  assert.equal(replayed.wallet.coins, final.wallet.coins)
+  assert.equal(replayed.wallet.diamonds, final.wallet.diamonds)
+  assert.deepEqual(replayed.progress.stageStars, final.progress.stageStars)
+  assert.equal(replayed.wallet.battlesWon, final.wallet.battlesWon + 1)
+  assert.equal(replayed.wallet.battlesTotal, final.wallet.battlesTotal + 2)
+  assert.deepEqual(errors, [])
+}
+
+try {
+  if (process.env.QA_CAMPAIGN) await auditCampaign()
+  else await auditPractice()
 } catch (error) {
   console.error((await page.locator('body').innerText()).slice(-1800))
   throw error

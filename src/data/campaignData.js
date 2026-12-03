@@ -1,5 +1,5 @@
 // Bio Heroes 闯关战役数据
-// 4章23关（3基础教学 + 2进阶教学 + 18闯关）— Sprint 21 重构
+import { oceanChapter } from './oceanExpedition.js'
 
 const CAMPAIGN_STORAGE_KEY = 'bio-heroes-campaign'
 
@@ -1037,6 +1037,7 @@ export const campaignData = {
         },
       ],
     },
+    oceanChapter,
   ],
 }
 

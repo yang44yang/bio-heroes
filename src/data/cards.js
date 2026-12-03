@@ -3128,10 +3128,10 @@ const cards = [
     cost: 6, rarity: "SSR", atk: 6000, hp: 8000,
     factionRequirement: { faction: "nature", count: 2, type: "check", scienceNote: "抹香鲸是深海食物链顶端的猎手，需要一个完整的海洋生态（大王乌贼等猎物）才能存活" },
     skills: [
-      { name: "极限深潜", nameEn: "Abyssal Dive", type: "unique", description: "出场时潜入漆黑深渊，1 回合内不能被选为攻击目标（隐身）", scienceNote: "抹香鲸是潜得最深的哺乳动物，能一口气下潜超过 2000 米、屏息约 90 分钟。它的身体像装了很多小氧气罐，把氧气慢慢省着用，还会放慢心跳——所以能在黑暗深海待很久" },
-      { name: "回声定位猎杀", nameEn: "Echo Hunt Strike", type: "unique", description: "出场时对敌方 HP 最低的一张卡造成 2500 点伤害", scienceNote: "漆黑深海里看不见，抹香鲸就用头部发出'咔哒'声——动物界最响的声音，比喷气式飞机起飞还响——声音碰到猎物弹回来，它就靠回声锁定并猎杀大王乌贼" },
+      { name: "极限深潜", nameEn: "Abyssal Dive", type: "unique", description: "出场时潜入漆黑深渊，1 回合内不能被选为攻击目标（隐身）", scienceNote: "抹香鲸是很会深潜的猎手，能一口气下潜超过 2000 米、屏息约 90 分钟。它的身体像装了很多小氧气罐，把氧气慢慢省着用，还会放慢心跳——所以能在黑暗深海待很久" },
+      { name: "回声定位猎杀", nameEn: "Echo Hunt Strike", type: "unique", description: "出场时对敌方 HP 最低的一张卡造成 2500 点伤害", scienceNote: "漆黑深海里看不见，抹香鲸就用头部发出'咔哒'声——声音碰到猎物弹回来，它听到回声，就知道该游向哪里捕猎" },
     ],
-    scienceCard: "抹香鲸是潜得最深的哺乳动物，能一口气下潜 2000 多米、屏息约 90 分钟，到漆黑的深海里猎杀大王乌贼！海里黑得什么都看不见，它就用头部发出'咔哒'声——这是动物界最响的声音，比喷气式飞机起飞还响！声音碰到猎物弹回来，它一听回声就知道乌贼在哪，这叫回声定位。它还拥有地球上最大的大脑。抹香鲸的皮肤上常常布满大王乌贼吸盘留下的圆形伤疤，那是深海搏斗的勋章！",
+    scienceCard: "抹香鲸是很会深潜的猎手，能一口气下潜 2000 多米、屏息约 90 分钟，到漆黑的深海里猎杀大王乌贼！海里黑得什么都看不见，它就用头部发出'咔哒'声。声音碰到猎物弹回来，它一听回声就知道乌贼在哪，这叫回声定位。它还拥有地球上最大的大脑。抹香鲸的皮肤上常常布满大王乌贼吸盘留下的圆形伤疤，那是深海搏斗的勋章！",
     evolutionFrom: null, evolutionTo: null,
     tags: ["mammal", "marine", "predator", "deep_sea", "echolocation"],
   },

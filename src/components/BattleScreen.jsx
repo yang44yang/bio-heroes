@@ -38,11 +38,11 @@ function getBattleResult(battle) {
     quizCorrect,
     quizTotal,
     turnsPlayed: battle.turn,
-    leaderHPPercent: Math.round((battle.playerLeaderHp / LEADER_HP) * 100),
+    leaderHPPercent: (battle.playerLeaderHp / LEADER_HP) * 100,
   }
 }
 
-export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, trialHistory, onExit, onBattleEnd, onRematch, dailyReward, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
+export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, trialHistory, onExit, onBattleEnd, onRematch, dailyReward, oceanReceipt, onNextStage, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
   const { t, lang, cardName, localName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
@@ -218,10 +218,17 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // 每场首次确定胜负时结算，再播放音效。
   const prevWinner = useRef(null)
+  const formalOcean = !!campaignConfig?.opening && !trialHistory
+  const [settlementError, setSettlementError] = useState(false)
+  function reportBattleEnd() {
+    setSettlementError(false)
+    Promise.resolve(onBattleEnd?.(getBattleResult(battle))).catch(() => setSettlementError(true))
+  }
   useEffect(() => {
     if (battle.winner && battle.winner !== prevWinner.current) {
       prevWinner.current = battle.winner
-      onBattleEnd?.(getBattleResult(battle))
+      if (formalOcean) reportBattleEnd()
+      else onBattleEnd?.(getBattleResult(battle))
       setTimeout(() => {
         playSound(battle.winner === 'player' ? 'victory' : 'defeat')
       }, 300)
@@ -1648,12 +1655,27 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 )
               })()}
 
+              {formalOcean && oceanReceipt && <div role="status" data-ocean-receipt className="mb-3 text-sm">
+                <p>{lang === 'en' ? 'Stars this battle' : '本局星数'}　{oceanReceipt.stars}/3 ⭐</p>
+                <p>{oceanReceipt.coins || oceanReceipt.diamonds
+                  ? (lang === 'en' ? 'Added to wallet' : '本次到账') + '　🪙 +' + oceanReceipt.coins +
+                    (oceanReceipt.diamonds ? '　💎 +' + oceanReceipt.diamonds : '')
+                  : (lang === 'en' ? 'No new reward this battle.' : '本局没有新增奖励。')}</p>
+                {oceanReceipt.chapterComplete && <strong>{lang === 'en' ? 'Ocean Abyss complete!' : '海洋深渊全章通关！'}</strong>}
+              </div>}
+              {formalOcean && !oceanReceipt && <p role="status">{settlementError
+                ? <button onClick={reportBattleEnd}>{lang === 'en' ? 'Save failed · Retry' : '存档失败，点此重试'}</button>
+                : (lang === 'en' ? 'Saving result…' : '正在保存战果…')}</p>}
+
               {/* Buttons */}
-              <div className="flex gap-3 justify-center">
+              <div className="flex flex-wrap gap-2 justify-center">
+                {won && oceanReceipt && onNextStage && <button className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold"
+                  onClick={onNextStage}>{lang === 'en' ? 'Next stage →' : '下一关 →'}</button>}
                 {!remoteEnemy && <motion.button
                   className="px-5 py-2.5 bg-green-600 hover:bg-green-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  disabled={formalOcean && !oceanReceipt}
                   onClick={handleRestart}
                 >
                   {t('battle.rematch')}
@@ -1662,9 +1684,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  disabled={formalOcean && !oceanReceipt}
                   onClick={() => onExit(onBattleEnd ? undefined : getBattleResult(battle))}
                 >
-                  {campaignConfig?.opening ? (lang === 'en' ? 'Back to route' : '返回航线') :
+                  {trialHistory ? (lang === 'en' ? 'Back to route' : '返回航线') :
                     t(remoteEnemy ? 'battle.backRoom' : dailyBattle ? 'battle.backDaily' :
                       campaignConfig ? 'battle.backCampaign' : 'battle.backMenu')}
                 </motion.button>
@@ -1709,10 +1732,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70">
           <div className="bg-gray-800 rounded-2xl p-6 mx-4 max-w-sm w-full text-center shadow-2xl border border-gray-600">
             <p className="text-white text-lg font-bold mb-2">{t('battle.exit.title')}</p>
-            {campaignConfig?.opening && <p className="text-gray-400 text-sm mb-4">
+            {trialHistory && <p className="text-gray-400 text-sm mb-4">
               {lang === 'en' ? 'Return to the route? You can try this dive again.' : '回到航线图后，可以重新试玩这一站。'}
             </p>}
-            {campaignConfig && !campaignConfig.opening && (
+            {campaignConfig && !trialHistory && (
               <p className="text-red-400 text-sm mb-4">{t('battle.exit.campaign')}</p>
             )}
             {!campaignConfig && (
@@ -1727,15 +1750,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               </button>
               <button
                 className="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-white font-bold text-sm min-h-[44px]"
-                onClick={() => onExit({
-                  won: false,
-                  quizCorrect: 0,
-                  quizTotal: 0,
-                  turnsPlayed: battle.turn,
-                  leaderHPPercent: Math.round((battle.playerLeaderHp / LEADER_HP) * 100),
-                })}
+                onClick={async () => {
+                  if (formalOcean) {
+                    try { await onExit(getBattleResult(battle)) } catch { setSettlementError(true) }
+                  } else onExit({ won: false, quizCorrect: 0, quizTotal: 0, turnsPlayed: battle.turn,
+                    leaderHPPercent: (battle.playerLeaderHp / LEADER_HP) * 100 })
+                }}
               >
-                {t('battle.exit.confirm')}
+                {formalOcean && settlementError ? (lang === 'en' ? 'Retry saving' : '重新保存战果') : t('battle.exit.confirm')}
               </button>
             </div>
           </div>

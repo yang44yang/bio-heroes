@@ -16,7 +16,7 @@ assert.equal(playable.length, oceanStops.length)
 const scored = new Set(campaignData.chapters.flatMap(ch => ch.stages.map(stage => stage.id)))
 for (const stop of oceanStops) {
   assert(byId.has(stop.portrait))
-  assert(!scored.has(stop.id), 'The preview must not change official campaign completion')
+  assert(scored.has(stop.id), 'Both entries use the same expedition stage ID')
 }
 for (const { trial } of playable) {
   const { ally, enemySupport, discard = [] } = trial.opening

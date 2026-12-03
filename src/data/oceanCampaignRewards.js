@@ -1,0 +1,61 @@
+import { calculateStars, getTotalStars, loadCampaignProgress, saveCampaignProgress } from './campaignData.js'
+import { BATTLE_ACHIEVEMENTS, QUIZ_ACHIEVEMENTS, detectNewlyUnlockedFrom } from './achievements.js'
+
+const achievements = [...BATTLE_ACHIEVEMENTS, ...QUIZ_ACHIEVEMENTS]
+
+// The wallet write includes its corresponding progress update. On interruption,
+// restore the stars and flags from that update without adding currency again.
+export function recoverOceanResult(wallet, writeWallet) {
+  const pending = wallet.pendingOceanResult
+  if (!pending) return wallet
+  const progress = loadCampaignProgress()
+  progress.stageStars[pending.id] = Math.max(progress.stageStars[pending.id] || 0, pending.stars)
+  for (const key of pending.claims) progress.claimedRewards[key] = true
+  progress.homeResume = { id: pending.id, finished: pending.stars > 0 }
+  saveCampaignProgress(progress)
+  const { pendingOceanResult, ...settled } = wallet
+  writeWallet(settled)
+  return settled
+}
+
+export function settleOceanResult(stage, result, attempt, wallet, writeWallet) {
+  wallet = recoverOceanResult(wallet, writeWallet)
+  if (wallet.lastOceanBattle?.attempt === attempt) {
+    return { wallet, receipt: wallet.lastOceanBattle.receipt, unlocked: [] }
+  }
+  const progress = loadCampaignProgress()
+  const stars = calculateStars({ won: result.won, leaderHPPercent: result.leaderHPPercent, turnCount: result.turnsPlayed })
+  progress.stageStars[stage.id] = Math.max(progress.stageStars[stage.id] || 0, stars)
+  const receipt = { stars, coins: 0, diamonds: 0, chapterComplete: false }
+  const claims = []
+  function grant(key, reward = {}) {
+    if (progress.claimedRewards[key]) return
+    claims.push(key)
+    receipt.coins += reward.coins || 0
+    receipt.diamonds += reward.diamonds || 0
+  }
+  if (stars) {
+    grant(stage.id + '_first', stage.rewards.firstClear)
+    if (stars === 3) grant(stage.id + '_three', stage.rewards.threeStars)
+    if (stage.type === 'boss') {
+      receipt.chapterComplete = !progress.claimedRewards.ch5_complete
+      grant('ch5_complete')
+    }
+    const total = getTotalStars(progress)
+    if (total >= 30) grant('star_milestone_30', { coins: 500 })
+    if (total >= 45) grant('star_milestone_45', { coins: 1000 })
+  }
+  const stats = {
+    battlesTotal: (wallet.battlesTotal || 0) + 1,
+    battlesWon: (wallet.battlesWon || 0) + Number(result.won),
+    quizCorrectTotal: (wallet.quizCorrectTotal || 0) + (result.quizCorrect || 0),
+    quizTotalAnswered: (wallet.quizTotalAnswered || 0) + (result.quizTotal || 0),
+  }
+  const already = wallet.unlockedAchievements || []
+  const unlocked = detectNewlyUnlockedFrom(achievements, { stats, stageStars: progress.stageStars, battleResult: result }, already)
+  const next = { ...wallet, ...stats, coins: wallet.coins + receipt.coins, diamonds: wallet.diamonds + receipt.diamonds,
+    unlockedAchievements: [...already, ...unlocked.map(a => a.id)],
+    lastOceanBattle: { attempt, receipt }, pendingOceanResult: { id: stage.id, stars, claims } }
+  writeWallet(next)
+  return { wallet: recoverOceanResult(next, writeWallet), receipt, unlocked }
+}
