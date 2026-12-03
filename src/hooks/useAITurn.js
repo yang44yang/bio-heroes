@@ -3,6 +3,7 @@ import { playSound } from '../audio/soundManager.js'
 import { useLatestRef } from './useLatestRef.js'
 import { pickAiTarget } from '../engine/aiTarget.js'
 import { MAX_FIELD_SLOTS, LEADER_HP } from '../data/deckRules.js'
+import { cardHasGuard, attackTargetBlocker } from '../utils/guardSkill.js'
 import { canPlayWithMarkers } from '../utils/factionMarkers.js'
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -15,6 +16,14 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 // ================================================================
 export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showFloat, showDamageFloat, t, disabled = false }) {
   const aiRunning = useRef(false)
+  const reserveDue = useRef(null)
+  const reserveCard = campaignConfig?.reserveCard
+  useEffect(() => {
+    if (!reserveCard || reserveDue.current !== null || battle.enemyLeaderHp <= 0 || battle.enemyLeaderHp >= campaignConfig.leaderHP / 2) return
+    reserveDue.current = battle.turn + Number(battle.phase === 'enemyTurn')
+    battle.addLog('🌊 敌方主将呼叫海龟！下个敌方回合有空位时，它会来守护。')
+    battle.setBossMechanicEvents(prev => [...prev, { type: 'BOSS_EVENT', text: '🌊 海龟即将增援', color: 'text-cyan-400' }])
+  }, [reserveCard, battle.enemyLeaderHp, battle.turn, battle.phase])
   const currentEnemyHand = useLatestRef(enemyHand.hand)
 
   useEffect(() => {
@@ -41,6 +50,15 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
       //    时序安全：本 IIFE 每个决策点之前都有 await（delay 100/600/500），
       //    React 已提交 → ref 是新鲜的。
       battle.beginEnemyTurn()
+      if (reserveCard && reserveDue.current !== null && battle.turn >= reserveDue.current) {
+        const slot = battle.latest.enemyField.findIndex(c => !c || c.currentHp <= 0)
+        if (slot >= 0) {
+          reserveDue.current = Infinity
+          battle.preplaceCard('enemy', reserveCard, slot, { fatigued: true, triggerOnPlay: false })
+          battle.addLog('🌊 海龟增援到场，正在守护敌方队伍。')
+        }
+      }
+      const holdGuards = battle.holdEnemyGuards()
 
       // AI 强度参数（0.0-1.0，越高越聪明）
       const aiStr = campaignConfig?.aiStrength ?? 0.5
@@ -101,7 +119,8 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
 
         // Try event cards first (buff/heal when field has cards, damage when enemy has cards)
         const eventCards = aiHand.filter(c => c.type === 'event' && c.cost <= battle.latest.enemyEnergy)
-        if (eventCards.length > 0 && attempt < 2) {
+        const openingPlay = campaignConfig?.opening?.enemyEnergy && battle.turn === 1 && cardsPlayed === 0
+        if (!openingPlay && eventCards.length > 0 && attempt < 2) {
           // Pick best event card based on situation
           const aiField = battle.latest.enemyField
           const aliveCount = aiField.filter(c => c && c.currentHp > 0).length
@@ -125,6 +144,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
             //   ⚠️ playCard 必须在 r.ok 之后 —— 同 S4 的手牌蒸发问题。
             const r = battle.playEventCard(chosenEvent, {
               drawCards: (n) => enemyHand.draw(n),
+              addToHand: card => enemyHand.addToHand([card]),
             }, 'enemy')
             if (!r.ok) {
               battle.addLog(`🔴 ${chosenEvent.name} 无法打出：${r.msg}`)
@@ -144,14 +164,14 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
         if (emptySlots.length === 0) break
 
         const playable = aiHand
-          .filter(c => c.type !== 'event' && c.cost <= battle.latest.enemyEnergy && canPlayWithMarkers(c, battle.latest.enemyDiscard))
+          .filter(c => !(holdGuards && cardHasGuard(c)) && c.type !== 'event' && c.cost <= battle.latest.enemyEnergy && canPlayWithMarkers(c, battle.latest.enemyDiscard))
           .sort((a, b) => (b.atk + b.hp) - (a.atk + a.hp))
 
         if (playable.length === 0) break
 
         // 犹豫概率受 aiStrength 影响：强 AI 犹豫更少
         const hesitateChance = Math.max(0.05, 0.30 - aiStr * 0.25)
-        if (Math.random() < hesitateChance || (aiShouldSave && cardsPlayed >= 1)) {
+        if (!openingPlay && (Math.random() < hesitateChance || (aiShouldSave && cardsPlayed >= 1))) {
           battle.addLog('🔴 敌方犹豫了一下...')
           break
         }
@@ -207,7 +227,8 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
         if (!atkCard || atkCard.currentHp <= 0) continue
 
         // 选靶（纯函数 pickAiTarget，可单测；T1 守护/T2 空场直攻/T3 概率直攻/T4 最优/T5 随机，默认 rng=Math.random 行为不变）
-        const defSlot = pickAiTarget({
+        const squidCanStrikeLeader = reserveCard && atkCard.id === 'giant_squid' && atkCard.currentHp > atkCard.maxHp / 2 && !attackTargetBlocker(pFieldNow, atkCard, -1)
+        const defSlot = squidCanStrikeLeader ? -1 : pickAiTarget({
           atkCard,
           playerField: pFieldNow,
           aiPersonality,

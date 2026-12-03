@@ -98,6 +98,7 @@ export const NOT_RESTORED = {
   // PvP 下恒为空
   globalEffectsRef: 'PvP 不走 Conundrum，恒 []',
   campaignConfigRef: 'PvP 无闯关配置，恒 null',
+  openingGuardDefeatedOn: '仅海洋战役记录首个守护退场回合，PvP 恒 null',
   bossStateRef: '同上，恒 {phase:1}',
   bossMechanicRef: '同上，恒 null（且带 onTurnStart 等钩子函数，本就不可序列化）',
   stageRuleRef: '同上，恒 null（同样带钩子函数）',

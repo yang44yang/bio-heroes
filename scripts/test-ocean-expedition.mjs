@@ -101,6 +101,7 @@ const recap = (index, skillEvents, enemyField = []) => {
   return expeditionVictoryNote({ ...trial, stageId: id }, { skillEvents, enemyField }, 'zh')
 }
 assert.match(recap(3, heals), /管虫给章鱼补了 1,000 生命/)
+assert.match(recap(3, heals.map(e => ({ ...e, sourceSide: 'enemy' }))), /下次试试/)
 assert.match(recap(3, []), /下次试试/)
 assert.match(recap(4, encounter, [squid]), /回声找到了大王乌贼.*乌贼还在场上.*下次/)
 assert.match(recap(4, encounter), /回声找到了大王乌贼.*先退场/)

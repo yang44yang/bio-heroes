@@ -60,10 +60,16 @@ export function useHand(deckCards, side) {
   /**
    * 初始化：洗牌 → 抽起手手牌
    */
-  const initHand = useCallback((fixedCount = 0) => {
+  const initHand = useCallback((fixedCount = 0, requiredIds = []) => {
     // A scripted encounter leads with its teaching pair. All other cards are shuffled.
     const fixed = initDeck.current.slice(0, fixedCount)
     const shuffled = [...fixed, ...shuffle(initDeck.current.slice(fixedCount))]
+    for (const id of requiredIds) {
+      const index = shuffled.findIndex(c => c.id === id)
+      if (index < STARTING_HAND) continue
+      const slot = shuffled.findIndex(c => !requiredIds.includes(c.id))
+      if (slot >= 0 && slot < STARTING_HAND) [shuffled[slot], shuffled[index]] = [shuffled[index], shuffled[slot]]
+    }
     const startHand = shuffled.slice(0, STARTING_HAND)
     const remaining = shuffled.slice(STARTING_HAND)
     setHand(startHand)

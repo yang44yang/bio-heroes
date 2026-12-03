@@ -6,7 +6,7 @@ import CampHome from './components/CampHome'
 import { getHomeLayout, saveHomeLayout } from './utils/settings'
 import { rememberStage } from './data/homeJourney'
 import ThemeBar from './appearance/ThemeBar'
-import { playerTestDeck, enemyTestDeck } from './data/testDecks'
+import { playerTestDeck, playerTestSpDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
 import { claimGraduationReward, loadTutorialProgress } from './data/tutorialData'
@@ -42,6 +42,7 @@ const DeckBuilder = lazy(() => import('./components/DeckBuilder'))
 const Collection = lazy(() => import('./components/Collection'))
 const TutorialScreen = lazy(() => import('./components/TutorialScreen'))
 const CampaignScreen = lazy(() => import('./components/CampaignScreen'))
+const OceanLoadout = lazy(() => import('./components/OceanLoadout'))
 const OceanBattle = lazy(() => import('./components/OceanBattle'))
 const OceanExpedition = lazy(() => import('./components/OceanExpedition'))
 const DailyChallenge = lazy(() => import('./components/DailyChallenge'))
@@ -115,6 +116,8 @@ export default function App() {
   const campaignStageRef = useRef(null) // 当前战斗的关卡配置
   const pendingCampaignRef = useRef(null) // 等待选卡组后开始的闯关配置
   const [oceanRun, setOceanRun] = useState(null)
+  const [oceanStage, setOceanStage] = useState(null)
+  const lastOceanDeck = useRef(null)
   const [oceanReceipt, setOceanReceipt] = useState(null)
   const [activeChapter, setActiveChapter] = useState(0)
   const [campaignEntry, setCampaignEntry] = useState(null)
@@ -340,10 +343,18 @@ export default function App() {
     setScreen('title')
   }, [economy, recordBattleAchievements])
 
-  function startOceanStage(stage) {
+  function chooseOceanDeck(stage) {
+    setOceanRun(null)
+    setOceanStage(stage)
+    setScreen('oceanLoadout')
+  }
+
+  function startOceanStage(stage, deck = null) {
+    lastOceanDeck.current = deck
+    setOceanStage(null)
     rememberStage(stage.id)
     setOceanReceipt(null)
-    setOceanRun({ stage, attempt: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') })
+    setOceanRun({ stage, deck, attempt: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-') })
     setScreen('battle')
   }
 
@@ -359,7 +370,7 @@ export default function App() {
     setCampaignEntry(null)
     const oceanStage = oceanChapter.stages.find(stage => stage.id === stageConfig.stageId)
     if (oceanStage) {
-      startOceanStage(oceanStage)
+      chooseOceanDeck(oceanStage)
       return
     }
     rememberStage(stageConfig.stageId)
@@ -453,11 +464,15 @@ export default function App() {
         />
       )}
       <Suspense fallback={<LoadingFallback />}>
-        {screen === 'battle' && oceanRun && <OceanBattle key={oceanRun.attempt} stop={oceanRun.stage}
+        {screen === 'oceanLoadout' && oceanStage && <OceanLoadout stage={oceanStage}
+          lastDeck={lastOceanDeck.current} onStart={deck => startOceanStage(oceanStage, deck)}
+          onChoose={() => { setManageDecks(false); deckOrigin.current = 'oceanLoadout'; setScreen('deckBuilder') }}
+          onBack={() => { setCampaignEntry(oceanStage.id); setOceanStage(null); setScreen('campaign') }}/>}
+        {screen === 'battle' && oceanRun && <OceanBattle key={oceanRun.attempt} stop={oceanRun.stage} playerDeck={oceanRun.deck}
           oceanReceipt={oceanReceipt} onBattleEnd={finishOceanStage}
-          onRematch={() => startOceanStage(oceanRun.stage)}
+          onRematch={() => chooseOceanDeck(oceanRun.stage)}
           onNextStage={oceanRun.stage !== oceanChapter.stages.at(-1) ? () =>
-            startOceanStage(oceanChapter.stages[oceanChapter.stages.indexOf(oceanRun.stage) + 1]) : undefined}
+            chooseOceanDeck(oceanChapter.stages[oceanChapter.stages.indexOf(oceanRun.stage) + 1]) : undefined}
           onExit={async result => {
             if (result) await finishOceanStage(result)
             setOceanRun(null)
@@ -518,7 +533,7 @@ export default function App() {
               pendingCampaignRef.current = null
               setScreen(deckOrigin.current)
             }}
-            onSelectDeck={handleSelectDeck}
+            onSelectDeck={oceanStage ? deck => startOceanStage(oceanStage, deck ?? { mainCards: playerTestDeck, spCards: playerTestSpDeck }) : handleSelectDeck}
             recommendedFactions={pendingCampaignRef.current?.playerConfig?.recommendedFactions}
             collection={economy.collection}
             highlightCardIds={highlightCardIds}

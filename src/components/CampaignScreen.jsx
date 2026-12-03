@@ -387,7 +387,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
               )}
 
               {/* 卡组状态提示 */}
-              {selectedStage.trial && <p className="mb-3 text-sm">{lang === 'en' ? 'Loan deck provided. ' + selectedStage.clueEn : '本关提供借用卡组。' + selectedStage.clue}</p>}
+              {selectedStage.trial && <p className="mb-3 text-sm">{lang === 'en' ? 'Choose your own deck or borrow the recommended deck. ' + selectedStage.clueEn : '可用自己的卡组，也可借本关推荐卡组。' + selectedStage.clue}</p>}
               {selectedStage.type !== 'tutorial' && !selectedStage.trial && (() => {
                 try {
                   // 走 DeckBuilder.loadDecks 而不是裸读 key：全项目唯一一处跨模块硬编码 key，

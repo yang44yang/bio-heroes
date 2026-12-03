@@ -1,4 +1,6 @@
-// Campaign and free practice use the same loan decks, opening positions and clues.
+import { campaignDive } from './oceanCampaignDecks.js'
+
+// Free practice keeps its original short, guided encounters.
 export const oceanStops = [
   {
     id: 'stage_5_1', number: '5-1', name: '珊瑚礁避风港', nameEn: 'Reef Refuge', portrait: 'clownfish_anemone',
@@ -86,15 +88,16 @@ export const oceanStops = [
 
 export const oceanChapter = {
   id: 'ch5', name: '海洋深渊', nameEn: 'Ocean Abyss', icon: '🌊', difficulty: 5,
-  description: '带上借来的海洋卡组，从珊瑚礁一路潜到深海。击败每一站的敌方主将，前往下一站。',
-  descriptionEn: 'Take a loan deck from the reef to the deep sea. Defeat each enemy leader to continue.',
+  description: '用自己的卡组，或借一副海洋卡组，从珊瑚礁一路潜到深海。击败每一站的敌方主将，前往下一站。',
+  descriptionEn: 'Take your deck or borrow an ocean deck for the dive. Defeat each enemy leader to continue.',
   unlockCondition: 'ch4_complete',
   stages: oceanStops.map((stop, index) => {
+    const encounter = campaignDive(stop, index)
     const last = index === oceanStops.length - 1
     const firstCoins = 400 + 100 * index
     return {
-      ...stop, type: last ? 'boss' : 'battle',
-      enemyConfig: { deck: stop.trial.enemyDeck, leaderHP: stop.trial.leaderHP, bossPreplaced: stop.trial.bossPreplaced },
+      ...stop, encounter, clue: encounter.objective, clueEn: encounter.objectiveEn, type: last ? 'boss' : 'battle',
+      enemyConfig: { deck: encounter.enemyDeck, spDeck: encounter.enemySp, leaderHP: encounter.leaderHP, bossPreplaced: encounter.bossPreplaced },
       rewards: { firstClear: { coins: firstCoins, ...(last && { diamonds: 20 }) }, threeStars: { coins: firstCoins / 2 } },
       starConditions: true,
     }

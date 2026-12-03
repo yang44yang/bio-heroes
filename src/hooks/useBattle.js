@@ -219,6 +219,13 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
 
   // === Boss 机制 ===
   const campaignConfigRef = useRef(null)
+  const openingGuardDefeatedOn = useRef(null)
+  function holdEnemyGuards() {
+    if (!campaignConfigRef.current?.guardBreak) return false
+    const { turn, activeSide } = battleStateRef.current
+    return openingGuardDefeatedOn.current === null ||
+      turn <= openingGuardDefeatedOn.current + Number(activeSide === 'player')
+  }
   const bossStateRef = useRef({ phase: 1 }) // 追踪 Boss 阶段，避免重复触发
   const bossMechanicRef = useRef(null)
   // Boss 事件队列（供 BattleScreen 消费：浮字 + 对话触发）
@@ -279,6 +286,10 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   useEffect(() => {
     settleFieldDeaths(battleStateRef.current, processedDeathsRef.current, dispatch,
       ({ card, side, discardPile, state, send, friendlySetter, enemySetter }) => {
+        const setup = campaignConfigRef.current
+        if (setup?.guardBreak && side === 'enemy' && card.uid === `boss_${setup.bossPreplaced}_0`) {
+          openingGuardDefeatedOn.current ??= state().turn
+        }
         const own = state()[side]
         const enemyField = state()[opp(side)].field
         const events = triggerSkills('onDeath', {
@@ -751,7 +762,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         target.currentHp += healed
         const message = healed === evt.amount ? evt.message : `${evt.source} 为 ${target.name} 回复 ${healed} HP`
         addLog(message)
-        allEvents.push({ ...evt, amount: healed, message })
+        allEvents.push({ ...evt, sourceSide: side, amount: healed, message })
         continue
       } else if (evt.type === 'OVERFLOW_DAMAGE' && evt.damage > 0) {
         // 扣敌方主人血（蛔虫 Nutrient Hijack 吸血等）
@@ -1364,6 +1375,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
       return
     }
     // AI：同步决策（人格住 engine/aiTarget.js）
+    if (holdEnemyGuards()) candidates = candidates.filter(card => !cardHasGuard(card))
     const chosen = pickAiSpCard(candidates)
     if (chosen) summonSpCard(chosen, side)
     else addLog(`🔴 敌方没有触发 SP 召唤`)
@@ -1611,6 +1623,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     resetQuizHistory()
     // Boss 机制初始化
     campaignConfigRef.current = spDecks.campaignConfig || null
+    openingGuardDefeatedOn.current = null
     bossStateRef.current = { phase: 1 }
     const mechId = spDecks.campaignConfig?.bossMechanic
     bossMechanicRef.current = mechId ? getBossMechanic(mechId) : null
@@ -1645,7 +1658,12 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // Sprint 30b: preplaceEnemyCards (Conundrum enemyExtraTurns 等价实现)
     // 等待期间病毒扩散 → 战场上已经有 N 个敌方单位，且无召唤疲劳（可以立刻攻击）
     if (Array.isArray(spDecks.preplaceEnemyCards) && spDecks.preplaceEnemyCards.length > 0) {
-      const cards = spDecks.preplaceEnemyCards.map(c => makeFieldCard(c)).filter(Boolean)
+      const cards = spDecks.preplaceEnemyCards.map(c => {
+        const unit = makeFieldCard(c)
+        const setup = spDecks.campaignConfig?.opening
+        if (setup?.supportHp && unit.id === setup.enemySupport) unit.currentHp = setup.supportHp
+        return unit
+      })
       setEnemyField(prev => {
         const next = [...prev]
         let slot = spDecks.bossPreplaced ? 1 : 0
@@ -1686,7 +1704,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     }
     // 开局：玩家换牌。敌方 —— 单机 AI 从不换牌 → 直接 'ended'（与旧代码逐字节一致）；
     // PvP guest 是真人 → 'mulligan'，让双方对称换牌（endMulligan(ENEMY) 由 host 收 guest 的 mulligan intent 后推进）。
-    dispatch({ type: 'SIDE_PHASE_SET', side: 'player', phase: spDecks.campaignConfig?.opening ? 'main' : 'mulligan' })
+    dispatch({ type: 'SIDE_PHASE_SET', side: 'player', phase: spDecks.campaignConfig?.opening && !spDecks.campaignConfig.ownDeck ? 'main' : 'mulligan' })
     dispatch({ type: 'SIDE_PHASE_SET', side: 'enemy', phase: spDecks.enemyMulligan ? 'mulligan' : 'ended' })
   }, [])
 
@@ -1699,7 +1717,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   //   （不能读 derivePhase —— 它只认 player.phase 的 mulligan，enemy 换牌它看不见）。
   const endMulligan = useCallback((side = 'player') => {
     if (battleStateRef.current[side].phase !== 'mulligan') return
-    addLog(side === 'player' ? '🔵 你的回合 1（能量 1）' : '🔴 对手换牌完毕')
+    addLog(side === 'player' ? `🔵 你的回合 1（能量 ${battleStateRef.current.player.energy}）` : '🔴 对手换牌完毕')
     dispatch({ type: 'SIDE_PHASE_SET', side, phase: 'main' })
   }, [addLog])
 
@@ -2167,6 +2185,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // ⚠️ 2026-07-23 从 `ceil(t/2)+1` 改成 `min(t, CAP)`（用户裁定）：旧公式每两回合才 +1、
     //    要 18 回合才满能量，和文档 + 直觉都不符（R6 只有 4，玩家察觉「不对」）。现每回合 +1。
     let gain = Math.min(t, ENERGY_CAP)
+    if (t === 1 && campaignConfigRef.current?.opening?.enemyEnergy) gain = campaignConfigRef.current.opening.enemyEnergy
     // 能量不再累积：剩余能量已流入 Power Bank，新回合只获得 gain
     dispatch({ type: 'ENERGY_SET', side: 'enemy', value: gain })
     addLog(`\n🔴 敌方回合（能量 ${gain}）`)
@@ -2586,6 +2605,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     startBattle, endMulligan, setHandCount, startPlayerTurn,
     playToField, endMainPhase,
     canAttack, attack, endBattlePhase,
+    holdEnemyGuards,
     beginEnemyTurn,             // aiPlayToField(S4) / aiAttack(S5) 已删 —— de-fork 后只剩
                                 // playToField(card, slot, side) 与 attack(atk, def, opts, side)
     preplaceCard,               // 作弊入口：绕过规则凭空摆卡（Boss/入侵者/测试场/开局自动出牌）

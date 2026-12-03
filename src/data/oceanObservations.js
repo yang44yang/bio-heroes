@@ -8,8 +8,9 @@ function shortName(name, en) {
 export function expeditionVictoryNote(config, battle, lang) {
   const en = lang === 'en'
   if (config.stageId === 'stage_5_4') {
-    const heals = battle.skillEvents.filter(e => e.skillKey === 'Chemosynthetic Bounty' && e.type === 'HEAL' && e.amount > 0)
+    const heals = battle.skillEvents.filter(e => e.skillKey === 'Chemosynthetic Bounty' && e.sourceSide !== 'enemy' && e.type === 'HEAL' && e.amount > 0)
     const heal = heals.find(e => e.targetUid !== e.sourceUid) || heals[0]
+    if (!heal && config.ownDeck) return en ? 'Your team won at the vents.' : '你带来的队伍赢下了热泉战斗。'
     if (!heal) return en ? 'Next dive, play the tube worm while the injured octopus is on the field. Watch its HP when you end your turn.'
       : '下次试试让管虫和受伤的章鱼一起上场，结束回合时看看章鱼的血条。'
     const target = shortName(heal.target, en)
@@ -23,6 +24,7 @@ export function expeditionVictoryNote(config, battle, lang) {
     const finish = squidPresent
       ? (en ? 'The squid was still on the field when you beat the leader.' : '你击败主将时，大王乌贼还在场上。')
       : (en ? 'The giant squid left the field before you won.' : '大王乌贼先退场了，你随后击败了主将。')
+    if (!echo && config.ownDeck) return finish
     if (!echo) return finish + (en ? ' Next dive, play the whale and see what its echoes find.'
       : '下次试试让抹香鲸出场，看看它用回声找到了谁。')
     const target = shortName(echo.targetName, en)

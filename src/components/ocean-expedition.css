@@ -45,3 +45,7 @@
   .ocean-station { grid-template-columns: 54px 1fr; }
   .ocean-cover > div { width: 66%; }
 }
+
+.ocean-loadout .ocean-cover > div { width: 100%; }
+.ocean-loadout-actions { display: flex; flex-wrap: wrap; margin-top: 12px; padding: 12px; gap: 10px; }
+.ocean-loadout-actions button { margin: 0; }

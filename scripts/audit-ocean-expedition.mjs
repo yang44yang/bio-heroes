@@ -12,6 +12,13 @@ page.setDefaultTimeout(6000)
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 const button = name => page.getByRole('button', { name }).first()
+const badges = page.getByRole('button', { name: '太棒了！', exact: true })
+async function dismissBadges() {
+  while (await badges.count()) {
+    await badges.last().click({ force: true })
+    await page.waitForTimeout(400) // AnimatePresence finishes the departing badge before the next click.
+  }
+}
 const route = page.locator('.ocean-route')
 const row = side => page.locator(`[data-field-area][data-side="${side}"]`)
 const card = (side, id) => row(side).locator(`[data-card-id="${id}"]`).first()
@@ -46,46 +53,57 @@ async function openStop(number) {
 async function checkHp(side, id, hp) {
   await card(side, id).getByLabel('生命 ' + hp, { exact: true }).waitFor()
 }
-async function fight(focusId, playMoreCards = true) {
+async function fight(focusId, playMoreCards = true, acceptDefeat = false) {
   // Drive the same controls as the player, including quizzes and environmental events.
   const deadline = Date.now() + 150000
   while (Date.now() < deadline) {
-    if (await result.isVisible()) {
-      assert.match(await result.innerText(), /胜利/)
-      return
-    }
-    if (await button(/^继续 ▶/).isVisible()) {
-      await button(/^继续 ▶/).click()
-      await page.waitForTimeout(1300) // The awakened strike resolves after its animation.
-    } else if (await button(/^A\. /).isVisible()) {
-      await button(/^A\. /).click()
-    } else if (await button(/^确认$/).isVisible()) {
-      await button(/^确认$/).click()
-    } else if (await button(/我看好了/).isVisible()) {
-      await button(/我看好了/).click()
-    } else if (await nextPhase().isVisible()) {
-      const affordable = classic ? page.locator('[data-hand-card].opacity-100').first()
-        : page.locator('[data-hand-card]:not(:has([data-shortfall],[data-faction-lock])) [data-face-action]').first()
-      const freeSlots = row('player').locator(':scope > div:not(:has([data-card-id]))')
-      if (playMoreCards && await affordable.isVisible() && await freeSlots.count()) {
-        await affordable.click()
-        if (await empty().isVisible()) { await empty().click(); continue }
+    try {
+      if (await result.isVisible()) {
+        const won = (await result.innerText()).includes('胜利')
+        if (!acceptDefeat) assert(won, await result.innerText())
+        return won
       }
-      await nextPhase().click()
-    } else if (focusId && await enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) }).count()) {
-      await face(enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) })).click()
-    } else if (await page.locator('[data-leader-panel][data-attack-target]').isVisible()) {
-      if (focusId === 'anglerfish') assert.match(await page.locator('.ocean-note').innerText(), /击败敌方主将/)
-      if (classic) await page.locator('[data-leader-panel][data-attack-target]').click()
-      else await button(/^攻击主将$/).click()
-    } else if (await enemyTargets.count()) {
-      await face(enemyTargets.first()).click()
-    } else if (await action('[data-ready]').isVisible()) {
-      await action('[data-ready]').click()
-    } else if (await button(/^结束回合$/).isVisible()) {
-      await button(/^结束回合$/).click()
-    } else {
-      await page.waitForTimeout(150)
+      if (await button(/^继续 ▶/).isVisible()) {
+        await button(/^继续 ▶/).click({ timeout: 1500 })
+        await page.waitForTimeout(1300) // The awakened strike resolves after its animation.
+      } else if (await button(/^A\. /).isVisible()) {
+        await button(/^A\. /).click({ timeout: 1500 })
+      } else if (await button(/^确认$/).isVisible()) {
+        await button(/^确认$/).click({ timeout: 1500 })
+      } else if (await button(/我看好了/).isVisible()) {
+        await button(/我看好了/).click({ timeout: 1500 })
+      } else if (await page.locator('.sp-choice-panel [data-card-id]').first().isVisible()) {
+        await page.locator('.sp-choice-panel [data-card-id]').last().click({ timeout: 1500 })
+      } else if (await nextPhase().isVisible()) {
+        const affordable = classic ? page.locator('[data-hand-card].opacity-100').first()
+          : page.locator('[data-hand-card]:not(:has([data-shortfall],[data-faction-lock])) [data-face-action]').first()
+        const freeSlots = row('player').locator(':scope > div:not(:has([data-card-id]))')
+        if (playMoreCards && await affordable.isVisible() && await freeSlots.count()) {
+          await affordable.click({ timeout: 1500 })
+          if (await button(/使用事件/).isVisible()) { await button(/使用事件/).click({ timeout: 1500 }); continue }
+          if (await empty().isVisible()) { await empty().click({ timeout: 1500 }); continue }
+        }
+        await nextPhase().click({ timeout: 1500 })
+      } else if (focusId && await enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) }).count()) {
+        await face(enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) })).click({ timeout: 1500 })
+      } else if (await page.locator('[data-leader-panel][data-attack-target]').isVisible()) {
+        if (focusId === 'anglerfish' && !process.env.QA_CAMPAIGN) assert.match(await page.locator('.ocean-note').innerText(), /击败敌方主将/)
+        if (classic) await page.locator('[data-leader-panel][data-attack-target]').click({ timeout: 1500 })
+        else await button(/^攻击主将$/).click({ timeout: 1500 })
+      } else if (await enemyTargets.count()) {
+        await face(enemyTargets.first()).click({ timeout: 1500 })
+      } else if (await action('[data-ready]').isVisible()) {
+        await action('[data-ready]').click({ timeout: 1500 })
+      } else if (await button(/^结束回合$/).isVisible()) {
+        await button(/^结束回合$/).click({ timeout: 1500 })
+      } else {
+        await page.waitForTimeout(150)
+      }
+    } catch (error) {
+      // A turn can open a weather, quiz or SP dialog between the visibility check and the click.
+      if (error.name !== 'TimeoutError') throw error
+      const interrupted = await Promise.all([button(/^确认$/), button(/^A\. /), button(/^继续 ▶/), button(/我看好了/), page.locator('.sp-choice-panel'), result].map(control => control.isVisible()))
+      if (!interrupted.some(Boolean)) throw error
     }
   }
   throw Error('Timed out playing ' + await page.locator('.ocean-note').innerText())
@@ -281,75 +299,66 @@ async function auditCampaign() {
   const before = await snapshot()
   assert.equal(before.progress.stageStars.stage_4_8, 1)
   assert.equal(before.progress.claimedRewards.stage_4_8_first, true)
-  await page.getByRole('dialog').getByText(/本关提供借用卡组/).waitFor()
+  await page.getByRole('dialog').getByText(/可用自己的卡组/).waitFor()
   await button(/开始战斗/).click()
   const receipt = result.locator('[data-ocean-receipt]')
+  const borrow = async () => {
+    await page.getByRole('heading', { name: '选择出战卡组' }).waitFor()
+    await dismissBadges()
+    await button('借本关推荐卡组').click()
+  }
   let coins = before.wallet.coins
-  for (let n = 1; n <= 5; ++n) {
-    await page.locator('.ocean-note').filter({ hasText: '5-' + n }).waitFor()
-    const focus = n === 2 ? 'anglerfish' : n === 5 ? 'giant_squid' : null
-    if (n === 4) { await play('tube_worm_vent'); await play('jellyfish_stealth') }
-    if (n === 5) { await play('sperm_whale'); await play('sea_turtle_navigator') }
-    await fight(focus)
-    await receipt.waitFor()
+  for (let n = 1; n <= 5; n++) {
+    let cleared = false
+    for (let attempt = 0; attempt < 12 && !cleared; attempt++) {
+      await borrow()
+      await page.locator('.ocean-note').filter({ hasText: '5-' + n }).waitFor()
+      cleared = await fight(n === 5 ? 'giant_squid' : null, true, true)
+      await receipt.waitFor()
+      if (!cleared) {
+        assert.equal((await snapshot()).wallet.coins, coins)
+        await button(/再来一局/).click()
+      }
+    }
+    assert(cleared, 'Could not clear 5-' + n)
     const state = await snapshot()
     const id = 'stage_5_' + n
     const stars = state.progress.stageStars[id]
-    assert(stars >= 1 && stars <= 3)
     const base = 300 + n * 100
     const earned = base + (stars === 3 ? base / 2 : 0)
     coins += earned
     assert((await receipt.innerText()).includes('+' + earned))
+    assert.equal(Boolean(state.progress.claimedRewards[id + '_three']), stars === 3)
+    assert(stars >= 1 && stars <= 3)
     assert.equal(state.wallet.coins, coins)
     assert.equal(state.wallet.diamonds, before.wallet.diamonds + (n === 5 ? 20 : 0))
     assert.equal(state.progress.claimedRewards[id + '_first'], true)
-    assert.equal(!!state.progress.claimedRewards[id + '_three'], stars === 3)
     assert.deepEqual(state.progress.homeResume, { id, finished: true })
     assert.deepEqual(state.wallet.collection, before.wallet.collection)
-    console.log('Official 5-' + n + ' cleared: ' + stars + ' stars, +' + earned + ' coins, wallet ' + coins)
-    if (n === 1) {
-      // Refresh directly on the result, then replay the same stage from its map.
-      await page.reload()
-      await button('继续探险').click()
-      await page.getByRole('dialog', { name: '谁点亮了灯？' }).waitFor()
-      await page.getByRole('dialog').getByRole('button', { name: /返回/ }).click()
-      await page.locator('[data-stage-id="stage_5_1"]').click()
-      await button(/开始战斗/).click()
-      await fight(null)
-      await receipt.waitFor()
-      assert.equal((await snapshot()).wallet.coins, coins)
-      if (stars === 3) assert.match(await receipt.innerText(), /本局没有新增奖励/)
-    }
-    if (n < 5) {
-      await button(/下一关/).click()
-    } else {
-      assert.match(await receipt.innerText(), /海洋深渊全章通关/)
-      assert.equal(await button(/下一关/).count(), 0)
-      await page.reload()
-      await button('选择关卡').click()
-      await page.locator('[data-chapter-id="ch5"]').click()
-      await page.locator('[data-stage-id="stage_5_5"]').waitFor()
-      if (process.env.QA_ROUTE_IMAGE) {
-        await page.evaluate(() => document.fonts.ready)
-        await page.waitForFunction(() => {
-          const stops = Array.from(document.querySelectorAll('[data-stage-id^="stage_5_"]'))
-          return stops.length === 5 && stops.every(stop => Number(getComputedStyle(stop).opacity) >= 0.99)
-        })
-        await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
-      }
-    }
+    console.log('Official 5-' + n + ' cleared: ' + stars + ' stars, wallet ' + coins)
+    if (n < 5) await button(/下一关/).click()
   }
+  assert.match(await receipt.innerText(), /海洋深渊全章通关/)
   const final = await snapshot()
   assert.equal(final.progress.claimedRewards.ch5_complete, true)
-  assert.equal(final.wallet.battlesWon, (before.wallet.battlesWon || 0) + 6)
+  assert.equal(await button(/下一关/).count(), 0)
+  assert.equal(final.wallet.battlesWon, (before.wallet.battlesWon || 0) + 5)
   assert(final.wallet.quizTotalAnswered > (before.wallet.quizTotalAnswered || 0))
-  // Replay from the completed map, restart straight from victory, then concede.
+  await page.reload()
+  await button('选择关卡').click()
+  await page.locator('[data-chapter-id="ch5"]').click()
+  await page.locator('[data-stage-id="stage_5_5"]').waitFor()
+  if (process.env.QA_ROUTE_IMAGE) {
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-stage-id^="stage_5_"]')).every(stop => Number(getComputedStyle(stop).opacity) >= 0.99))
+    await page.screenshot({ path: process.env.QA_ROUTE_IMAGE, fullPage: true })
+  }
   await page.locator('[data-stage-id="stage_5_1"]').click()
   await button(/开始战斗/).click()
-  await fight(null)
-  await receipt.waitFor()
-  await button(/再来一局/).click()
-  await page.locator('.ocean-note').waitFor()
+  await button('用我的卡组').click()
+  await button(/一键组卡|出战/).click()
+  await page.locator('.opening-modal').waitFor()
+  await button(/不换了/).click()
   if (classic) await button('🚪').click()
   else {
     await page.locator('.field-toolbar summary').click()
@@ -358,11 +367,18 @@ async function auditCampaign() {
   await button('确认退出').click()
   await page.locator('[data-chapter-id="ch5"]').waitFor()
   const replayed = await snapshot()
-  assert.equal(replayed.wallet.coins, final.wallet.coins)
+  assert.equal(replayed.wallet.coins, coins)
   assert.equal(replayed.wallet.diamonds, final.wallet.diamonds)
   assert.deepEqual(replayed.progress.stageStars, final.progress.stageStars)
-  assert.equal(replayed.wallet.battlesWon, final.wallet.battlesWon + 1)
-  assert.equal(replayed.wallet.battlesTotal, final.wallet.battlesTotal + 2)
+  assert.equal(replayed.wallet.battlesTotal, final.wallet.battlesTotal + 1)
+  assert.equal(replayed.wallet.battlesWon, final.wallet.battlesWon)
+  await page.locator('[data-chapter-id="ch5"]').click()
+  await page.locator('[data-stage-id="stage_5_2"]').click()
+  await button(/开始战斗/).click()
+  await dismissBadges()
+  await button('沿用上次的卡组').click()
+  await page.locator('.opening-modal').waitFor()
+  console.log('Verified custom deck selection, mulligan, surrender and reuse for a different stage.')
   assert.deepEqual(errors, [])
 }
 

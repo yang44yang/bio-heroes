@@ -9,6 +9,22 @@ globalThis.localStorage = {
   getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value),
 }
 const stages = oceanChapter.stages
+const { resolveMain, resolveSp } = await import('../src/data/deckResolve.js')
+const expected = [[36000, 25, 5, 1], [40000, 26, 5, 1], [44000, 28, 6, 1], [48000, 30, 6, 2], [54000, 32, 7, 2]]
+for (const [i, { encounter, trial }] of stages.entries()) {
+  const { enemyDeck, enemySp, deck, loanSp, opening, reserve } = encounter
+  const enemies = resolveMain(enemyDeck)
+  assert.equal(enemies.length, enemyDeck.length)
+  assert.deepEqual([encounter.leaderHP, enemies.length, enemies.filter(c => c.type === 'event').length, resolveSp(enemySp).length], expected[i])
+  assert.equal(resolveMain(deck).length, 25)
+  assert.equal(resolveSp(loanSp).length, 2)
+  assert(deck.every(id => deck.filter(other => other === id).length <= 3))
+  assert(opening.enemyOpeningIds.every(id => enemyDeck.includes(id)))
+  assert.equal(opening.enemyEnergy, 2)
+  assert.equal(trial.deck.length, 10)
+  assert(trial.leaderHP < encounter.leaderHP)
+  if (reserve) assert(enemyDeck.includes(reserve))
+}
 const stage = stages[0]
 assert.equal(getMaxStars(), 102)
 assert(!isStageUnlocked(stage.id, loadCampaignProgress()))

@@ -263,8 +263,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (conundrumPending) return
     initialized.current = true
     const opening = campaignConfig?.opening
-    playerHand.initHand(opening ? 2 : 0)
-    enemyHand.initHand()
+    playerHand.initHand(opening && !campaignConfig.ownDeck ? 2 : 0)
+    enemyHand.initHand(0, opening?.enemyOpeningIds)
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
     // 查找 bossPreplaced 卡牌数据
     let bossPreplacedCard = null
@@ -297,7 +297,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       openingAlly: opening?.ally && cards.find(card => card.id === opening.ally),
       openingDiscard: opening?.discard?.map(id => cards.find(card => card.id === id)).filter(Boolean),
       playerStartEnergy: testArenaConfig?.startEnergy ?? opening?.energy,
-      enemyStartEnergy: testArenaConfig?.startEnergy,
+      enemyStartEnergy: testArenaConfig?.startEnergy ?? opening?.enemyEnergy,
     })
     // Conundrum 起手手牌奖励：在 initHand 之后追加
     if (eff.playerStartingBonus?.card) {
@@ -416,6 +416,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (remoteEnemy) return
     if (enemyHand.hand.length > 0 && !enemyPlaced.current) {
       enemyPlaced.current = true
+      if (campaignConfig?.opening?.enemyEnergy) return // Campaign opening units are separate from the main deck.
 
       // 如果有 bossPreplaced，从手牌中移除该卡（避免重复）
       if (campaignConfig?.bossPreplaced) {
@@ -475,10 +476,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (card.type === 'event') {
       const result = battle.playEventCard(card, {
         drawCards: (n) => playerHand.draw(n),
-        addToHand: (c) => {
-          // Add card back to hand (for discard-to-hand effects)
-          playerHand.hand.push({ ...c, uid: c.uid || `revived_${c.id}_${Date.now()}` })
-        },
+        addToHand: card => playerHand.addToHand([card]),
       })
       if (result.ok) {
         playSound('cardPlay')
@@ -1224,7 +1222,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       {/* 手牌区 */}
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true">
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
-          endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard}/>}
+          endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard} attacker={selectedAttacker}/>}
         <div className="flex items-center gap-1 sm:gap-2 px-1">
           <span className="text-[10px] sm:text-xs text-gray-400">{t('battle.hand')}({playerHand.hand.length})</span>
           <span className="text-[10px] sm:text-xs text-gray-600">{t('battle.deckPile')}{playerHand.drawPileCount}</span>
