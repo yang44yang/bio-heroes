@@ -1,5 +1,6 @@
 # Bio Heroes Session State
-## 图鉴、组牌、实战与教学中文文案（2026-12-04）
+## 营地活动卡与中文界面（2026-12-04）
+- 营地已按方案二上线「抽卡」和「每日挑战」两张活动卡。正式站已验手机、桌面、经典和水彩双主题的入口与返回，以及 201 个公开文件。游戏版本 [8916f76](https://github.com/yang44yang/bio-heroes/commit/8916f767f649a1c83d2fb5db3532a49b1d2b3658)，详见[变更记录](CHANGELOG.md)。
 - 第一课已接入四步战前指南。蚂蚁的「刚上场」和「可以出击」随真实回合切换，提示覆盖经典、水彩及中英文。已随 [5bfbf03](https://github.com/yang44yang/bio-heroes/commit/5bfbf0331575541ef757342f8612a17880bbe6dd) 正式上线，201/201 文件一致，正式站已通关五课并验领奖。
 - 第四关已统一称呼，沙袋详情关闭图标已居中。已随 [0652fe8](https://github.com/yang44yang/bio-heroes/commit/0652fe867ffd4b738a27df75058ebb50540e9f6c) 正式上线，201/201 文件一致，正式站验过五课及详情关闭。
 - 正式站已上线 [840c4b1](https://github.com/yang44yang/bio-heroes/commit/840c4b1d501229a8e6bcb91de66c1ab20457140b)。已逐张检查图鉴 157 张卡，验证 25 张主卡加觉醒霸王龙的存取、实战选靶和日志复制。201/201 个公开文件已校验。详见[变更记录](CHANGELOG.md)。
@@ -96,5 +97,4 @@
 - **存档**：`utils/saveManager.js`（`SAVE_KEYS` 单一真相源）· `utils/matchStore.js`（PvP 快照在 `NON_SAVE_KEYS`，绝不进存档）。
 - **测试**：`scripts/test-*.mjs` 77 套（64 套跑真代码 / 13 套纯 source-grep，口径见 ARCHITECTURE §6）· relay smoke `cd relay && npm run smoke`。
 - **文档**：`DEPLOY.md`（§4 PvP 权威 + §5 排障）· `CHANGELOG.md`（历史）· `docs/PLAYTEST.md`（试玩观察清单）· `docs/sp-combos.md`。
-
 </details>
