@@ -173,7 +173,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     if (filterFaction !== 'all') {
       filtered = filtered.filter(c => c.faction === filterFaction)
     }
-    if (filterRarity !== 'all') {
+    if (!showSp && filterRarity !== 'all') {
       filtered = filtered.filter(c => c.rarity === filterRarity)
     }
     if (filterSubType !== 'all') {
@@ -630,17 +630,18 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           </select>
         )}
 
-        {/* Rarity filter */}
-        <select
-          className="bg-gray-800 text-xs text-gray-300 rounded px-2 py-1 border border-gray-700"
-          value={filterRarity}
-          onChange={e => setFilterRarity(e.target.value)}
-        >
-          <option value="all">{t('deck.allRarity')}</option>
-          <option value="R">{rankName('R')}</option>
-          <option value="SR">{rankName('SR')}</option>
-          <option value="SSR">{rankName('SSR')}</option>
-        </select>
+        {!showSp && (
+          <select
+            className="bg-gray-800 text-xs text-gray-300 rounded px-2 py-1 border border-gray-700"
+            value={filterRarity}
+            onChange={e => setFilterRarity(e.target.value)}
+          >
+            <option value="all">{t('deck.allRarity')}</option>
+            <option value="R">{rankName('R')}</option>
+            <option value="SR">{rankName('SR')}</option>
+            <option value="SSR">{rankName('SSR')}</option>
+          </select>
+        )}
 
         {/* Sort */}
         <select

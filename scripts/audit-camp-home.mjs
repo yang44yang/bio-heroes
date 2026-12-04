@@ -166,6 +166,23 @@ async function collectionAndDecks() {
   await page.context().close()
 }
 
+async function deckRarityTabs() {
+  const collection = { bee_worker: 1, sp_trex: 1 }
+  const page = await open(390, 844, [{ name: 'bio-heroes-economy', value: JSON.stringify({ collection }) }])
+  await page.locator('.camp-decks').click()
+  await button(page, /新建/).click()
+  const rank = page.locator('select:has(option[value="SSR"])')
+  await rank.selectOption({ label: '普通' })
+  await button(page, /^觉醒卡\(/).click()
+  await button(page, /加入卡组：霸王龙/).click()
+  assert.equal(await rank.count(), 0)
+  await button(page, /^主卡\(/).click()
+  assert.equal(await rank.inputValue(), 'R')
+  await button(page, /加入卡组：蜜蜂/).click()
+  await page.context().close()
+  console.log('PASS main-deck rarity filter, awakening tab and returning to the previous filter')
+}
+
 async function returningPlayer() {
   const player = new Map(archiveProfile.map(item => [item.name, item.value]))
   player.set('bio-heroes-intro-seen', 'skipped')
@@ -251,7 +268,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, newPlayer, collectionAndDecks, returningPlayer, familyBattle]) {
+  for (const run of [invitation, newPlayer, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])
