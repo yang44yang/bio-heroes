@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
-import { chapterArt } from '../appearance/themes'
+import { chapterArt, watercolorArt } from '../appearance/themes'
 import CardPortrait from '../appearance/CardPortrait'
 import { ALL_DEX_CARDS, ownedDexCount } from '../data/dexSets'
 import { loadCampaignProgress } from '../data/campaignData'
@@ -91,9 +91,25 @@ export default function CampHome({ economy, daily, showInvitation, onSkipInvitat
           {hub('battle', t('home.battleHint'), () => setPanel('battle'), <Icon name="battle"/>)}
         </div>
       </div>
-      <div className="camp-tools">
-        <button onClick={onOpenGacha}>🎟 {t('home.gacha')}</button>
-        <button onClick={onOpenDailyChallenge}>☀ {t('home.daily')}{daily.currentStreak > 0 && <small> · 🔥 {daily.currentStreak}</small>}</button>
+      <div className="camp-activities">
+        <button type="button" className="camp-activity camp-draw" onClick={onOpenGacha}
+          aria-labelledby="camp-draw-title" aria-describedby="camp-draw-hint">
+          <span className="camp-fan" aria-hidden="true">
+            <img src={watercolorArt.bee_worker.src} alt="" />
+            <img src={watercolorArt.ant_soldier.src} alt="" />
+          </span>
+          <span><strong id="camp-draw-title">{t('home.gacha')}</strong>
+            <small id="camp-draw-hint">{t('home.gachaHint')}</small></span>
+          <span className="camp-activity-arrow" aria-hidden="true">›</span>
+        </button>
+        <button type="button" className="camp-activity camp-daily" onClick={onOpenDailyChallenge}
+          aria-labelledby="camp-daily-title" aria-describedby="camp-daily-hint">
+          <span className="camp-sunflower" aria-hidden="true"><img src={watercolorArt.sunflower_charger.src} alt="" /></span>
+          <span><strong id="camp-daily-title">{t('home.daily')}</strong>
+            <small id="camp-daily-hint">{t('home.dailyHint')}{daily.currentStreak > 0 &&
+              <span className="camp-streak">{t('home.dailyStreak', { n: daily.currentStreak })}</span>}</small></span>
+          <span className="camp-activity-arrow" aria-hidden="true">›</span>
+        </button>
       </div>
       {cards.length > 0 && <section><div className="camp-heading"><h2>{t(recent.length ? 'home.recent' : 'home.myCards')}</h2>
         <button onClick={() => onOpenCollection()}>{t('home.allCards')}</button></div>
