@@ -66,7 +66,11 @@ export default function CardDetailModal({
           onClick={e => e.stopPropagation()}
         >
           {closeOnBackdrop && <div className="detail-close-bar">
-            <button type="button" aria-label={lang === 'en' ? 'Close card details' : '关闭卡牌详情'} onClick={onClose}>×</button>
+            <button type="button" aria-label={lang === 'en' ? 'Close card details' : '关闭卡牌详情'} onClick={onClose}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
           </div>}
           {/* 场景专属覆盖层（如进化动画） */}
           {overlay}
@@ -93,9 +97,9 @@ export default function CardDetailModal({
           )}
 
           <h3 className="text-lg font-bold text-white text-center mb-0.5">{cardName(card)}</h3>
-          <p className="text-xs text-gray-500 text-center mb-2">
+          {!card.id?.startsWith("tut_weak_") && <p className="text-xs text-gray-500 text-center mb-2">
             {lang === 'en' ? card.name : card.nameEn}
-          </p>
+          </p>}
 
           <div className="flex items-center justify-center gap-2 mb-3 text-xs">
             {faction && (

@@ -443,7 +443,7 @@ const eventCards = [
     hp: null,
     factionRequirement: null,
     effectType: "special",
-    effectDescription: "所有己方卡 ATK +2000 持续2回合，Power Bank +5 能量",
+    effectDescription: "所有己方卡的攻击增加 2000 点，持续 2 回合。蓄能槽增加 5 点能量",
     effectValue: 2000,
     effectTurns: 2,
     effectTarget: "all_friendly_buff_and_powerbank",

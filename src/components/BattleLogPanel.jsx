@@ -10,7 +10,7 @@ function classifyLog(msg) {
   if (msg.includes('中毒') || msg.includes('沉睡') || msg.includes('护盾') || msg.includes('混乱')) return 'status'
   if (msg.includes('被击败') || msg.includes('倒下')) return 'death'
   if (msg.includes('出牌') || msg.includes('召唤')) return 'play'
-  if (msg.includes('Power Bank') || msg.includes('PB')) return 'powerbank'
+  if (msg.includes('蓄能槽')) return 'powerbank'
   return 'info'
 }
 

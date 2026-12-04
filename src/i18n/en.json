@@ -1,4 +1,10 @@
 {
+  "game.name": "Bio Heroes",
+  "campaign.bossLabel": "BOSS",
+  "battle.tapTarget": "TAP",
+  "tutorial.attacker": "ATK",
+  "tutorial.attackGain": "ATK +{n}",
+  "tutorial.reserve": "SP",
   "guide.name": "Bio Heroes",
   "guide.title": "Battle guide",
   "guide.progress": "Battle guide · Step {n} of 4",

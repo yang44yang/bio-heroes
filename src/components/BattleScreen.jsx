@@ -817,7 +817,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               className="text-[10px] sm:text-xs text-red-400 border border-red-500 px-1.5 sm:px-2 py-0.5 rounded-md shrink-0 font-bold"
               animate={{ opacity: [1, 0.5, 1] }}
               transition={{ duration: 1, repeat: Infinity }}
-            >TAP</motion.span>
+            >{t('battle.tapTarget')}</motion.span>
           )}
         </div>}
         {layout && <SlotFeedback cues={feedback.visible} side={isEnemy ? 'enemy' : 'player'} slot={-1} lang={lang}/>}

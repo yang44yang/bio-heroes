@@ -2130,7 +2130,7 @@ const cards = [
                 "name": "ATP爆发",
                 "nameEn": "ATP Burst",
                 "type": "unique",
-                "description": "己方回合开始时获得 +1 能量（Power Bank 不受影响）",
+                "description": "己方回合开始时获得 +1 能量（蓄能槽不受影响）",
                 "scienceNote": "线粒体通过氧化磷酸化产生ATP，是细胞的能量货币工厂"
           }
     ],
@@ -3086,7 +3086,7 @@ const cards = [
     cost: 6, rarity: "SSR", atk: 2000, hp: 10000,
     factionRequirement: { faction: "nature", count: 2, type: "check", scienceNote: "叶绿体只存在于植物和藻类的细胞里，需要场上有自然系生命才能发挥光合作用" },
     skills: [
-      { name: "光合爆发", nameEn: "Photosynthesis Burst", type: "unique", description: "出场时，本回合立即获得 +2 能量（不进 Power Bank）", scienceNote: "叶绿体把阳光的能量装进糖分子里，是植物给整个细胞供能的源头——它一上场就把储备的阳光能量释放出来" },
+      { name: "光合爆发", nameEn: "Photosynthesis Burst", type: "unique", description: "出场时，本回合立即获得 +2 能量（不存入蓄能槽）", scienceNote: "叶绿体把阳光的能量装进糖分子里，是植物给整个细胞供能的源头——它一上场就把储备的阳光能量释放出来" },
       { name: "糖分供养", nameEn: "Sugar Provision", type: "unique", description: "每回合结束时，为所有自然系友方卡回复 500 HP", scienceNote: "叶绿体造出的糖会运送到植物全身，养活根、茎、花——所以它喂养的是整株植物，而不只是自己" },
     ],
     scienceCard: "叶绿体是植物细胞里的绿色小工厂！里面的叶绿素像无数张小手，抓住阳光，把阳光+水+空气里的二氧化碳变成糖和氧气——这就是光合作用。你吃的米饭、动物吃的草，能量都是从这一步开始的。最神奇的是：很久很久以前，叶绿体本来是一只会晒太阳造糖的小细菌（蓝细菌），被大细胞一口吞下却没被消化，反而住下来一起干活，直到今天——这叫'内共生'。植物细胞里的线粒体也是这样被吞下来的另一种细菌哦！",

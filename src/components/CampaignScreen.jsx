@@ -223,7 +223,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-sm truncate">
-                      {isBoss && <span className="text-red-400 mr-1">BOSS</span>}
+                      {isBoss && <span className="text-red-400 mr-1">{t('campaign.bossLabel')}</span>}
                       {stage.number && stage.number + ' '}{stageName(stage)}
                     </div>
                     <div className="text-[10px] text-gray-500">

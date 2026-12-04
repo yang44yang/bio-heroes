@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import zh from './zh.json'
 import en from './en.json'
 
@@ -15,6 +15,14 @@ export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(() =>
     localStorage.getItem('bio-heroes-lang') || 'zh'
   )
+
+  useEffect(() => {
+    const english = lang === 'en'
+    document.documentElement.lang = english ? 'en' : 'zh-CN'
+    if ([zh['game.name'], en['game.name']].includes(document.title)) {
+      document.title = (english ? en : zh)['game.name']
+    }
+  }, [lang])
 
   const t = useCallback((key, params) => {
     const dict = translations[lang] || translations.zh

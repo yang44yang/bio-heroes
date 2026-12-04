@@ -1019,7 +1019,7 @@ export const skillRegistry = {
       }
       if (ctx.powerBank?.intact === false) events.push({
         type: 'REPAIR_POWER_BANK', source: ctx.card.name,
-        message: `🔋 ${ctx.card.name} 修复了 Power Bank！`,
+        message: `🔋 ${ctx.card.name} 修复了蓄能槽！`,
       })
       return events
     },

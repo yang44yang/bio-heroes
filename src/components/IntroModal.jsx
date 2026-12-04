@@ -34,7 +34,7 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
       zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <motion.div {...dialog} aria-label="Bio Heroes"
+      <motion.div {...dialog} aria-label={t('game.name')}
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
@@ -49,7 +49,7 @@ export default function IntroModal({ onStartTutorial, onSkip }) {
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           {theme.chapterArt?.ch1 ? <img className="intro-panorama" alt="" src={theme.chapterArt.ch1} /> :
             <div style={{ fontSize: 48, marginBottom: 8 }}>🧬⚔️🦠</div>}
-          <div style={{ color: 'var(--modal-title, #f1c40f)', fontSize: 22, fontWeight: 500, marginBottom: 6 }}>Bio Heroes</div>
+          <div style={{ color: 'var(--modal-title, #f1c40f)', fontSize: 22, fontWeight: 500, marginBottom: 6 }}>{t('game.name')}</div>
           <div style={{ color: 'var(--modal-quiet, #8899bb)', fontSize: 15 }}>{t('intro.tagline')}</div>
         </div>
 

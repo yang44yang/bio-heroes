@@ -74,7 +74,7 @@ const spCards = [
         nameEn: "Universal Revival",
         type: "unique",
         timing: "onPlay",
-        description: "登场时所有友方卡回复 3000 HP，并修复己方 Power Bank（如已打破则恢复为可用状态）",
+        description: "登场时所有友方卡恢复 3000 点生命，并修复己方蓄能槽（如已打破则恢复为可用状态）",
         scienceNote: "森林是地球的肺，一棵大树每天能产生足够一个人呼吸的氧气"
       },
       {

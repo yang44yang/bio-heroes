@@ -33,8 +33,8 @@ const tutorialCard = (id, atkOverride = null, hpOverride = null) => {
 }
 
 // 生成一张自定义弱卡（教程对手用）
-const weakCard = (name, atk, hp, faction = 'pathogen', nameEn = name) => ({
-  id: `tut_weak_${name}`,
+const weakCard = (name, atk, hp, faction = 'pathogen', nameEn = name, idName = name) => ({
+  id: `tut_weak_${idName}`,
   name,
   nameEn,
   type: 'character',
@@ -78,7 +78,7 @@ export const LEVEL_1 = {
   icon: '⚔️',
   category: 'basic',
   intro: [
-    '欢迎来到 Bio Heroes！',
+    '欢迎来到《生物英雄传》！',
     '你是队长，蚂蚁和蜜蜂是你的伙伴。打败对方队长就赢了！',
   ],
   introEn: [
@@ -184,8 +184,8 @@ export const LEVEL_2 = {
   ],
   getEnemyField: () => {
     const field = Array(MAX_FIELD_SLOTS).fill(null)
-    field[1] = weakCard('病原兵A', 800, 1500, 'pathogen', 'Pathogen A')
-    field[3] = weakCard('病原兵B', 800, 1500, 'pathogen', 'Pathogen B')
+    field[1] = weakCard('一号病原兵', 800, 1500, 'pathogen', 'Pathogen A', '病原兵A')
+    field[3] = weakCard('二号病原兵', 800, 1500, 'pathogen', 'Pathogen B', '病原兵B')
     return field
   },
   playerField: () => Array(MAX_FIELD_SLOTS).fill(null),
@@ -302,7 +302,7 @@ export const LEVEL_3 = {
       { name: '守护', nameEn: 'Guard', description: '对手只能攻击该卡', descriptionEn: 'Opponents must attack this card', type: 'guard' },
     ])
     field[2] = weakCard('普通兵', 1000, 1500, 'pathogen', 'Normal Soldier')
-    field[3] = weakCard('普通兵B', 1000, 1500, 'pathogen', 'Normal Soldier B')
+    field[3] = weakCard('二号普通兵', 1000, 1500, 'pathogen', 'Normal Soldier B', '普通兵B')
     return field
   },
   playerField: () => Array(MAX_FIELD_SLOTS).fill(null),
@@ -388,21 +388,21 @@ export const LEVEL_3 = {
 // ================================================================
 export const LEVEL_4 = {
   id: 4,
-  title: 'Power Bank 能量爆发',
+  title: '用蓄能槽攒能量',
   titleEn: 'Power Bank Energy Burst',
   icon: '🔋',
   category: 'advanced',
   intro: [
     '有些强力卡牌费用很高，一回合的能量不够用！',
-    '但有一个秘密武器——Power Bank！',
-    '没花完的能量会自动存入 Power Bank，积攒到一定程度后一次性释放！',
+    '蓄能槽能帮你攒能量。',
+    '回合结束时，没花完的能量会存进蓄能槽。等你需要时，可以一次取出来。',
   ],
   introEn: [
     'Some powerful cards cost a lot — one turn\'s energy isn\'t enough!',
     'But there\'s a secret weapon — the Power Bank!',
     'Unused energy is saved automatically. When you\'ve stored enough, release it all at once!',
   ],
-  summary: '🎓 你学会了：Power Bank 攒能量、选择时机打破、一回合铺满场面。注意：打破后 Power Bank 就坏了，一场只能用一次！',
+  summary: '🎓 你学会了用蓄能槽存下没花完的能量，需要时一次取出。这一关取出能量后，蓄能槽就坏了。',
   summaryEn: '🎓 You learned: saving energy in the Power Bank, choosing the right moment to break it, flooding the field in one turn. Note: once broken, the Power Bank is gone for the rest of the battle!',
   playerEnergy: 2,
   playerLeaderHp: 30000,
@@ -419,9 +419,9 @@ export const LEVEL_4 = {
     // HP 2000（原 2500）：clear_field 步骤不能结束回合，每张卡一回合只攻击一次。
     // 2500 时只有猎豹(5000)/电鳗(3000) 能一击，3 个沙袋乱分攻击会剩一个清不掉→卡死。
     // 2000 时蜜蜂(2000)也能一击 → 3 张一击卡(豹/鳗/蜂)刚好对 3 个沙袋，怎么打都清得掉。
-    field[1] = weakCard('沙袋A', 800, 2000, 'pathogen', 'Sandbag A')
-    field[2] = weakCard('沙袋B', 800, 2000, 'pathogen', 'Sandbag B')
-    field[3] = weakCard('沙袋C', 800, 2000, 'pathogen', 'Sandbag C')
+    field[1] = weakCard('一号沙袋', 800, 2000, 'pathogen', 'Sandbag A', '沙袋A')
+    field[2] = weakCard('二号沙袋', 800, 2000, 'pathogen', 'Sandbag B', '沙袋B')
+    field[3] = weakCard('三号沙袋', 800, 2000, 'pathogen', 'Sandbag C', '沙袋C')
     return field
   },
   playerField: () => Array(MAX_FIELD_SLOTS).fill(null),
@@ -431,7 +431,7 @@ export const LEVEL_4 = {
     {
       id: 'intro_pb',
       highlight: 'hand',
-      text: '你的高费卡现在出不起。但有一个秘密武器——Power Bank！',
+      text: '这回合的能量还不够打出猎豹。蓄能槽能帮你攒能量。',
       textEn: "Your expensive cards can't be played yet. But there's a secret weapon — the Power Bank!",
       waitFor: 'acknowledge',
     },
@@ -445,7 +445,7 @@ export const LEVEL_4 = {
     {
       id: 'play_1_low',
       highlight: 'hand_card_0',
-      text: '先出一张低费蚂蚁（1费），剩余能量会流入 Power Bank！',
+      text: '先花 1 点能量让蚂蚁上场。结束回合时，剩下的能量会存进蓄能槽。',
       textEn: 'Play a cheap Ant card (1 cost) — the leftover energy will flow into the Power Bank!',
       waitFor: 'play_card',
     },
@@ -467,14 +467,14 @@ export const LEVEL_4 = {
     {
       id: 'end_turn_3b',
       highlight: 'end_turn_btn',
-      text: '这回合不出牌，直接结束！让所有能量都流入 Power Bank！',
+      text: '这回合先不出牌。点「结束回合」，把能量都存进蓄能槽。',
       textEn: "Don't play anything this turn — end it! Let all the energy flow into the Power Bank!",
       waitFor: 'end_turn',
     },
     {
       id: 'enemy_turn_3b',
       highlight: 'power_bank',
-      text: 'Power Bank 越来越满了…',
+      text: '蓄能槽里存的能量更多了。',
       textEn: 'The Power Bank is filling up…',
       waitFor: 'acknowledge',
       autoAction: 'enemy_pass',
@@ -482,14 +482,14 @@ export const LEVEL_4 = {
     {
       id: 'break_pb',
       highlight: 'power_bank_break',
-      text: '能量攒够了！点击 💥 打破 Power Bank！',
+      text: '能量攒够了！点「破槽取能」，把存好的能量拿出来。',
       textEn: 'Enough energy saved! Tap 💥 to break the Power Bank!',
       waitFor: 'break_power_bank',
     },
     {
       id: 'pb_broken',
       highlight: 'energy_display',
-      text: 'BOOM！所有存储的能量释放了！你现在能量充足！',
+      text: '存好的能量都取出来了！现在可以用它们出牌了。',
       textEn: 'BOOM! All stored energy released! You have plenty of energy now!',
       waitFor: 'acknowledge',
     },
@@ -532,7 +532,7 @@ export const LEVEL_4 = {
     {
       id: 'victory_3',
       highlight: 'none',
-      text: '完美！Power Bank 让你一回合爆发！🎉',
+      text: '你用攒下的能量，在同一回合打出了好几张牌！🎉',
       textEn: 'Perfect! The Power Bank lets you burst in a single turn! 🎉',
       waitFor: 'acknowledge',
     },
@@ -544,13 +544,13 @@ export const LEVEL_4 = {
 // ================================================================
 export const LEVEL_5 = {
   id: 5,
-  title: 'SP觉醒与阵营标记',
+  title: '觉醒卡与阵营标记',
   titleEn: 'SP Awakening & Faction Markers',
   icon: '🌟',
   category: 'advanced',
   intro: [
-    '📜 事件卡打出后效果立刻生效，还能触发 SP 觉醒卡召唤！',
-    '🌟 SP 觉醒卡是超强的王牌，只能通过事件卡触发！',
+    '📜 事件卡打出后效果立刻生效，还能触发觉醒卡召唤！',
+    '🌟觉醒卡是超强的王牌，只能通过事件卡触发！',
     '准备好见证最强生物的登场了吗？',
   ],
   introEn: [
@@ -558,7 +558,7 @@ export const LEVEL_5 = {
     '🌟 SP Awakening cards are your ultimate trump cards — only summoned through event cards!',
     'Ready to witness the mightiest creature enter the field?',
   ],
-  summary: '🎓 你学会了：事件卡立即生效进弃牌堆、SP 卡只能通过事件卡召唤、SP 卡免费上场且有超强登场效果',
+  summary: '🎓 你学会了：事件卡立即生效进弃牌堆、觉醒卡只能通过事件卡召唤、觉醒卡免费上场且有超强登场效果',
   summaryEn: '🎓 You learned: event cards take effect instantly and go to discard, SP cards can only be summoned via event cards, SP cards enter for free with powerful entrance effects',
   // ☠️ 能量 6 = 手牌总费 1+1+4，一分不多一分不少：step3/step4/step5 三步**各强制打出一张**，
   //    而三步之间没有 end_turn 回能 → 三张必须用同一池能量全部打出，不论孩子按什么顺序点。
@@ -576,8 +576,8 @@ export const LEVEL_5 = {
   ],
   getEnemyField: () => {
     const field = Array(MAX_FIELD_SLOTS).fill(null)
-    field[1] = weakCard('测试靶A', 1000, 3000, 'pathogen', 'Target A')
-    field[3] = weakCard('测试靶B', 1000, 3000, 'pathogen', 'Target B')
+    field[1] = weakCard('一号测试靶', 1000, 3000, 'pathogen', 'Target A', '测试靶A')
+    field[3] = weakCard('二号测试靶', 1000, 3000, 'pathogen', 'Target B', '测试靶B')
     return field
   },
   playerField: () => Array(MAX_FIELD_SLOTS).fill(null),
@@ -596,14 +596,14 @@ export const LEVEL_5 = {
     {
       id: 'show_sp_area',
       highlight: 'sp_area',
-      text: '看到 SP 区域那张面朝下的卡了吗？那是超强的 SP 觉醒卡！但它不能直接出牌',
+      text: '看到觉醒区那张面朝下的卡了吗？那是超强的觉醒卡！但它不能直接出牌',
       textEn: "See that face-down card in the SP area? That's a super powerful SP Awakening card! But it can't be played directly",
       waitFor: 'acknowledge',
     },
     {
       id: 'explain_sp_trigger',
       highlight: 'hand_card_2',
-      text: 'SP 卡只能通过特定事件卡触发！这张"食物链爆发"可以召唤自然系 SP！',
+      text: '觉醒卡只能通过特定事件卡触发！这张"食物链爆发"可以召唤自然系觉醒卡！',
       textEn: 'SP cards can only be triggered by specific event cards! This "Food Chain Burst" can summon a Nature SP!',
       waitFor: 'acknowledge',
     },
@@ -624,7 +624,7 @@ export const LEVEL_5 = {
     {
       id: 'play_event',
       highlight: 'hand',
-      text: '现在打出事件卡"食物链爆发"！全体自然系 ATK +1500！',
+      text: '现在打出事件卡"食物链爆发"！所有自然系伙伴的攻击增加 1500 点！',
       textEn: 'Now play the event card "Food Chain Burst"! All Nature cards ATK +1500!',
       waitFor: 'play_event',
     },
@@ -638,21 +638,21 @@ export const LEVEL_5 = {
     {
       id: 'summon_sp',
       highlight: 'sp_area',
-      text: '「食物链爆发」触发了召唤。现在点 SP 区，让霸王龙上场！',
+      text: '「食物链爆发」触发了召唤。现在点觉醒区，让霸王龙上场！',
       textEn: 'Food Chain Burst unlocked a summon. Tap the SP reserve to bring out T-Rex!',
       waitFor: 'summon_sp',
     },
     {
       id: 'sp_entrance',
       highlight: 'player_field',
-      text: '💥 SP·霸王龙登场！登场效果：全体敌方 -3000 HP！无敌的力量！',
+      text: '💥 觉醒卡霸王龙登场！登场效果：所有敌方生物失去 3000 点生命！无敌的力量！',
       textEn: '💥 SP T-Rex enters the field! Entrance effect: all enemies -3000 HP! Unstoppable power!',
       waitFor: 'acknowledge',
     },
     {
       id: 'end_turn_sp',
       highlight: 'end_turn_btn',
-      text: '结束回合，下回合用 SP 卡碾压对手！',
+      text: '结束回合，下回合用觉醒卡碾压对手！',
       textEn: 'End your turn — next turn, crush the opponent with your SP card!',
       waitFor: 'end_turn',
     },
@@ -674,7 +674,7 @@ export const LEVEL_5 = {
     {
       id: 'victory_4',
       highlight: 'none',
-      text: 'SP 觉醒卡是扭转战局的王牌！🎉',
+      text: '觉醒卡是扭转战局的王牌！🎉',
       textEn: 'SP Awakening cards are the ultimate game-changers! 🎉',
       waitFor: 'acknowledge',
     },

@@ -53,6 +53,24 @@ try {
         assert.equal(await board.locator('.turn-energy b').innerText(), left)
         assert((await board.locator('#lesson-instruction').innerText()).includes(left))
       }
+      if (level.id === 4) {
+        assert.doesNotMatch(await board.innerText(), /Power Bank|BOOM/i)
+        if (step === 'intro_pb') {
+          await board.getByRole('heading', { name: '用蓄能槽攒能量' }).waitFor()
+          await board.getByRole('button', { name: /详情 · 一号沙袋/ }).click()
+          const dialog = page.getByRole('dialog', { name: '一号沙袋' })
+          const close = dialog.getByRole('button', { name: '关闭卡牌详情' })
+          const offset = await close.evaluate(button => {
+            const circle = button.getBoundingClientRect()
+            const cross = button.querySelector('svg path').getBoundingClientRect()
+            return Math.max(Math.abs((circle.left + circle.right - cross.left - cross.right) / 2),
+              Math.abs((circle.top + circle.bottom - cross.top - cross.bottom) / 2))
+          })
+          assert(offset < 0.6, 'The close mark must be centered in its circle')
+          await close.click()
+          assert.equal(await board.getAttribute('data-tutorial-step'), step)
+        }
+      }
       if (step === 'break_pb') assert.match(await guided.innerText(), /破槽取能 \+4/)
       if (step === 'sp_entrance') {
         assert.equal(await board.locator('[data-observe] [data-card-id=sp_trex]').count(), 1)

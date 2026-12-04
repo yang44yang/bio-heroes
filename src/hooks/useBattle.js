@@ -891,7 +891,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
       if (side === 'player' && newStored > battleStatsRef.current.powerBankMax) {
         battleStatsRef.current.powerBankMax = newStored
       }
-      addLog(`⚡ ${energy} 点剩余能量流入 Power Bank！(总计: ${newStored})`)
+      addLog(`⚡ ${energy} 点剩余能量存入蓄能槽（共 ${newStored} 点）`)
       dispatch({ type: 'ENERGY_SET', side, value: 0 })
     }
   }
@@ -908,7 +908,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // 打破可突破上限 10 → ENERGY_ADD 不传 cap
     dispatch({ type: 'ENERGY_ADD', side, amount: released })
     dispatch({ type: 'POWERBANK_SET', side, powerBank: { stored: 0, intact: false } })
-    addLog(`💥 Power Bank 打破！释放 ${released} 点能量！`)
+    addLog(`💥 蓄能槽已打破！取出 ${released} 点能量！`)
 
     return released
   }, [addLog])
@@ -1202,7 +1202,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
             return { ...c, atk: c.atk + card.effectValue, statuses }
           }))
           dispatch({ type: 'POWERBANK_ADD', side, amount: 5 })
-          addLog(`✨ ${card.name}：全队 ATK +${card.effectValue}（持续${turns}回合），Power Bank +5！`)
+          addLog(`✨ ${card.name}：全队攻击增加 ${card.effectValue} 点（持续 ${turns} 回合），蓄能槽增加 5 点能量！`)
         }
         return { success: true }
       }

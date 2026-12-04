@@ -303,7 +303,7 @@ function replayIntent(intent, { battle, playerHand, enemyHand, enemyMulliganedRe
       break
     case 'breakBank': {
       const released = battle.breakPowerBank(ENEMY)
-      battle.addLog(`🔴 💥 对手打破 Power Bank！释放 ${released} 能量！`)
+      battle.addLog(`🔴 💥 对手打破蓄能槽！释放 ${released} 能量！`)
       playSound('bankBreak')
       break
     }

@@ -297,7 +297,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       if (card.id === 'event_food_chain_burst') {
         setPlayerField(prev => prev.map(c => {
           if (c && c.faction === 'nature') {
-            showFloat('player', prev.indexOf(c), 'ATK+1500', 'text-yellow-300')
+            showFloat('player', prev.indexOf(c), t('tutorial.attackGain', { n: 1500 }), 'text-yellow-300')
             return { ...c, atk: c.atk + 1500 }
           }
           return c
@@ -1046,7 +1046,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
               className="text-[10px] sm:text-xs text-red-400 border border-red-500 px-1.5 sm:px-2 py-0.5 rounded-md shrink-0 font-bold"
               animate={{ opacity: [1, 0.5, 1] }}
               transition={{ duration: 1, repeat: Infinity }}
-            >TAP</motion.span>
+            >{t('battle.tapTarget')}</motion.span>
           )}
         </div>
       </div>
@@ -1185,7 +1185,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             >
               {card?.id === 'ant_soldier' && <AntTurnBadge state={antState} reminded={reminded} onCheck={checkAnt}/>}
               {isAttacker && (
-                <span className="absolute -top-2 -right-1 z-10 text-[8px] font-bold bg-yellow-500 text-gray-900 px-1 py-0.5 rounded-full leading-none">ATK</span>
+                <span className="absolute -top-2 -right-1 z-10 text-[8px] font-bold bg-yellow-500 text-gray-900 px-1 py-0.5 rounded-full leading-none">{t('tutorial.attacker')}</span>
               )}
               {card && (
                 <div className="w-full h-full flex flex-col items-center justify-center p-0.5">
@@ -1264,14 +1264,14 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             {...litAttr('sp_area')}
             onClick={() => isClickable('sp_area') && handleSummonSp()}
           >
-            <span className="text-xs text-purple-400">🌟SP</span>
+            <span className="text-xs text-purple-400">🌟{t('tutorial.reserve')}</span>
             <span className="text-xs text-purple-300">×{playerSpDeck.length}</span>
           </div>
         )}
 
         {/* Power Bank */}
         <div className="flex items-center gap-1">
-          <span className="text-xs text-cyan-400">🔋{powerBank.stored}</span>
+          <span className="text-xs text-cyan-400">🔋{t('battle.pb.player')} {powerBank.stored}</span>
           {powerBank.intact && powerBank.stored > 0 && (
             <button
               className={`text-xs px-2 py-0.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white ${

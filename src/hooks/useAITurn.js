@@ -95,7 +95,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
 
         if (shouldBreak) {
           const released = battle.breakPowerBank('enemy')
-          battle.addLog(`🔴 💥 敌方打破 Power Bank！释放 ${released} 能量！`)
+          battle.addLog(`🔴 💥 敌方打破蓄能槽！释放 ${released} 能量！`)
           playSound('bankBreak')
           await delay(600)
         }
