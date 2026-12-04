@@ -22,8 +22,7 @@ try {
   const board = page.locator('[data-tutorial-board]')
   const guided = board.locator('button[data-lesson-action]')
   await page.goto(url)
-  await button(/开始教学/).click()
-  await button(/第一次战斗/).click()
+  await button('和蚂蚁一起出发').click()
   for (const level of TUTORIAL_LEVELS) {
     if (level.id === 1) await walkFirstBattleGuide(page)
     else await button('开始！').click()
@@ -137,7 +136,8 @@ try {
   assert.equal(await balance(), coinsBefore + 1400)
   // Reopen a saved game through the campaign and replay the final lesson.
   await page.reload()
-  await button(/闯关战役/).click()
+  await button('选择关卡').click()
+  await page.locator('[data-chapter-id]').first().click()
   await page.locator('[data-stage-id="stage_1_5"]').click()
   await button('开始教学').click()
   await button('开始！').click()
