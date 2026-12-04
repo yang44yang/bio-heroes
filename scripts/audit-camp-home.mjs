@@ -109,6 +109,9 @@ async function invitation() {
   await english.locator('[data-tut-lit="true"]').first().waitFor()
   await english.context().close()
   const veteran = await open(390, 844, [{ name: 'bio-heroes-campaign', value: '{"stageStars":{"stage_4_8":1},"claimedRewards":{}}' }], true)
+  await button(veteran, '和蚂蚁一起出发').waitFor()
+  await button(veteran, '先逛逛营地').click()
+  await veteran.reload()
   await button(veteran, '继续探险').waitFor()
   assert.equal(await veteran.locator('.camp-invitation').count(), 0)
   const progress = await stored(veteran, 'campaign')
@@ -119,6 +122,57 @@ async function invitation() {
   assert.deepEqual(await stored(veteran, 'campaign'), progress)
   await veteran.context().close()
   console.log('PASS first-visit invitation, one-screen artwork, skip, menu replay, focus, classic English and returning campaign')
+}
+
+async function returningInvitation() {
+  const veteran = [
+    { name: 'bio-heroes-intro-seen', value: 'true' },
+    { name: 'bio-heroes-tutorial', value: '{"completedLevels":[1,2,3,4,5],"graduated":true}' },
+    { name: 'bio-heroes-tutorial-reward-claimed', value: 'true' },
+    { name: 'bio-heroes-campaign', value: JSON.stringify({ stageStars: { stage_4_8: 2 },
+      claimedRewards: { stage_4_8_first: true }, homeResume: { id: 'stage_5_1', finished: false } }) },
+    { name: 'bio-heroes-economy', value: JSON.stringify({ saveVersion: 4, coins: 1730, diamonds: 12,
+      collection: { ant_soldier: 2 }, isNewPlayer: false }) },
+  ]
+  const page = await open(390, 844, veteran, true)
+  const start = button(page, '和蚂蚁一起出发')
+  await start.waitFor()
+  await page.reload()
+  await start.waitFor()
+  const snapshot = () => page.evaluate(keys =>
+    Object.fromEntries(keys.filter(key => key !== 'bio-heroes-intro-seen').map(key => [key, localStorage.getItem(key)])), SAVE_KEYS)
+  const before = await snapshot()
+  await start.click()
+  await walkFirstBattleGuide(page)
+  const board = page.locator('[data-tutorial-board="1"]')
+  await board.waitFor()
+  while (await board.count()) {
+    const action = board.locator('button[data-lesson-action]').first()
+    const tab = action.locator('.lesson-action-tab')
+    await (await tab.count() ? tab : action).click()
+    await page.waitForTimeout(80)
+  }
+  await button(page, /下一关/).waitFor()
+  await page.reload()
+  await button(page, '继续探险').waitFor()
+  assert.deepEqual(await snapshot(), before, 'Replay preserves the bookmark, graduation reward and player inventory')
+  await button(page, '继续探险').click()
+  await page.getByRole('dialog', { name: '珊瑚礁避风港' }).waitFor()
+  await page.context().close()
+
+  const skipped = veteran.map(record => record.name === 'bio-heroes-intro-seen' ? { ...record, value: 'skipped' } : record)
+  const legacy = await open(1024, 768, skipped, true)
+  await legacy.goto(new URL('?home=legacy', url).href)
+  await button(legacy, /开始教学/).click()
+  await legacy.locator('[data-guide-step="1"]').waitFor()
+  await legacy.reload()
+  await button(legacy, /闯关战役/).click()
+  await screen(legacy, 'campaign').waitFor()
+  await legacy.goto(url.href)
+  await button(legacy, '继续探险').waitFor()
+  assert.equal(await legacy.locator('.camp-invitation').count(), 0)
+  await legacy.context().close()
+  console.log('PASS graduated and previously skipped players see lesson one once, keeping their campaign and wallet')
 }
 
 async function collectionAndDecks() {
@@ -268,7 +322,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, newPlayer, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, returningInvitation, newPlayer, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

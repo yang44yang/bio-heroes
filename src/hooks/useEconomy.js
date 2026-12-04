@@ -39,10 +39,6 @@ function loadEconomy() {
     if (raw) {
       const parsed = JSON.parse(raw)
       const migrated = migrateData(parsed)
-      // 老玩家自动标记已看过介绍
-      if (!localStorage.getItem('bio-heroes-intro-seen')) {
-        localStorage.setItem('bio-heroes-intro-seen', 'true')
-      }
       const st = { ...DEFAULT_STATE, ...(migrated || parsed) }
       // 迁移：历史 campaign 通关解锁的 SP 只写进了 unlockedSPs、未进 collection（旧 bug）→ 回填使其真正可用。
       // 幂等；与 unlockCampaignSP 的写库互补（①管本局新解锁即时显示，②管历史存档）。

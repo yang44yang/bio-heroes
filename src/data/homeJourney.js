@@ -1,4 +1,5 @@
 import { campaignData, isStageUnlocked, loadCampaignProgress, saveCampaignProgress } from './campaignData.js'
+import { loadTutorialProgress } from './tutorialData.js'
 
 const stations = campaignData.chapters.flatMap((chapter, chapterIndex) =>
   chapter.stages.map(stage => ({ chapter, chapterIndex, stage })))
@@ -28,6 +29,12 @@ export function getHomeJourney(progress, tutorial) {
   const place = next || stations.at(-1)
   const cleared = place.chapter.stages.filter(stage => completed({ stage })).length
   return { ...place, stage: next?.stage ?? null, cleared, firstVisit: !last && !stations.some(completed) }
+}
+
+// Practising an earlier lesson must not move the player's campaign bookmark backwards.
+export function rememberInvitedLesson(id, finished = false) {
+  const next = getHomeJourney(loadCampaignProgress(), loadTutorialProgress())
+  if (next.stage?.id === id) rememberStage(id, finished)
 }
 
 // One optional field travels in the existing campaign backup. A previous build ignores it.

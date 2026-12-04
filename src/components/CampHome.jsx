@@ -25,7 +25,7 @@ function Icon({ name }) {
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={symbols[name]}/></svg>
 }
 
-export default function CampHome({ economy, daily, showInvitation, onSkipInvitation, onContinue, onOpenCampaign, onOpenCollection, onManageDecks,
+export default function CampHome({ economy, daily, showInvitation, onStartInvitation, onSkipInvitation, onContinue, onOpenCampaign, onOpenCollection, onManageDecks,
   onStartBattle, onOpenPvp, onOpenGacha, onOpenDailyChallenge, onOpenTutorial, onOpenTestArena, onSwitchHome }) {
   const { t, localName, cardName } = useLanguage()
   const [tutorial] = useState(loadTutorialProgress)
@@ -36,8 +36,7 @@ export default function CampHome({ economy, daily, showInvitation, onSkipInvitat
   const journeyButton = useRef(null)
   const returnFocus = useRef(null)
   const firstBattle = firstVisit && !tutorial.graduated
-  const firstInvitation = showInvitation && firstBattle
-  const viewingInvitation = firstInvitation || panel === 'invitation'
+  const viewingInvitation = showInvitation || panel === 'invitation'
   useLayoutEffect(() => {
     if (!viewingInvitation && returnFocus.current) {
       const target = returnFocus.current === 'settings' ? gear : journeyButton
@@ -56,11 +55,11 @@ export default function CampHome({ economy, daily, showInvitation, onSkipInvitat
   }
 
   if (viewingInvitation) return <CampInvitation
-    firstBattle={firstBattle} fromMenu={panel === 'invitation'} hasStage={Boolean(stage)}
-    onGo={() => onContinue(journey, firstBattle)}
+    firstBattle={showInvitation || firstBattle} fromMenu={panel === 'invitation'} hasStage={Boolean(stage)}
+    onGo={showInvitation ? onStartInvitation : () => onContinue(journey)}
     onBack={() => {
-      returnFocus.current = firstInvitation ? 'journey' : 'settings'
-      if (firstInvitation) onSkipInvitation()
+      returnFocus.current = showInvitation ? 'journey' : 'settings'
+      if (showInvitation) onSkipInvitation()
       setPanel(null)
     }} />
 

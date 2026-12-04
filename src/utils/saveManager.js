@@ -27,7 +27,7 @@ export const SAVE_KEYS = [
   'bio-heroes-settings',                // 题库模式等设置             settings.js
   'bio-heroes-hints-seen',              // 战斗提示已见               BattleHints.jsx
   'bio-heroes-lang',                    // 语言（裸字符串 'zh'/'en'）  LanguageContext.jsx
-  'bio-heroes-intro-seen',              // 介绍已看（裸字符串 'true'） App.jsx
+  'bio-heroes-intro-seen',              // 已回应的教学邀请版本（旧值 'true' / 'skipped'） App.jsx
 ]
 
 /**

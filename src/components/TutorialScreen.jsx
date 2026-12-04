@@ -10,7 +10,6 @@ import {
   TUTORIAL_LEVELS, BASIC_LEVELS, ADVANCED_LEVELS,
   hasClaimedGraduationReward, loadTutorialProgress, saveTutorialProgress,
 } from '../data/tutorialData'
-import { rememberStage } from '../data/homeJourney'
 import { useLanguage } from '../i18n/LanguageContext'
 // ☠️ 守护判定必须用主战场那个**单一真相源**（按 nameEn 白名单），不能在教学里另写一套
 //    `s.type === 'guard'` —— guardSkill.js 的注释记着「三处硬编码 nameEn 导致两张卡守护失效」
@@ -41,7 +40,7 @@ const ARROW_BOUNCE = { up: { y: [0, -4, 0] }, down: { y: [0, 4, 0] }, left: { x:
 //  5个渐进式教学关卡，预设手牌/场面/脚本AI
 // ================================================================
 
-export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel }) {
+export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel, onRememberStage }) {
   const { t, lang } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
@@ -193,7 +192,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   // === 初始化关卡 ===
   const startLevel = useCallback((idx) => {
     const lv = TUTORIAL_LEVELS[idx]
-    rememberStage(`stage_1_${lv.id}`)
+    onRememberStage(`stage_1_${lv.id}`)
     setCurrentLevelIdx(idx)
     setStepIdx(0)
     setPlayerHand(lv.getPlayerHand())
@@ -216,7 +215,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     setReminded(false)
     handRect.current = null
     setPhase(lv.id === 1 ? 'guide' : 'intro')
-  }, [])
+  }, [onRememberStage])
 
   // === 从闯关跳转时自动开始指定关卡 ===
   const initialLevelHandled = useRef(false)
@@ -268,7 +267,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       }
       setProgress(newProgress)
       saveTutorialProgress(newProgress)
-      rememberStage(`stage_1_${level.id}`, true)
+      onRememberStage(`stage_1_${level.id}`, true)
     } else {
       setStepIdx(nextIdx)
       // 检查下一步是否有自动动作
@@ -277,7 +276,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
         executeAutoAction(nextStep.autoAction)
       }
     }
-  }, [level, stepIdx, progress, executeAutoAction])
+  }, [level, stepIdx, progress, executeAutoAction, onRememberStage])
 
   // === 玩家操作：出牌 ===
   const handlePlayCard = useCallback((handIdx) => {
@@ -608,9 +607,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     const p = { ...progress, completedLevels: TUTORIAL_LEVELS.map(l => l.id), graduated: true }
     setProgress(p)
     saveTutorialProgress(p)
-    rememberStage(`stage_1_${TUTORIAL_LEVELS.at(-1).id}`, true)
+    onRememberStage(`stage_1_${TUTORIAL_LEVELS.at(-1).id}`, true)
     exitBack()
-  }, [exitBack, progress, t])
+  }, [exitBack, progress, t, onRememberStage])
 
   // ================================================================
   // 渲染：关卡选择

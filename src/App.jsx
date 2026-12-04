@@ -4,12 +4,12 @@ import { LanguageProvider } from './i18n/LanguageContext'
 import TitleScreen from './components/TitleScreen'
 import CampHome from './components/CampHome'
 import { getHomeLayout, saveHomeLayout } from './utils/settings'
-import { rememberStage } from './data/homeJourney'
+import { rememberInvitedLesson, rememberStage } from './data/homeJourney'
 import ThemeBar from './appearance/ThemeBar'
 import { playerTestDeck, playerTestSpDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
-import { claimGraduationReward, loadTutorialProgress } from './data/tutorialData'
+import { claimGraduationReward } from './data/tutorialData'
 import {
   loadCampaignProgress, saveCampaignProgress, calculateStars, getTotalStars,
 } from './data/campaignData'
@@ -75,6 +75,9 @@ function buildEnemyDeck(deckIds) {
   }).filter(Boolean)
 }
 
+// Both invitation actions acknowledge this edition of the first battle guide.
+const TUTORIAL_INVITATION_VERSION = 'first-battle-guide-v2'
+
 export default function App() {
   const [homeLayout, setHomeLayout] = useState(getHomeLayout)
   const campHome = homeLayout === 'camp'
@@ -88,12 +91,6 @@ export default function App() {
   const [screen, setScreen] = useState(() => {
     if (document.getElementById('root')?.dataset.start === 'ocean' ||
         new URLSearchParams(window.location.search).get('preview') === 'ocean') return 'ocean'
-    if (campHome || new URLSearchParams(window.location.search).has('home')) return 'title'
-    if (!localStorage.getItem('bio-heroes-intro-seen')) return 'title'
-    const tut = loadTutorialProgress()
-    if (localStorage.getItem('bio-heroes-intro-seen') !== 'skipped' && !tut.graduated && tut.completedLevels.length === 0) {
-      return 'tutorial'
-    }
     return 'title'
   })
   const [selectedDeck, setSelectedDeck] = useState(null)
@@ -386,14 +383,8 @@ export default function App() {
     claimGraduationReward(economy.addCoins)
   }, [economy])
 
-  // 新手欢迎弹窗（首次进入）
-  const [showIntro, setShowIntro] = useState(() => !localStorage.getItem('bio-heroes-intro-seen'))
-  // 老玩家欢迎提示（有旧存档的 isNewPlayer）
-  const [showWelcome, setShowWelcome] = useState(economy.isNewPlayer && !!localStorage.getItem('bio-heroes-intro-seen'))
-  const handleDismissWelcome = useCallback(() => {
-    setShowWelcome(false)
-    economy.dismissNewPlayer()
-  }, [economy])
+  const [showIntro, setShowIntro] = useState(() =>
+    localStorage.getItem('bio-heroes-intro-seen') !== TUTORIAL_INVITATION_VERSION)
 
   function openDecks(manage = false) {
     pendingCampaignRef.current = null
@@ -409,16 +400,20 @@ export default function App() {
     setScreen('tutorial')
   }
 
-  function dismissIntro(value) {
-    if (!localStorage.getItem('bio-heroes-intro-seen')) localStorage.setItem('bio-heroes-intro-seen', value)
+  function dismissIntro() {
+    localStorage.setItem('bio-heroes-intro-seen', TUTORIAL_INVITATION_VERSION)
     setShowIntro(false)
     if (economy.isNewPlayer) economy.dismissNewPlayer()
   }
 
-  function enterJourney({ chapterIndex, stage }, fromInvitation = false) {
-    dismissIntro('true')
+  function startInvitedTutorial() {
+    dismissIntro()
+    openTutorial(1, 'invitation')
+  }
+
+  function enterJourney({ chapterIndex, stage }) {
     setActiveChapter(chapterIndex)
-    if (stage?.type === 'tutorial') openTutorial(stage.tutorialLevel, fromInvitation ? 'invitation' : 'title')
+    if (stage?.type === 'tutorial') openTutorial(stage.tutorialLevel, 'title')
     else {
       setCampaignEntry(stage?.id ?? null)
       setScreen('campaign')
@@ -436,18 +431,16 @@ export default function App() {
       {/* 新手欢迎弹窗（首次进入游戏） */}
       {!campHome && showIntro && screen === 'title' && (
         <IntroModal
-          onStartTutorial={() => {
-            dismissIntro('true')
-            openTutorial(null, 'title')
-          }}
-          onSkip={() => dismissIntro('skipped')}
+          onStartTutorial={startInvitedTutorial}
+          onSkip={dismissIntro}
         />
       )}
 
       {screen === 'title' && (
         <Home
-          showInvitation={showIntro && economy.isNewPlayer}
-          onSkipInvitation={() => dismissIntro('skipped')}
+          showInvitation={showIntro}
+          onStartInvitation={startInvitedTutorial}
+          onSkipInvitation={dismissIntro}
           onSwitchHome={switchHome}
           onContinue={enterJourney}
           onManageDecks={() => openDecks(true)}
@@ -548,6 +541,7 @@ export default function App() {
             onExit={() => { setTutorialStartLevel(null); setScreen('title') }}
             onExitToCampaign={tutorialOrigin.current === 'campaign' ? () => { setTutorialStartLevel(null); setScreen('campaign') } : undefined}
             initialLevel={tutorialStartLevel}
+            onRememberStage={tutorialOrigin.current === 'invitation' ? rememberInvitedLesson : rememberStage}
             onGraduate={handleTutorialGraduate}
             economy={economy}
           />
