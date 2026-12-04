@@ -1,7 +1,7 @@
 # Bio Heroes Session State
 ## 教学中文文案与详情弹窗（2026-12-04）
 - 第一课已接入四步战前指南。蚂蚁的「刚上场」和「可以出击」随真实回合切换，提示覆盖经典、水彩及中英文。已随 [5bfbf03](https://github.com/yang44yang/bio-heroes/commit/5bfbf0331575541ef757342f8612a17880bbe6dd) 正式上线，201/201 文件一致，正式站已通关五课并验领奖。
-- 第四关已统一称呼，沙袋详情关闭图标已居中。本地已在经典、水彩完成第四关，发布与线上回验见 CHANGELOG.md。
+- 第四关已统一称呼，沙袋详情关闭图标已居中。已随 [0652fe8](https://github.com/yang44yang/bio-heroes/commit/0652fe867ffd4b738a27df75058ebb50540e9f6c) 正式上线，201/201 文件一致，正式站验过五课及详情关闭。
 ## 当前工作 · 2026-12-03
 - 首次营地邀请函已随 `627a57b` 同步 GitHub main 并上线[正式站](https://bio.socialcontract.capital/)。正式域名回验了新档一键进入第一战、刷新续接第二课、老档续关和从设置重看。200/200 个公开文件校验一致，回退包见[变更记录](CHANGELOG.md)。
 - [v0.3.0 正式版](https://github.com/yang44yang/bio-heroes/releases/tag/v0.3.0)已上线，游戏提交 `0056916`。第五章逐关自组或借牌，正式站通关 5/5，共 10 星，200/200 文件校验一致。难度对照、回退包和通关截图见[发布记录](CHANGELOG.md)。后续家庭试玩重点观察 5-2 的守护空档和 5-5 的半血增援。
