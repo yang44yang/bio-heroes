@@ -5,6 +5,13 @@ Bio Heroes 历史 Sprint 完成记录，最新在最上。
 
 ---
 
+## 向所有玩家重推第一课（2026-12-04）
+
+- 探险营地和旧版首页都会在本版首次打开时邀请玩家进入第一课。开始或跳过会记入存档，刷新后回到首页。仅打开封面就离开，下次仍能看到邀请。
+- 已毕业玩家从战前指南重玩第一课，再继续探险会回到原战役关卡。正式站验证了第五章旧档的教学记录、续关位置、金币与收藏，另验曾跳过教学的旧版首页和新档学完第一课后续接第二课。
+- 保留上线前的浏览器缓存实际复测过，首页五分钟缓存内可能短暂显示旧版，普通刷新即可更新。[正式站入口](https://bio.socialcontract.capital/?home=camp&edition=first-battle)
+- [游戏提交 c09a4ae](https://github.com/yang44yang/bio-heroes/commit/c09a4ae0771dfefb92018d2ff117c39fddc8aa43) 已同步 GitHub main 并上线，87 套测试、lint、构建和 [CI](https://github.com/yang44yang/bio-heroes/actions/runs/47341380381) 通过，正式域名全部 201 个文件与构建一致。上线前归档在 `/var/backups/bio-heroes/pre-tutorial-reinvite-20261204.r5uWO8/site.tar.gz`。
+
 ## 营地首页的两张活动卡（2026-12-04）
 
 - 章节主区域下方并排显示「抽卡」和「每日挑战」。前者用蚂蚁和工蜂的叠卡配图，后者用向日葵印章。整卡支持点击和键盘操作，每日挑战显示已有的连续挑战天数。
