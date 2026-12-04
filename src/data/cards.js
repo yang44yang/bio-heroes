@@ -759,7 +759,7 @@ const cards = [
         name: "吸取养分",
         nameEn: "Nutrient Drain",
         type: "unique",
-        description: "每回合从对方主人处偷取 500 生命值加到自身HP上",
+        description: "每回合从对方队长处偷取 500 生命值加到自身HP上",
         scienceNote: "绦虫寄生在宿主肠道内，完全通过体表吸收宿主已消化的营养"
       }
     ],
@@ -1258,7 +1258,7 @@ const cards = [
                 "name": "孢子散播",
                 "nameEn": "Spore Spread",
                 "type": "unique",
-                "description": "死亡时为己方主人恢复 500 HP",
+                "description": "死亡时为己方队长恢复 500 HP",
                 "scienceNote": "苔藓通过孢子繁殖，死后释放孢子继续传播生命"
           }
     ],
@@ -1794,7 +1794,7 @@ const cards = [
                 "name": "营养吸收",
                 "nameEn": "Nutrient Absorption",
                 "type": "unique",
-                "description": "每回合为己方主人恢复 500 HP",
+                "description": "每回合为己方队长恢复 500 HP",
                 "scienceNote": "小肠内壁有数百万个绒毛，展开面积相当于一个网球场，最大化吸收营养"
           }
     ],
@@ -2302,7 +2302,7 @@ const cards = [
                 "name": "营养劫持",
                 "nameEn": "Nutrient Hijack",
                 "type": "unique",
-                "description": "每回合吸敌方主人500HP，并回己方主人500HP",
+                "description": "每回合吸取对方队长500生命，给己方队长补500生命",
                 "scienceNote": "蛔虫寄生在小肠内抢夺宿主的营养自己长大，导致宿主营养不良、日渐虚弱"
           }
     ],
@@ -2386,7 +2386,7 @@ const cards = [
                 "name": "脱水攻击",
                 "nameEn": "Dehydration Strike",
                 "type": "unique",
-                "description": "攻击时对敌方主人额外造成 1000 伤害",
+                "description": "攻击时让对方队长额外受到 1000 伤害",
                 "scienceNote": "霍乱毒素导致剧烈腹泻和脱水，是致死的主要原因"
           }
     ],
@@ -2582,7 +2582,7 @@ const cards = [
                 "name": "全球大流行",
                 "nameEn": "Global Pandemic",
                 "type": "unique",
-                "description": "出场时对敌方主人直接造成 5000 伤害，且所有敌方卡 ATK -2000 持续 3 回合",
+                "description": "出场时让对方队长直接受到 5000 伤害，且所有敌方卡 ATK -2000 持续 3 回合",
                 "scienceNote": "假想的终极病毒结合了高传播力和高致死率，是人类最大的生物威胁"
           }
     ],
@@ -2810,7 +2810,7 @@ const cards = [
                 "name": "精准穿透",
                 "nameEn": "Precision Pierce",
                 "type": "generic",
-                "description": "穿透：攻击守护卡时溢出伤害穿透到主人",
+                "description": "穿透：攻击守护卡时溢出伤害穿透到对方队长",
                 "scienceNote": "手术机器人的精度可达0.1毫米，远超人手极限"
           }
     ],
@@ -2929,7 +2929,7 @@ const cards = [
                 "name": "血液透析",
                 "nameEn": "Hemodialysis",
                 "type": "unique",
-                "description": "己方回合开始时，清除所有友方卡和主人的负面状态，并恢复主人 1000 HP",
+                "description": "己方回合开始时，清除所有友方卡和队长的负面状态，并恢复队长 1000 HP",
                 "scienceNote": "透析机代替肾脏过滤血液中的废物和多余水分"
           }
     ],

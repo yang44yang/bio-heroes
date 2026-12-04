@@ -1,3 +1,4 @@
+import { walkFirstBattleGuide } from './walk-first-battle-guide.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
@@ -32,6 +33,7 @@ async function newPlayer() {
   const page = await open(390, 844, [], true)
   await page.locator('.camp-invitation').waitFor()
   await button(page, '和蚂蚁一起出发').click()
+  await walkFirstBattleGuide(page)
   const board = page.locator('[data-tutorial-board="1"]')
   await board.waitFor()
   let inspected = false
@@ -102,7 +104,8 @@ async function invitation() {
   assert.equal(await english.locator('html').getAttribute('data-ui-theme'), 'classic')
   assert(await english.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth))
   await button(english, 'Set off with Ant').click()
-  await english.getByText(/Look at Ant and Bee/).waitFor()
+  await walkFirstBattleGuide(english)
+  await english.getByText(/Tap this Ant card/).waitFor()
   await english.locator('[data-tut-lit="true"]').first().waitFor()
   await english.context().close()
   const veteran = await open(390, 844, [{ name: 'bio-heroes-campaign', value: '{"stageStars":{"stage_4_8":1},"claimedRewards":{}}' }], true)

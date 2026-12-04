@@ -28,7 +28,7 @@ export function fieldHasGuard(field) {
 export function attackerBypassesGuard(attacker, defender) {
   if (!attacker || !attacker.skills) return false
   return attacker.skills.some((s) => {
-    if (s.nameEn === 'Precision Excision') return true // 精准切除：无条件无视守护（含直攻主人）
+    if (s.nameEn === 'Precision Excision') return true // 精准切除：无条件无视守护（含直攻对方队长）
     if (s.nameEn === 'Antigen Lock-on') return !!defender?.statuses?.some((st) => st.type === 'marked') // 抗原锁定：仅对被标记目标
     return false
   })

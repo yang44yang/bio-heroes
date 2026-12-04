@@ -21,7 +21,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
   useEffect(() => {
     if (!reserveCard || reserveDue.current !== null || battle.enemyLeaderHp <= 0 || battle.enemyLeaderHp >= campaignConfig.leaderHP / 2) return
     reserveDue.current = battle.turn + Number(battle.phase === 'enemyTurn')
-    battle.addLog('🌊 敌方主将呼叫海龟！下个敌方回合有空位时，它会来守护。')
+    battle.addLog('🌊 对方队长呼叫海龟！下个敌方回合有空位时，它会来守护。')
     battle.setBossMechanicEvents(prev => [...prev, { type: 'BOSS_EVENT', text: '🌊 海龟即将增援', color: 'text-cyan-400' }])
   }, [reserveCard, battle.enemyLeaderHp, battle.turn, battle.phase])
   const currentEnemyHand = useLatestRef(enemyHand.hand)

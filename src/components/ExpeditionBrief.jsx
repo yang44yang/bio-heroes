@@ -13,7 +13,7 @@ export default function ExpeditionBrief({ config, battle, hand, selected, endPla
   const pair = config.ownDeck ? [] : config.deck.slice(0, 2)
   const onField = battle.playerField.filter(c => c?.currentHp > 0 && (config.ownDeck && pressure || pair.includes(c.id)))
   const partner = onField.length > 0 && hand.find(c => pair.includes(c.id) && !onField.some(unit => unit.id === c.id) && c.cost <= battle.playerEnergy)
-  let note = en ? 'Defeat the enemy leader to finish this dive.' : '击败敌方主将，完成这一站。'
+  let note = en ? 'Defeat the opposing captain to finish this dive.' : '击败对方队长，完成这一站。'
 
   if (aiming && config.objective && hasGuard) {
     const guard = battle.enemyField.find(c => c?.currentHp > 0 && cardHasGuard(c))
@@ -22,11 +22,11 @@ export default function ExpeditionBrief({ config, battle, hand, selected, endPla
       ? targets.length === 1
         ? (en ? `${shortName(targets[0])} guards its team. Tap it.` : `${shortName(targets[0])}守护着队友，点它。`)
         : (en ? `Choose a highlighted target. ${shortName(guard)} is guarding.` : `${shortName(guard)}在守护，点亮起的目标。`)
-      : (en ? 'This attacker can also target the leader.' : '这张卡也可以直接攻击主将。')
+      : (en ? 'This attacker can also target the captain.' : '这张卡也可以直接攻击队长。')
   } else if (config.objective && battle.phase === 'main' && (config.ownDeck || battle.turn > 1) && !pressure) {
     note = en ? config.objectiveEn : config.objective
   } else if (config.objective && lantern && hasGuard && !battle.enemyField.some(c => c?.id === 'anglerfish' && c.currentHp > 0)) {
-    note = en ? 'An enemy guard is protecting the leader.' : '场上有守护，先看看哪些目标亮起来了。'
+    note = en ? 'An enemy guard is protecting the captain.' : '场上有守护，先看看哪些目标亮起来了。'
   } else if (lantern && battle.phase === 'battle' && hasGuard) {
     if (aiming) note = en ? 'The anglerfish guards its team. Tap it.' : '安康鱼守护着队友，点它。'
     else if (battle.playerField.some((c, i) => c && battle.canAttack(i))) {

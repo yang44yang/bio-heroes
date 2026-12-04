@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 
 function classifyLog(msg) {
   if (msg.includes('--- 第') || msg.includes('回合 ---') || msg.match(/第\s*\d+\s*回合/)) return 'turn'
-  if (msg.includes('直攻主人') || (msg.includes('造成') && msg.includes('伤害'))) return 'attack'
+  if (msg.includes('直攻对方队长') || (msg.includes('造成') && msg.includes('伤害'))) return 'attack'
   if (msg.includes('克制')) return 'clash'
   if (msg.includes('💉') || msg.includes('🛡️') || msg.includes('⚡') || msg.includes('🧬') || msg.includes('✨')) return 'skill'
   if (msg.includes('中毒') || msg.includes('沉睡') || msg.includes('护盾') || msg.includes('混乱')) return 'status'

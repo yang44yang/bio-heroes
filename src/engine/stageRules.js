@@ -172,8 +172,8 @@ const bioAlertRule = {
     const damage = srSsrCount * 500
     damagePlayerLeader(damage)
 
-    addLog(`☣️ 生物安全警报！敌方 ${srSsrCount} 张高级卡在场，主将受到 ${damage} 伤害！`)
-    return [{ type: 'STAGE_RULE', text: `☣️ 警报！主将受到 ${damage} 伤害`, color: 'text-red-400' }]
+    addLog(`☣️ 生物安全警报！敌方 ${srSsrCount} 张高级卡在场，我方队长受到 ${damage} 伤害！`)
+    return [{ type: 'STAGE_RULE', text: `☣️ 警报！我方队长受到 ${damage} 伤害`, color: 'text-red-400' }]
   },
 }
 

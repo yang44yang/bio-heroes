@@ -548,7 +548,6 @@ export default function App() {
             onExit={() => { setTutorialStartLevel(null); setScreen('title') }}
             onExitToCampaign={tutorialOrigin.current === 'campaign' ? () => { setTutorialStartLevel(null); setScreen('campaign') } : undefined}
             initialLevel={tutorialStartLevel}
-            startOnBoard={tutorialOrigin.current === 'invitation'}
             onGraduate={handleTutorialGraduate}
             economy={economy}
           />

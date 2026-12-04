@@ -30,8 +30,8 @@ export const oceanStops = [
       opening: { energy: 4, ally: 'octopus_genius', enemySupport: 'jellyfish_stealth' },
       brief: '章鱼已经就位。你可以先出牌，再点「{attack}」，选章鱼，看看敌方谁会亮起来。',
       briefEn: 'Your octopus is ready. Play your cards, tap “{attack}”, then select the octopus to see who lights up.',
-      readyBrief: '点「{attack}」，再选我方章鱼。安康鱼守护着水母和主将，普通攻击只能选安康鱼。',
-      readyBriefEn: 'Tap “{attack}” and choose your octopus. The anglerfish guards the jellyfish and the leader, so only it can be targeted.',
+      readyBrief: '点「{attack}」，再选我方章鱼。安康鱼守护着水母和队长，普通攻击只能选安康鱼。',
+      readyBriefEn: 'Tap “{attack}” and choose your octopus. The anglerfish guards the jellyfish and the captain, so only it can be targeted.',
     },
   },
   {
@@ -88,8 +88,8 @@ export const oceanStops = [
 
 export const oceanChapter = {
   id: 'ch5', name: '海洋深渊', nameEn: 'Ocean Abyss', icon: '🌊', difficulty: 5,
-  description: '用自己的卡组，或借一副海洋卡组，从珊瑚礁一路潜到深海。击败每一站的敌方主将，前往下一站。',
-  descriptionEn: 'Take your deck or borrow an ocean deck for the dive. Defeat each enemy leader to continue.',
+  description: '用自己的卡组，或借一副海洋卡组，从珊瑚礁一路潜到深海。击败每一站的对方队长，前往下一站。',
+  descriptionEn: 'Take your deck or borrow an ocean deck for the dive. Defeat each opposing captain to continue.',
   unlockCondition: 'ch4_complete',
   stages: oceanStops.map((stop, index) => {
     const encounter = campaignDive(stop, index)

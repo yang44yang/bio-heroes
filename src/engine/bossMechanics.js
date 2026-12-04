@@ -171,7 +171,7 @@ const superBacteriaBoss = {
     if (bossState.phase < 3) return []
 
     setEnemyLeaderHp(prev => Math.min(maxLeaderHP, prev + 2000))
-    addLog('💀 超级细菌自愈！敌方主人 +2000 HP！')
+    addLog('💀 超级细菌自愈！对方队长 +2000 HP！')
     return [{ type: 'BOSS_EVENT', text: '💀 自愈 +2000HP', color: 'text-green-400' }]
   },
 

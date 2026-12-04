@@ -1,6 +1,9 @@
 import React, { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
+import AntTurnBadge from './AntTurnBadge'
+import FirstBattleGuide from './FirstBattleGuide'
+import './ant-turn.css'
 import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, MAX_FIELD_SLOTS, FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS } from '../data/deckRules'
 import {
@@ -38,7 +41,7 @@ const ARROW_BOUNCE = { up: { y: [0, -4, 0] }, down: { y: [0, 4, 0] }, left: { x:
 //  5个渐进式教学关卡，预设手牌/场面/脚本AI
 // ================================================================
 
-export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel, startOnBoard = false }) {
+export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, economy, initialLevel }) {
   const { t, lang } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
@@ -84,6 +87,34 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
   const level = currentLevelIdx !== null ? TUTORIAL_LEVELS[currentLevelIdx] : null
   const currentStep = level ? level.steps[stepIdx] : null
+
+  const waitingForAnt = currentStep?.id === 'explain_turn' && phase === 'battle'
+  const [showLanding, setShowLanding] = useState(false)
+  const [reminded, setReminded] = useState(false)
+  const handRect = useRef(null)
+  const landingSpot = waitingForAnt && showLanding
+  useLayoutEffect(() => {
+    if (!waitingForAnt) return
+    const card = document.querySelector('[data-first-ant]')
+    const from = handRect.current
+    handRect.current = null
+    if (!card || !from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const to = card.getBoundingClientRect()
+    const animation = card.animate([
+      { translate: (from.left - to.left) + 'px ' + (from.top - to.top) + 'px' },
+      { translate: '0 0' },
+    ], { duration: 390, easing: 'ease-out' })
+    return () => animation.cancel()
+  }, [waitingForAnt])
+  useEffect(() => {
+    if (!landingSpot) return
+    const timeout = setTimeout(() => setShowLanding(false), 1400)
+    return () => clearTimeout(timeout)
+  }, [landingSpot])
+  function checkAnt() {
+    setReminded(true)
+    setShowLanding(false)
+  }
 
   // ☠️ 这三个 hook 必须待在**所有早期 return 之前**（phase==='menu'/'intro'/'summary'/'graduation'
   //    各有一处 return）。第一版把它们写在战斗渲染段里 —— 那已经在早期 return 之后，
@@ -156,11 +187,11 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       : clamp(((u.t + u.b) / 2 - b.top) / b.height * 100)
     setArrow({ dir, offset: `${offset.toFixed(1)}%` })
   }, [currentStep, phase, layout, playerHand.length, playerField, enemyField, playerSpDeck.length,
-    powerBank.intact, powerBank.stored, playerDiscard.length, resizeTick])
+    powerBank.intact, powerBank.stored, landingSpot, selectedAtkSlot, reminded, playerDiscard.length, resizeTick])
 
 
   // === 初始化关卡 ===
-  const startLevel = useCallback((idx, firstPhase = 'intro') => {
+  const startLevel = useCallback((idx) => {
     const lv = TUTORIAL_LEVELS[idx]
     rememberStage(`stage_1_${lv.id}`)
     setCurrentLevelIdx(idx)
@@ -181,7 +212,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     setSelectedAtkSlot(null)
     setTurn(1)
     setFloatingDmgs([])
-    setPhase(firstPhase)
+    setShowLanding(false)
+    setReminded(false)
+    handRect.current = null
+    setPhase(lv.id === 1 ? 'guide' : 'intro')
   }, [])
 
   // === 从闯关跳转时自动开始指定关卡 ===
@@ -191,9 +225,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       initialLevelHandled.current = true
       // initialLevel 是 1-5，转为数组索引 0-4
       const idx = TUTORIAL_LEVELS.findIndex(lv => lv.id === initialLevel)
-      if (idx >= 0) startLevel(idx, startOnBoard && initialLevel === 1 ? 'battle' : 'intro')
+      if (idx >= 0) startLevel(idx)
     }
-  }, [initialLevel, startLevel, startOnBoard])
+  }, [initialLevel, startLevel])
 
   // Apply the scripted move with its instruction so a fast tap cannot carry damage into the next step.
   const executeAutoAction = useCallback(action => {
@@ -294,6 +328,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
 
     setPlayerEnergy(e => e - card.cost)
     setPlayerHand(h => h.filter((_, i) => i !== handIdx))
+    if (currentStep.id === 'play_card_1') {
+      handRect.current = document.querySelector('[data-ant-hand]')?.getBoundingClientRect()
+      setShowLanding(true)
+    }
     setPlayerField(prev => {
       const next = [...prev]
       next[emptySlot] = card
@@ -740,6 +778,12 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   // ================================================================
   // 渲染：关卡介绍
   // ================================================================
+  if (phase === 'guide') {
+    const ant = playerHand.find(card => card.id === 'ant_soldier')
+    return <FirstBattleGuide ant={ant} energy={playerEnergy} leaderHp={enemyLeaderHp}
+      incomingAttack={enemyField.find(Boolean).atk} onExit={exitBack} onEnter={() => setPhase('battle')}/>
+  }
+
   if (phase === 'intro') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4">
@@ -845,8 +889,21 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   // ================================================================
 
   // 判断某个区域是否被高亮
+  const firstLesson = level.id === 1
+  const firstAttack = currentStep?.id === 'your_attack'
+  const choosingAnt = firstLesson && ['attack', 'direct_attack'].includes(currentStep.waitFor) && selectedAtkSlot === null
+  const ant = firstLesson && playerField.find(card => card?.id === 'ant_soldier')
+  let antState = null
+  if (ant && waitingForAnt && summonedThisTurn.has(ant.uid)) antState = 'joined'
+  if (ant && choosingAnt && !summonedThisTurn.has(ant.uid) && !attackedThisTurn.has(ant.uid)) antState = 'ready'
+  const antSpot = landingSpot ? 'landing' : antState === 'ready' ? 'ready' : undefined
+  const endSpot = firstLesson && currentStep?.waitFor === 'end_turn' && !landingSpot
+  const instruction = firstAttack && selectedAtkSlot !== null ? t('tutorial.antAim') : loc(currentStep, 'text')
   const isHighlighted = (area) => {
     if (!currentStep) return false
+    if (waitingForAnt && area === 'end_turn_btn') return !landingSpot
+    if (currentStep.id === 'enemy_defeated') return area === 'enemy_leader' && selectedAtkSlot !== null
+    if (firstAttack) return false  // Aim at the individual card or dummy below.
     return currentStep.highlight === area
   }
 
@@ -916,9 +973,19 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
     return { card, locked, highlighted, canClick, dimmed }
   })
 
+  function classicAction(enabled, label) {
+    if (!enabled || !firstLesson) return {}
+    return { role: 'button', tabIndex: 0, 'aria-label': label, onKeyDown: event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        event.currentTarget.click()
+      }
+    } }
+  }
+
   if (layout?.LessonBoard) {
     return <layout.LessonBoard layout={layout} level={level} title={loc(level, 'title')} turn={turn}
-      step={currentStep} stepIndex={stepIdx} instruction={currentStep && loc(currentStep, 'text')}
+      step={currentStep} stepIndex={stepIdx} instruction={instruction} antState={antState} antSpot={antSpot} endSpot={endSpot} reminded={reminded} onCheckAnt={checkAnt}
       enemyField={enemyField} playerField={playerField} hand={handState} energy={playerEnergy}
       enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={powerBank} spCount={playerSpDeck.length}
       discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
@@ -929,7 +996,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
   }
 
   return (
-    <div className="h-screen-d max-w-3xl mx-auto bg-gray-900 flex flex-col relative overflow-hidden">
+    <div data-classic-lesson={level.id} data-tutorial-step={currentStep?.id} className="h-screen-d max-w-3xl mx-auto bg-gray-900 flex flex-col relative overflow-hidden">
       {/* 跳过教学按钮 */}
       <button
         className="absolute top-2 right-2 z-50 text-gray-600 text-xs hover:text-gray-400 bg-gray-800/80 px-2 py-1 rounded"
@@ -947,6 +1014,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
       <div
         className={`px-2 ${isHighlighted('enemy_leader') ? 'relative z-30' : ''}`}
         {...(isHighlighted('enemy_leader') ? { 'data-attack-target': 'true' } : {})}
+        {...classicAction(leaderTargetable, t('battle.enemy'))}
         onClick={() => handleLeaderClick('enemy')}
       >
         <div className={`flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl border-[1.5px] bg-[#151c30] border-[#3a2020] ${
@@ -1008,6 +1076,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             return (
             <div
               key={`ef-${slot}`}
+              {...classicAction(targetable, loc(card || {}, 'name'))}
+              data-ant-spot={firstAttack && targetable ? 'target' : undefined}
+              {...(firstAttack && targetable ? { 'data-tut-lit': 'true' } : {})}
               className={`rounded-lg border relative transition-all ${
                 card ? 'border-red-700/50 bg-red-950/30' : 'border-gray-800 bg-gray-900/50'
               } ${isGuard ? 'border-cyan-400 bg-cyan-950/30' : ''} ${targetable ? 'cursor-pointer border-red-500' : ''} ${
@@ -1092,10 +1163,14 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             return (
             <div
               key={`pf-${slot}`}
+              {...classicAction(choosingAnt && canAct, t('guide.ant'))}
+              data-first-ant={antState && card?.id === 'ant_soldier' ? true : undefined}
+              data-ant-spot={card?.id === 'ant_soldier' ? antSpot : undefined}
+              {...(antSpot && card?.id === 'ant_soldier' ? { 'data-tut-lit': 'true' } : {})}
               className={`rounded-lg border relative transition-all ${
                 card ? 'border-blue-700/50 bg-blue-950/30' : 'border-gray-800 bg-gray-900/50'
               } ${canAct ? 'cursor-pointer' : ''} ${isDimmed ? 'opacity-60' : ''} ${
-                hasFatigue && !isDirectAttackStep ? 'opacity-50' : ''
+                hasFatigue && !isDirectAttackStep && !waitingForAnt ? 'opacity-50' : ''
               }`}
               style={isAttacker ? {
                 transform: 'translateY(-10px)',
@@ -1108,6 +1183,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
               } : {}}
               onClick={() => card && handleFieldCardClick('player', slot)}
             >
+              {card?.id === 'ant_soldier' && <AntTurnBadge state={antState} reminded={reminded} onCheck={checkAnt}/>}
               {isAttacker && (
                 <span className="absolute -top-2 -right-1 z-10 text-[8px] font-bold bg-yellow-500 text-gray-900 px-1 py-0.5 rounded-full leading-none">ATK</span>
               )}
@@ -1124,7 +1200,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
                   <div className="text-[10px] text-red-300">⚔️{card.atk}</div>
                   <div className="text-[10px] text-green-300">❤️{card.currentHp}/{card.maxHp || card.hp}</div>
                   {card.faction && <div className="text-xs">{FACTIONS[card.faction]?.icon}</div>}
-                  {summonedThisTurn.has(card.uid) && (
+                  {summonedThisTurn.has(card.uid) && !waitingForAnt && (
                     <div className="text-[8px] text-yellow-500">{t('tutorial.fatigue')}</div>
                   )}
                 </div>
@@ -1231,6 +1307,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
             return (
               <motion.div
                 key={card.uid}
+                {...classicAction(canClick, loc(card, 'name'))}
+                data-ant-hand={currentStep.id === 'play_card_1' && canClick || undefined}
+                data-ant-spot={currentStep.id === 'play_card_1' && canClick ? 'hand' : undefined}
                 className={`w-16 rounded-lg border p-1 text-center cursor-pointer transition-all ${
                   highlighted ? 'ring-2 ring-yellow-400 bg-gray-800' : 'bg-gray-850 border-gray-700'
                 } ${locked || dimmed ? 'opacity-30 grayscale' : ''} ${
@@ -1239,7 +1318,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
                 style={highlighted ? { boxShadow: '0 0 16px rgba(250,204,21,0.5)' } : {}}
                 whileHover={canClick ? { scale: 1.08, y: -4 } : {}}
                 whileTap={canClick ? { scale: 0.95 } : {}}
-                animate={highlighted ? { scale: [1, 1.06, 1] } : {}}
+                animate={highlighted && !firstLesson ? { scale: [1, 1.06, 1] } : {}}
                 transition={highlighted ? { duration: 1.2, repeat: Infinity, ease: 'easeInOut' } : {}}
                 {...(highlighted ? { 'data-tut-lit': 'true' } : {})}
                 onClick={() => canClick && handleHandCardClick(idx)}
@@ -1273,6 +1352,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
           } ${isHighlighted('end_turn_btn') ? 'ring-2 ring-yellow-400 animate-bounce' : ''}`}
           style={isHighlighted('end_turn_btn') ? { boxShadow: '0 0 20px rgba(250,204,21,0.6)' } : {}}
           {...litAttr('end_turn_btn')}
+          data-ant-spot={endSpot ? 'end' : undefined}
           onClick={() => isClickable('end_turn_btn') && handleEndTurn()}
           disabled={!isClickable('end_turn_btn')}
         >
@@ -1331,7 +1411,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, e
                       >{ARROW_GLYPH[arrow.dir]}</motion.div>
                     </div>
                   )}
-                  <p className="text-sm text-yellow-100 leading-relaxed">{loc(currentStep, 'text')}</p>
+                  <p className="text-sm text-yellow-100 leading-relaxed">{instruction}</p>
 
                   {currentStep.waitFor === 'acknowledge' && (
                     <button

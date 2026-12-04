@@ -38,7 +38,7 @@ const facts = {
   '同名主卡上限': MAX_SAME_CARD,
   '同名 SP 上限': MAX_SAME_SP,
   '每方战场格数': MAX_FIELD_SLOTS,
-  '标准对局主将初始生命': LEADER_HP,
+  '标准对局队长初始生命': LEADER_HP,
   '克制伤害加成（%）': FACTION_ADVANTAGE_BONUS * 100,
 }
 for (const [rank, percent] of Object.entries(RARITY_WEIGHTS)) facts[rank] = percent + '%'

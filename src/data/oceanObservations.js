@@ -22,8 +22,8 @@ export function expeditionVictoryNote(config, battle, lang) {
     const echo = battle.skillEvents.find(e => e.skillKey === 'Echo Hunt Strike' && e.type === 'AOE_DAMAGE' && e.damage > 0)
     const squidPresent = battle.enemyField.some(c => c?.id === config.bossPreplaced && c.currentHp > 0)
     const finish = squidPresent
-      ? (en ? 'The squid was still on the field when you beat the leader.' : '你击败主将时，大王乌贼还在场上。')
-      : (en ? 'The giant squid left the field before you won.' : '大王乌贼先退场了，你随后击败了主将。')
+      ? (en ? 'The squid was still on the field when you beat the captain.' : '你击败对方队长时，大王乌贼还在场上。')
+      : (en ? 'The giant squid left the field before you won.' : '大王乌贼先退场了，你随后击败了对方队长。')
     if (!echo && config.ownDeck) return finish
     if (!echo) return finish + (en ? ' Next dive, play the whale and see what its echoes find.'
       : '下次试试让抹香鲸出场，看看它用回声找到了谁。')

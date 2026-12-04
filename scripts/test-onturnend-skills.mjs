@@ -45,8 +45,8 @@ const tcell = cards.indexOf('"T-Cell Training"')
 ok('⑤ 胸腺 T-Cell 描述写"抽…张牌"(不再写"搜索…加入手牌")',
   /抽 1 张牌/.test(cards.slice(tcell, tcell + 200)) && !/搜索一张人体系·血液免疫卡/.test(cards.slice(tcell, tcell + 200)))
 const nut = cards.indexOf('"Nutrient Hijack"')
-ok('⑤ 蛔虫 Nutrient Hijack 描述写"吸敌方主人…HP"(不再写"回复效果减少"；决策6 简化后去掉"取"和空格)',
-  /吸取?敌方主人\s*500\s*HP/.test(cards.slice(nut, nut + 200)) && !/回复效果减少/.test(cards.slice(nut, nut + 200)))
+ok('⑤ 蛔虫 Nutrient Hijack 描述与结算一致：从对方队长吸取 500 生命',
+  /吸取对方队长\s*500\s*生命，给己方队长补\s*500\s*生命/.test(cards.slice(nut, nut + 200)) && !/回复效果减少/.test(cards.slice(nut, nut + 200)))
 
 console.log(`\n${fail === 0 ? '✅' : '⚠️'} 通过 ${pass} / ${pass + fail}`)
 process.exit(fail === 0 ? 0 : 1)

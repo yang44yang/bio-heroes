@@ -21,7 +21,7 @@ export const ENERGY_CAP = 10         // 能量上限
 export const MAX_FIELD_SLOTS = 6
 
 // === 主人 ===
-export const LEADER_HP = 30000       // 主人初始 HP
+export const LEADER_HP = 30000       // 队长初始 HP
 
 // === 问答觉醒 ===
 // ⚠️ QUIZ_CHANCE 未接线 —— 触发是**确定性**的，不是概率的。
@@ -42,7 +42,7 @@ export const AWAKEN_PARTIAL = 1.3    // ⚠️ 引擎从不产生此档，见上
 
 // === SP 觉醒触发条件 ===
 export const SP_QUIZ_STREAK = 2      // 连续答对 N 题触发
-export const SP_LEADER_HP_RATIO = 0.5 // 主人 HP 降至此比例触发
+export const SP_LEADER_HP_RATIO = 0.5 // 队长生命 降至此比例触发
 export const SP_TURN_TRIGGER = 8     // 第 N 回合触发
 
 // === SP 召唤回合门槛（看费用）===
@@ -162,9 +162,9 @@ export const GACHA = {
 export const GENERIC_SKILLS = {
   guard:            { name: '守护', nameEn: 'Guard',            description: '在场时对手只能攻击该卡' },
   swift_attack:     { name: '迅击', nameEn: 'Swift Attack',     description: '出场当回合可攻击（无召唤疲劳）' },
-  piercing_strike:  { name: '穿透', nameEn: 'Piercing Strike',  description: '打守护卡时溢出伤害穿透到主人' },
-  overpower:        { name: '压制', nameEn: 'Overpower',        description: '击杀对方卡后溢出伤害转给主人' },
-  rush:             { name: '突进', nameEn: 'Rush',             description: '直攻主人时伤害翻倍' },
+  piercing_strike:  { name: '穿透', nameEn: 'Piercing Strike',  description: '打守护卡时溢出伤害穿透到对方队长' },
+  overpower:        { name: '压制', nameEn: 'Overpower',        description: '击杀对方卡后溢出伤害转给对方队长' },
+  rush:             { name: '突进', nameEn: 'Rush',             description: '直攻对方队长时伤害翻倍' },
   natural_recovery: { name: '自愈', nameEn: 'Natural Recovery', description: '每回合自动回复 HP' },
 }
 

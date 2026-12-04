@@ -406,7 +406,7 @@ const ckSide = (name, side, allowNull) => {
 }
 const ckSlot = (name, slot) => {
   if (slot !== LEADER_SLOT && !(Number.isInteger(slot) && slot >= 0 && slot < MAX_FIELD_SLOTS)) {
-    throw new Error(`${name}: slot 必须是 ${LEADER_SLOT}(主人) 或 0..${MAX_FIELD_SLOTS - 1}，收到 ${JSON.stringify(slot)}`)
+    throw new Error(`${name}: slot 必须是 ${LEADER_SLOT}(队长) 或 0..${MAX_FIELD_SLOTS - 1}，收到 ${JSON.stringify(slot)}`)
   }
 }
 const ckText = (name, text) => {

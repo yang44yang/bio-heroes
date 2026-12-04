@@ -79,17 +79,17 @@ export const LEVEL_1 = {
   category: 'basic',
   intro: [
     '欢迎来到 Bio Heroes！',
-    '打出卡牌，攻击敌人，赢得胜利！',
+    '你是队长，蚂蚁和蜜蜂是你的伙伴。打败对方队长就赢了！',
   ],
   introEn: [
     'Welcome to Bio Heroes!',
-    'Play cards, attack enemies, and win!',
+    'Lead your teammates Ant and Bee. Defeat the opposing captain to win!',
   ],
-  summary: '🎓 你学会了：打出卡牌、攻击敌人、击败对方主人获胜',
-  summaryEn: '🎓 You learned: playing cards, attacking enemies, defeating the enemy leader to win',
+  summary: '🎓 你学会了：打出伙伴牌，击败对方队长',
+  summaryEn: '🎓 You learned: playing cards, attacking enemies, defeating the opposing captain to win',
   playerEnergy: 3,
   playerLeaderHp: 30000,
-  enemyLeaderHp: 5000,
+  enemyLeaderHp: cards.find(card => card.id === 'ant_soldier').atk,
   getPlayerHand: () => [
     cardById('ant_soldier'),  // 1费
     cardById('bee_worker'),   // 1费
@@ -106,13 +106,6 @@ export const LEVEL_1 = {
   playerSpDeck: [],
   steps: [
     {
-      id: 'show_hand',
-      highlight: 'hand',
-      text: '下方是你的手牌。先看看蚂蚁和蜜蜂，再点「继续」。',
-      textEn: 'Your hand is below. Look at Ant and Bee, then tap Continue.',
-      waitFor: 'acknowledge',
-    },
-    {
       id: 'play_card_1',
       highlight: 'hand_card_0',
       text: '点击这张蚂蚁卡，把它放上战场！',
@@ -126,37 +119,37 @@ export const LEVEL_1 = {
     {
       id: 'explain_turn',
       highlight: 'end_turn_btn',
-      text: '干得好！刚上场的卡不能马上攻击。点击"结束回合"',
-      textEn: "Nice! Cards just played can't attack yet. Tap 'End Turn'",
+      text: '蚂蚁刚上场，这回合不能攻击。点「结束回合」，下次轮到你就能出击。',
+      textEn: 'Ant just joined and cannot attack this turn. Tap End Turn. Ant can attack on your next turn.',
       waitFor: 'end_turn',
-    },
-    {
-      id: 'enemy_turn',
-      highlight: 'enemy_field',
-      text: '对手攻击了你的卡！现在轮到你了',
-      textEn: 'The opponent attacked your card! Now it\'s your turn',
-      waitFor: 'acknowledge',
-      autoAction: 'enemy_attack',
     },
     {
       id: 'your_attack',
       highlight: 'player_field',
-      text: '点击你的卡，再点击敌人来攻击！',
-      textEn: 'Tap your card, then tap the enemy to attack!',
+      text: '又轮到你了！蚂蚁可以出击了。先点蚂蚁，再点训练假人。',
+      textEn: 'Your turn again! Ant is ready. Tap Ant, then tap the training dummy.',
+      autoAction: 'enemy_attack',
       waitFor: 'attack',
+    },
+    {
+      id: 'rest_after_dummy',
+      highlight: 'end_turn_btn',
+      text: '假人退场了。蚂蚁这回合已经攻击过，点「结束回合」让它下回合再出击。',
+      textEn: 'The dummy is gone. Ant has attacked this turn. Tap End Turn to let Ant attack again next turn.',
+      waitFor: 'end_turn',
     },
     {
       id: 'enemy_defeated',
       highlight: 'enemy_leader',
-      text: '敌人被打倒了！点你的卡 → 点对方主人，直接攻击！',
-      textEn: 'Enemy defeated! Tap your card → tap the enemy leader to attack directly!',
+      text: '敌人被打倒了！点你的卡 → 点上方的对方队长，直接攻击！',
+      textEn: 'Enemy defeated! Tap your card → tap the opposing captain to attack directly!',
       waitFor: 'direct_attack',
     },
     {
       id: 'victory',
       highlight: 'none',
-      text: '你赢了！🎉',
-      textEn: 'You won! 🎉',
+      text: '对方队长的生命降到 0，你赢了！🎉',
+      textEn: 'The opposing captain has 0 health. You won! 🎉',
       waitFor: 'acknowledge',
     },
   ],
@@ -252,8 +245,8 @@ export const LEVEL_2 = {
     {
       id: 'finish',
       highlight: 'enemy_leader',
-      text: '用你的卡消灭敌人，攻击主人获胜！',
-      textEn: 'Destroy all enemies and attack the leader to win!',
+      text: '用你的卡消灭敌人，击败对方队长就赢了！',
+      textEn: 'Destroy all enemies and attack the captain to win!',
       waitFor: 'direct_attack',
     },
     {
@@ -376,8 +369,8 @@ export const LEVEL_3 = {
     {
       id: 'direct_attack_3',
       highlight: 'enemy_leader',
-      text: '攻击主人！',
-      textEn: 'Attack the leader!',
+      text: '攻击对方队长！',
+      textEn: 'Attack the captain!',
       waitFor: 'direct_attack',
     },
     {
@@ -532,8 +525,8 @@ export const LEVEL_4 = {
     {
       id: 'direct_finish',
       highlight: 'enemy_leader',
-      text: '场上清空了！点你的卡 → 点上方对手面板，直攻主人！',
-      textEn: 'Field is clear! Tap your card → tap the enemy leader panel to attack directly!',
+      text: '场上清空了！点你的卡 → 点上方的对方队长，直接攻击！',
+      textEn: 'Field is clear! Tap your card → tap the opposing captain panel to attack directly!',
       waitFor: 'direct_attack',
     },
     {
@@ -674,8 +667,8 @@ export const LEVEL_5 = {
     {
       id: 'direct_sp',
       highlight: 'enemy_leader',
-      text: '霸王龙的登场效果清空了敌方！点你的卡 → 点上方对手面板，直攻主人！',
-      textEn: "T-Rex's entrance effect wiped out all enemies! Tap your card → tap the enemy leader to attack directly!",
+      text: '霸王龙的登场效果清空了敌方！点你的卡 → 点上方的对方队长，直接攻击！',
+      textEn: "T-Rex's entrance effect wiped out all enemies! Tap your card → tap the opposing captain to attack directly!",
       waitFor: 'direct_attack',
     },
     {

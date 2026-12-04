@@ -1,4 +1,5 @@
 // Walk each lesson by clicking only the actions visibly marked on the board.
+import { walkFirstBattleGuide } from './walk-first-battle-guide.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdir } from 'node:fs/promises'
@@ -24,7 +25,8 @@ try {
   await button(/开始教学/).click()
   await button(/第一次战斗/).click()
   for (const level of TUTORIAL_LEVELS) {
-    await button('开始！').click()
+    if (level.id === 1) await walkFirstBattleGuide(page)
+    else await button('开始！').click()
     await board.waitFor()
     const seen = new Set()
     for (let n = 0; n < 60 && await board.count(); n++) {
@@ -81,10 +83,13 @@ try {
       }
       if (step === 'explain_turn') {
         await button('经典').click()
-        await page.getByText(/刚上场的卡不能马上攻击/).waitFor()
+        await button('刚上场的蚂蚁').click()
+        await page.getByRole('status').filter({ hasText: '下次轮到你' }).waitFor()
         await button('浅色水彩').click()
         assert.equal(await board.getAttribute('data-tutorial-step'), step)
+        assert.equal(await board.locator('[data-side=enemy] [data-lesson-action]').count(), 0)
       }
+      if (step === 'your_attack' && !selected) await board.getByText('可以出击', { exact: true }).waitFor()
       if (output && ['play_card_1', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
         await page.screenshot({ path: join(output, step + (selected ? '-target' : '') + '.png') })
       }

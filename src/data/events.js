@@ -28,7 +28,7 @@ const environmentEvents = [
     id: "virus_outbreak",
     name: "病毒爆发",
     emoji: "🦠",
-    description: "无人体系卡的一方主人每回合 -500 HP，持续 2 回合",
+    description: "无人体系卡的一方队长每回合 -500 HP，持续 2 回合",
     scienceNote: "免疫系统是我们对抗病原体的防线。没有白细胞和抗体的保护，即使普通感冒也可能致命。",
     duration: 2,
     // This event is handled specially in useBattle (checks for body faction presence)

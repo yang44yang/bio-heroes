@@ -1,3 +1,4 @@
+import { currentBattleLogText } from '../utils/battleLogText.js'
 import { useState, useCallback, useRef, useEffect, useReducer } from 'react'
 import { useLatestRef } from './useLatestRef.js'
 import { reconcileFieldAuras, withoutFieldAura, scaleBattleStats } from '../engine/fieldAuras.js'
@@ -672,7 +673,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   //  在攻击后调用，处理 onKill / onDeath 时机
   // ----------------------------------------------------------------
   function handlePostAttackSkills(atkCard, defCard, atkDmg, defKilled, side, defSlot) {
-    const oppSide = side === 'player' ? 'enemy' : 'player'  // 溢出伤害打对方主人（E5c-3 漏定义→击杀防守方时 ReferenceError 冻结 AI 回合）
+    const oppSide = side === 'player' ? 'enemy' : 'player'  // 溢出伤害打对方队长（E5c-3 漏定义→击杀防守方时 ReferenceError 冻结 AI 回合）
     const allEvents = []                                    // 仅 onKill（攻击方技能）
 
     if (defKilled) {
@@ -959,11 +960,11 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     if (vo.turnsLeft <= 0) return
     if (vo.playerAffected) {
       dispatch({ type: 'LEADER_DAMAGE', side: 'player', amount: 500 })
-      addLog('🦠 病毒爆发：我方主将受到 500 伤害（无人体系保护）')
+      addLog('🦠 病毒爆发：我方队长受到 500 伤害（无人体系保护）')
     }
     if (vo.enemyAffected) {
       dispatch({ type: 'LEADER_DAMAGE', side: 'enemy', amount: 500 })
-      addLog('🦠 病毒爆发：敌方主将受到 500 伤害（无人体系保护）')
+      addLog('🦠 病毒爆发：对方队长受到 500 伤害（无人体系保护）')
     }
     virusOutbreakRef.current = { ...vo, turnsLeft: vo.turnsLeft - 1 }
   }
@@ -2030,7 +2031,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         attacker: atkCard,
         target: 'leader',
         damageMultiplier: 1,
-        friendlyField: battleStateRef.current[side].field,   // 协同猎杀(虎鲸)按自然系友方数加伤 —— per_ally 直攻主人也触发，故此路径也要传
+        friendlyField: battleStateRef.current[side].field,   // 协同猎杀(虎鲸)按自然系友方数加伤 —— per_ally 直攻对方队长也触发，故此路径也要传
       })
       for (const evt of atkEvents) {
         if (evt.message) addLog(`${prefix}${evt.message}`)
@@ -2062,7 +2063,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
       const hpLost = leader.leaderHp - after.leaderHp
       const gameOver = after.leaderHp <= 0
       if (gameOver) { dispatch({ type: 'GAME_OVER', winner: side }) }
-      addLog(`${prefix}${atkCard.name} 直攻主人！造成 ${dmg} 伤害${absorbed ? `（护盾抵挡 ${absorbed}，生命减少 ${hpLost}）` : ''}`)
+      addLog(`${prefix}${atkCard.name} 直攻对方队长！造成 ${dmg} 伤害${absorbed ? `（护盾抵挡 ${absorbed}，生命减少 ${hpLost}）` : ''}`)
       if (isPlayer) battleStatsRef.current.totalDamage += dmg
       // ⚠️ checkBossHPThreshold 硬编码读 enemy.leaderHp + setEnemyField —— 它讲的是 **Boss**
       //   （永远是敌方）。必须只在玩家打了敌方主人时触发；否则 attack('enemy') 会拿
@@ -2527,7 +2528,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   const hydrateEngine = useCallback((e) => {
     if (!e) return
     dispatch({ type: 'HYDRATE', state: e.battleState })
-    setBattleLog(Array.isArray(e.battleLog) ? e.battleLog : [])
+    setBattleLog(Array.isArray(e.battleLog) ? e.battleLog.map(currentBattleLogText) : [])
     setPlayerSpDeck(Array.isArray(e.playerSpDeck) ? e.playerSpDeck : [])
     setEnemySpDeck(Array.isArray(e.enemySpDeck) ? e.enemySpDeck : [])
     setPendingSpSummon(e.pendingSpSummon ?? null)

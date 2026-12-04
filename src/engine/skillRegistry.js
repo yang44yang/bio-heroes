@@ -54,7 +54,7 @@ export const skillRegistry = {
           source: ctx.attacker?.name || ctx.card?.name,
           target: 'enemyLeader',
           damage: ctx.overflow,
-          message: `💥 ${ctx.attacker?.name || ctx.card?.name} 压制！${ctx.overflow} 溢出伤害穿透到主人！`,
+          message: `💥 ${ctx.attacker?.name || ctx.card?.name} 压制！${ctx.overflow} 溢出伤害穿透到对方队长！`,
         }
       }
       return null
@@ -71,7 +71,7 @@ export const skillRegistry = {
           source: ctx.attacker?.name || ctx.card?.name,
           target: 'enemyLeader',
           damage: ctx.overflow,
-          message: `🔱 ${ctx.attacker?.name || ctx.card?.name} 穿透！${ctx.overflow} 伤害刺穿守护到主人！`,
+          message: `🔱 ${ctx.attacker?.name || ctx.card?.name} 穿透！${ctx.overflow} 伤害刺穿守护到对方队长！`,
         }
       }
       return null
@@ -625,7 +625,7 @@ export const skillRegistry = {
 
   // Phase 3 — passiveAura 回合触发部分（4 技能）
   'Nutrient Drain':       { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDrain(ctx, { amount: 500 }) },
-  'Nutrient Hijack':      { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDrain(ctx, { amount: 500 }) }, // 蛔虫掠夺宿主营养：扣敌方主人+回己方主人(描述已对齐)
+  'Nutrient Hijack':      { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDrain(ctx, { amount: 500 }) }, // 蛔虫掠夺宿主营养：扣对方队长+回己方队长(描述已对齐)
   'Resistance Crisis':    { timing: 'onTurnEnd',   execute: (ctx) => T.passiveSelfDebuff(ctx, { amount: 1000, min: 2000 }) },
   'T-Cell Training':      { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDraw(ctx, { amount: 1, interval: 2 }) }, // 胸腺产出新免疫细胞：每2回合抽1张(原 passiveHeal 与描述不符，齐齐选抽牌型)
   'Hematopoiesis':        { timing: 'onTurnEnd',   execute: (ctx) => T.passiveDraw(ctx, { amount: 1, interval: 2 }) },
@@ -910,7 +910,7 @@ export const skillRegistry = {
   'Frozen Release': {
     timing: 'onPlay',
     execute: ctx => ({ type: 'LEADER_DAMAGE', damage: 5000, source: ctx.card.name,
-      message: '冰封释放！对敌方主人造成 5000 伤害！' }),
+      message: '冰封释放！让对方队长受到 5000 伤害！' }),
   },
   'Plague Spread':        { timing: 'onTurnEnd', execute: (ctx) => T.passiveAura(ctx, { effect: 'aoe_damage', scope: 'all_enemy', amount: 1000 }) },
   'Continuous Maintenance': { timing: 'onTurnEnd', execute: (ctx) => T.passiveAura(ctx, { effect: 'heal', scope: 'one_lowest_hp', amount: 2000 }) },
@@ -970,7 +970,7 @@ export const skillRegistry = {
           source: ctx.card.name,
           target: 'enemyLeader',
           damage: remaining * 5000,
-          message: `🦑 ${ctx.card.name} 触手席卷！对主人造成 ${remaining * 5000} 伤害！`,
+          message: `🦑 ${ctx.card.name} 触手席卷！让对方队长受到 ${remaining * 5000} 伤害！`,
         })
       }
       return events.length > 0 ? events : null
@@ -1093,7 +1093,7 @@ export const skillRegistry = {
       type: 'SHIELD_LEADER',
       amount: 5000,
       source: ctx.card?.name,
-      message: `🦴 ${ctx.card?.name} 倒下！为主人留下 5000 护盾！`,
+      message: `🦴 ${ctx.card?.name} 倒下！为己方队长留下 5000 护盾！`,
     }),
   },
 
@@ -1148,7 +1148,7 @@ export const skillRegistry = {
       return [
         {
           type: 'HEAL_LEADER', amount: 30000, source: ctx.card.name,
-          message: `✨ ${ctx.card.name} 量子修复！主人 HP 完全恢复！`,
+          message: `✨ ${ctx.card.name} 量子修复！己方队长的生命已回满！`,
         },
         {
           type: 'MASS_REVIVE', hp_percent: 0.5, source: ctx.card.name,
@@ -1180,7 +1180,7 @@ export const skillRegistry = {
       return [
         {
           type: 'HEAL_LEADER', amount: 5000, source: ctx.card.name,
-          message: `🌍 ${ctx.card.name} 盖娅守望！主人恢复 5000 HP`,
+          message: `🌍 ${ctx.card.name} 盖娅守望！队长恢复 5000 HP`,
         },
         {
           type: 'MASS_REVIVE', hp_percent: 0.5, faction_filter: 'nature', source: ctx.card.name,

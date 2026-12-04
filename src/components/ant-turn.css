@@ -1,0 +1,19 @@
+[data-first-ant] { position: relative; }
+.ant-turn-badge { position: absolute; z-index: 8; bottom: calc(100% + 4px); left: 0; white-space: nowrap; pointer-events: none; border: 1px solid #ae873e; border-radius: 5px; padding: 2px 5px; color: #423217; background: #ffe6a3; font: 650 12px/16px system-ui,sans-serif; }
+.ant-turn-badge[data-ant-state=ready] { background: #e3f5d7; border-color: #6c8f60; color: #27482f; }
+.ant-check { position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: transparent; cursor: help; }
+.ant-reminder { position: absolute; z-index: 35; top: calc(100% + 5px); left: 0; width: max-content; max-width: min(200px,65vw); border-radius: 6px; background: #334939; color: white; padding: 5px 9px; pointer-events: none; font: 550 14px/1.45 system-ui,sans-serif; }
+[data-ant-spot] { position: relative; z-index: 12; isolation: isolate; }
+[data-ant-spot]::after { content: ''; position: absolute; z-index: 7; inset: -2px; border-radius: 7px; pointer-events: none; border: 2px solid #ffc757; box-shadow: 0 0 0 3px #96651ccc, 0 0 0 150vmax #17271d45; }
+[data-ant-spot]::before { content: '▼'; position: absolute; right: 2px; top: -19px; z-index: 8; color: #ffce62; font: 800 17px/1 system-ui; text-shadow: 0 1px 2px #503918; pointer-events: none; animation: ant-point 1s ease-in-out infinite; }
+[data-ant-spot=ready] { animation: ant-hop .48s ease-out; }
+@keyframes ant-hop { 50% { translate: 0 -5px; } }
+@keyframes ant-point { 50% { translate: 0 -3px; } }
+.lesson-row:has([data-first-ant]) { padding-top: 28px !important; }
+.lesson-coach:has([data-ant-spot]) { z-index: 14; position: relative; }
+.lesson-board:has([data-first-ant]) .lesson-coach, .lesson-board[data-tutorial-board="1"] .lesson-heading { position: relative; z-index: 14; }
+@media (prefers-reduced-motion: reduce) {
+  [data-ant-spot=ready], [data-ant-spot]::before { animation: none; }
+}
+
+[data-classic-lesson="1"] [data-ant-spot=end] { animation: none; }

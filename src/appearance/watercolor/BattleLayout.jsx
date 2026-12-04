@@ -26,19 +26,19 @@ function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRest
 }
 
 function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, guideId }) {
-  const { lang } = useLanguage()
+  const { lang, t } = useLanguage()
   const en = lang === 'en'
-  const side = isEnemy ? (en ? 'Enemy' : '敌方') : (en ? 'Ally' : '我方')
+  const side = t(isEnemy ? 'battle.enemy' : 'battle.you')
   return <div className="field-leader" data-side={isEnemy ? 'enemy' : 'player'}>
-    <div className="leader-heading"><strong>{title || (en ? side + ' leader' : side + '主将')}</strong>
+    <div className="leader-heading"><strong>{side}{title && ' · ' + title}</strong>
       {shieldLabel}
       {targetable && <button data-lesson-action={guideId ? true : undefined} aria-describedby={guideId}
-        onClick={e => { e.stopPropagation(); onAttack() }}>{en ? 'Target leader' : '攻击主将'}</button>}
+        onClick={e => { e.stopPropagation(); onAttack() }}>{en ? 'Target captain' : '攻击队长'}</button>}
     </div>
     <div className="leader-health"><span>{en ? 'Health' : '生命'}</span>
       <span className="field-vital">{hp.toLocaleString()} <small>/ {maxHp.toLocaleString()}</small></span>
     </div>
-    <progress aria-label={side+(en ? ' HP' : '生命')} value={Math.max(0,hp)} max={maxHp}/>
+    <progress aria-label={en ? (isEnemy ? 'Opposing captain HP' : 'Your HP') : side + '的生命'} value={Math.max(0,hp)} max={maxHp}/>
   </div>
 }
 

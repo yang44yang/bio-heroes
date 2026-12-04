@@ -44,7 +44,7 @@ const spCards = [
         name: "压制",
         nameEn: "Overpower",
         type: "generic",
-        description: "击杀对方卡后溢出伤害转给主人",
+        description: "击杀对方卡后溢出伤害转给对方队长",
         scienceNote: "霸王龙的咬合力足以粉碎骨头"
       }
     ],
@@ -237,7 +237,7 @@ const spCards = [
         nameEn: "Frozen Release",
         type: "unique",
         timing: "onPlay",
-        description: "登场时对敌方主人造成 5000 伤害",
+        description: "登场时让对方队长受到 5000 伤害",
         scienceNote: "永久冻土融化释放的远古病毒可能对现代生物毫无免疫力"
       },
       {
@@ -329,7 +329,7 @@ const spCards = [
         name: "穿透",
         nameEn: "Piercing Strike",
         type: "generic",
-        description: "打守护卡时溢出伤害穿透到主人",
+        description: "打守护卡时溢出伤害穿透到对方队长",
         scienceNote: "基因编辑能穿透细胞防御机制直接修改核心遗传密码"
       }
     ],
@@ -393,7 +393,7 @@ const spCards = [
         nameEn: "Abyssal Tentacles",
         type: "unique",
         timing: "onPlay",
-        description: "出场时选择对方 ATK 最高的 2 张卡，各造成 5000 伤害（对应大王乌贼的 2 条攻击触手）。若场上不足 2 张，剩余伤害打向主人",
+        description: "出场时选择对方 ATK 最高的 2 张卡，各造成 5000 伤害（对应大王乌贼的 2 条攻击触手）。若场上不足 2 张，剩余伤害打向对方队长",
         scienceNote: "大王乌贼有 10 条触手，其中 2 条特别长的'攻击触手'用于捕猎"
       },
       {
@@ -460,7 +460,7 @@ const spCards = [
                 "nameEn": "Calcified Armor",
                 "type": "unique",
                 "timing": "onPlay",
-                "description": "守护 + 受到伤害减少 30%。被击杀时为主人添加 5000 护盾",
+                "description": "守护 + 受到伤害减少 30%。被击杀时为己方队长添加 5000 护盾",
                 "scienceNote": "骨��是活的组织，由钙质不断重建，是人体最坚硬的防御结构"
           }
     ],
@@ -551,7 +551,7 @@ const spCards = [
                 "nameEn": "Quantum Repair",
                 "type": "unique",
                 "timing": "onPlay",
-                "description": "出场时完全恢复己方主人的 HP 到满值，并复活所有己方已倒下的卡（HP 50%）",
+                "description": "出场时将己方队长的生命回满，并复活所有己方已倒下的卡（HP 50%）",
                 "scienceNote": "量子计算能在瞬间分析所有治疗方案，选择最优解"
           }
     ],
@@ -613,7 +613,7 @@ const spCards = [
         nameEn: "Rewilding",
         type: "unique",
         timing: "onPlay",
-        description: "出场时从弃牌堆复活所有友方自然系卡（HP 50%），并立即为主人恢复 5000 HP。",
+        description: "出场时从弃牌堆复活所有友方自然系卡（HP 50%），并立即为己方队长恢复 5000 HP。",
         scienceNote: "1995 年科学家把 14 只灰狼放回美国黄石公园，10 年后河岸长出新树、河狸回来、连河流形态都变了——这叫'重引入'，是修复生态的真实方法",
       },
       {
@@ -621,7 +621,7 @@ const spCards = [
         nameEn: "Photosynthetic Nourishment",
         type: "unique",
         timing: "onTurnEnd",
-        description: "只要本卡在场，每回合结束时为主人额外恢复 1500 HP。",
+        description: "只要本卡在场，每回合结束时为己方队长额外恢复 1500 HP。",
         scienceNote: "植物通过光合作用把阳光变成能量，是地球生态的能量基石——人类的呼吸也靠它们",
       },
     ],

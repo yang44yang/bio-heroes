@@ -31,10 +31,10 @@ const encounters = [
 
 const objectives = [
   ['水母会下毒，海龟会守护。保护受伤的队友，找机会突破。', 'The jellyfish poisons and the turtle guards. Protect your injured ally and look for an opening.'],
-  ['先看谁在守护。守护倒下后，你想先打主将，还是后排的毒刺？', 'Find the guard. Once it falls, will you attack the leader or the poisonous back row?'],
+  ['先看谁在守护。守护倒下后，你想先打队长，还是后排的毒刺？', 'Find the guard. Once it falls, will you attack the captain or the poisonous back row?'],
   ['海星会复活，鲨鱼会追击受伤的队友。选牌时看看水压会怎样改变攻击。', 'The sea star revives and sharks hunt injured allies. Check how pressure changes your cards.'],
   ['小心鲨鱼追击受伤的队友。你打算护住章鱼，还是先清掉海龟和蓝环章鱼？', 'Sharks can pursue injured allies. Protect your octopus or clear the turtle and blue-ringed octopus.'],
-  ['乌贼剩下超过一半生命时，会瞄准你的主将。用守护挡住它，或先把它打到半血！敌方主将跌破半血会呼叫海龟。', 'Above half health, the squid aims at your leader. Play a guard or bring the squid down to half health. Below half health the enemy calls a turtle.'],
+  ['乌贼剩下超过一半生命时，会瞄准你。用守护挡住它，或先把它打到半血！对方队长跌破半血会呼叫海龟。', 'Above half health, the squid aims at your captain. Play a guard or bring the squid down to half health. Below half health the enemy calls a turtle.'],
 ]
 
 // Fifteen more cards complete each practice hand into a full campaign deck.

@@ -1,3 +1,4 @@
+import { currentBattleLogText } from '../utils/battleLogText.js'
 // useGuestBattle.js —— guest 侧的「同形状 battle 适配器」（PvP 第 4d 步）。
 //
 // guest 是瘦客户端：不跑引擎。本 hook 返回与 useBattle **同形状**的 { battle, playerHand,
@@ -96,7 +97,7 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
             } else if (evt.kind === 'log') {
               // 观看者视角前缀：side 已翻 → player=我 🔵、enemy=对方 🔴、null=中立
               const prefix = evt.side === ENEMY ? '🔴 ' : evt.side === PLAYER ? '🔵 ' : ''
-              logs.push(prefix + evt.text)
+              logs.push(prefix + currentBattleLogText(evt.text))
             }
             // reveal / boss：里程碑暂不渲染
           }

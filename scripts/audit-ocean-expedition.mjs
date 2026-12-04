@@ -87,9 +87,9 @@ async function fight(focusId, playMoreCards = true, acceptDefeat = false) {
       } else if (focusId && await enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) }).count()) {
         await face(enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) })).click({ timeout: 1500 })
       } else if (await page.locator('[data-leader-panel][data-attack-target]').isVisible()) {
-        if (focusId === 'anglerfish' && !process.env.QA_CAMPAIGN) assert.match(await page.locator('.ocean-note').innerText(), /击败敌方主将/)
+        if (focusId === 'anglerfish' && !process.env.QA_CAMPAIGN) assert.match(await page.locator('.ocean-note').innerText(), /击败对方队长/)
         if (classic) await page.locator('[data-leader-panel][data-attack-target]').click({ timeout: 1500 })
-        else await button(/^攻击主将$/).click({ timeout: 1500 })
+        else await button(/^攻击队长$/).click({ timeout: 1500 })
       } else if (await enemyTargets.count()) {
         await face(enemyTargets.first()).click({ timeout: 1500 })
       } else if (await action('[data-ready]').isVisible()) {
@@ -167,7 +167,7 @@ async function auditPractice() {
   assert.equal(await row('enemy').locator('[data-card-id]').count(), 2)
   assert.equal(await enemyTargets.count(), 1)
   assert.equal(await enemyTargets.locator('[data-card-id=anglerfish]').count(), 1)
-  assert.equal(await button(/^攻击主将$/).count(), 0)
+  assert.equal(await button(/^攻击队长$/).count(), 0)
   assert.match(await page.locator('.ocean-note').innerText(), /安康鱼守护着队友，点它/)
   await enemyTargets.locator('[data-card-info]').first().click()
   await page.getByRole('dialog').waitFor()

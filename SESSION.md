@@ -1,4 +1,6 @@
 # Bio Heroes Session State
+## 第一课 · 蚂蚁上场与出击（2026-12-04）
+- 第一课已接入四步战前指南。蚂蚁的「刚上场」和「可以出击」随真实回合切换，提示覆盖经典、水彩及中英文。发布与正式回验见 CHANGELOG.md。
 ## 当前工作 · 2026-12-03
 - 首次营地邀请函已随 `627a57b` 同步 GitHub main 并上线[正式站](https://bio.socialcontract.capital/)。正式域名回验了新档一键进入第一战、刷新续接第二课、老档续关和从设置重看。200/200 个公开文件校验一致，回退包见[变更记录](CHANGELOG.md)。
 - [v0.3.0 正式版](https://github.com/yang44yang/bio-heroes/releases/tag/v0.3.0)已上线，游戏提交 `0056916`。第五章逐关自组或借牌，正式站通关 5/5，共 10 星，200/200 文件校验一致。难度对照、回退包和通关截图见[发布记录](CHANGELOG.md)。后续家庭试玩重点观察 5-2 的守护空档和 5-5 的半血增援。
@@ -22,14 +24,12 @@
 - 11 月 26 日水彩版的发布目标为 GitHub `main` 和 [国内正式站](https://bio.socialcontract.capital/)。上线前已归档原站 29 个静态文件。已与 `ec5f975` 的回退包逐文件比对一致。发布校验和服务器备份位置见 Notion「生物英雄传 开发」。
 <details>
 <summary>9 月主线交接快照 · 当时的提交、设备反馈与技术备注</summary>
-
 > 更新: 2026-09-26：战斗引擎压测三条路（反击 / AOE 群杀 / 状态 tick）全部收尾，顺手修两处「日志说假话」
 > （全球大流行 `spend_all_energy` 读到扣费前能量、毒发致死无日志），`ec5f975` 已上生产并按 VERIFY §3 回验。
 > 验证/部署纪律在 `docs/VERIFY.md`，结构与约束在 `ARCHITECTURE.md`。本文件只留活的交接（≤100 行，替换不堆积）。
 >
 > 🔴 **当前瓶颈仍是齐齐的反馈**：积压一个多月只来过一条（09-10 竖屏教学箭头，已修上线），其余（教学能否打通、横屏观感、虎鲸、
 > 钻石提示、SP 新门槛手感）一条没收。观察清单 `docs/PLAYTEST.md`。守卫防得住回归、防不住方向错。
-
 ## 项目位置
 - 路径 `/Users/YangYANG/Projects/Bio-heroes/`（Mac mini）· GitHub yang44yang/bio-heroes (main)
 - CI：push 自动 lint → test → build · 生产 `bio.socialcontract.capital`（`npm run deploy`）⚠️ 齐齐玩这个

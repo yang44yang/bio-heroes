@@ -56,7 +56,7 @@ export const SNAPSHOT_TTL_MS = 6 * 60 * 60 * 1000
  */
 export const RESTORED = {
   // ---- useBattle：reducer 树与它周边 ----
-  battleState: '整棵棋盘权威树（回合/能量/主人HP/战场/弃牌堆/标记/阶段/问答定形槽）',
+  battleState: '整棵棋盘权威树（回合/能量/队长生命/战场/弃牌堆/标记/阶段/问答定形槽）',
   battleLog: '战斗日志 —— 纯展示，但孩子靠它读「刚才发生了什么」',
   playerSpDeck: '我方剩余 SP 卡组（内容是隐藏信息，只在 host 设备上）',
   enemySpDeck: '对方剩余 SP 卡组',

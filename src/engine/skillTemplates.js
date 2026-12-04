@@ -93,7 +93,7 @@ export function onPlayDamage(ctx, params) {
       source: cardName,
       target: 'enemyLeader',
       damage: params.amount,
-      message: `💥 ${cardName} 对敌方主人造成 ${params.amount} 伤害！`,
+      message: `💥 ${cardName} 让对方队长受到 ${params.amount} 伤害！`,
     })
   }
 
@@ -380,7 +380,7 @@ export function onAttackDebuff(ctx, params) {
         source: attacker.name,
         target: 'enemyLeader',
         damage: params.amount || 1000,
-        message: `💥 ${attacker.name} 额外对敌方主人造成 ${params.amount || 1000} 伤害！`,
+        message: `💥 ${attacker.name} 让对方队长额外受到 ${params.amount || 1000} 伤害！`,
       })
       break
   }
@@ -504,7 +504,7 @@ export function onDeathEffect(ctx, params) {
       if (amount <= 0 || ctx.leaderHp === 0) return null
       return {
         type: 'HEAL_LEADER', source: cardName, amount,
-        message: `${cardName} 的孢子散播为己方主将恢复 ${amount} 生命。`,
+        message: `${cardName} 的孢子散播为己方队长恢复 ${amount} 生命。`,
       }
     }
     case 'damage_random_enemy': {
@@ -844,7 +844,7 @@ export function cleanse(ctx, params) {
       events.push({
         type: 'HEAL', targetUid: '__leader__', source: cardName, target: 'leader',
         amount: params.bonus_heal, _leaderHeal: true,
-        message: `💚 ${cardName} 为主人回复 ${params.bonus_heal} HP`,
+        message: `💚 ${cardName} 为己方队长回复 ${params.bonus_heal} HP`,
       })
     } else if (targets.length > 0) {
       const t = targets[0]
@@ -972,7 +972,7 @@ export function passiveHeal(ctx, params) {
       target: 'leader',
       amount: params.amount,
       _leaderHeal: true,
-      message: `💚 ${cardName} 为主人回复 ${params.amount} HP`,
+      message: `💚 ${cardName} 为己方队长回复 ${params.amount} HP`,
     }
   }
 
@@ -1118,7 +1118,7 @@ export function passiveDrain(ctx, params) {
     source: card.name,
     target: 'enemyLeader',
     damage: params.amount || 500,
-    message: `🩸 ${card.name} 吸取敌方主人 ${params.amount || 500} HP`,
+    message: `🩸 ${card.name} 吸取对方队长 ${params.amount || 500} HP`,
   }, {
     type: 'HEAL',
     targetUid: '__leader__',
@@ -1126,7 +1126,7 @@ export function passiveDrain(ctx, params) {
     target: 'leader',
     amount: params.amount || 500,
     _leaderHeal: true,
-    message: `💚 己方主人回复 ${params.amount || 500} HP`,
+    message: `💚 己方队长回复 ${params.amount || 500} HP`,
   }]
 }
 
