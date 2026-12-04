@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageContext'
 import CardPortrait from '../appearance/CardPortrait'
 import React, { useState, useMemo } from 'react'
 import cards from '../data/cards'
@@ -32,6 +33,7 @@ const GUARD_SKILL = { nameEn: 'Guard', name: '守护', description: '守护' }
 const hasStatus = (c, key) => (c?.statuses || []).some((s) => s.type === key)
 
 export default function TestArena({ onBack, onStart }) {
+  const { gameText, rankName } = useLanguage()
   const [brush, setBrush] = useState(null)
   const [playerField, setPlayerField] = useState(EMPTY)
   const [enemyField, setEnemyField] = useState(EMPTY)
@@ -183,8 +185,8 @@ export default function TestArena({ onBack, onStart }) {
               <span className="text-sm font-medium flex-1">{c.name}</span>
               <span className="text-xs text-sky-300 shrink-0">⚡{c.cost}</span>
             </div>
-            <div className="text-[10px] text-slate-400"><span className="text-orange-300">⚔{c.atk}</span> <span className="text-green-300">❤{c.hp}</span> · {c.rarity}</div>
-            {c.skills?.filter(skill => skill.description).map((skill, i) => <div key={i} className="text-sm leading-relaxed text-slate-300 mt-1">{skill.description}</div>)}
+            <div className="text-[10px] text-slate-400"><span className="text-orange-300">⚔{c.atk}</span> <span className="text-green-300">❤{c.hp}</span> · {rankName(c.rarity)}</div>
+            {c.skills?.filter(skill => skill.description).map((skill, i) => <div key={i} className="text-sm leading-relaxed text-slate-300 mt-1">{gameText(skill.description)}</div>)}
           </button>
         ))}
         {filtered.length === 0 && <div className="col-span-full text-center text-slate-500 text-sm py-6">没有匹配的卡</div>}

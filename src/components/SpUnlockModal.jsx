@@ -4,7 +4,7 @@ import spCards from '../data/spCards'
 import { useLanguage } from '../i18n/LanguageContext'
 
 export default function SpUnlockModal({ spId, onClose }) {
-  const { t, cardName } = useLanguage()
+  const { t, cardName, gameText } = useLanguage()
   if (!spId) return null
   const sp = spCards.find(c => c.id === spId)
   if (!sp) return null
@@ -32,7 +32,7 @@ export default function SpUnlockModal({ spId, onClose }) {
         <div className="bg-gray-900/60 rounded-lg p-4 mb-5 text-left">
           <div className="text-xs text-yellow-300 font-bold mb-1">{t('spUnlock.effect')}</div>
           <div className="text-white text-xs leading-relaxed mb-3">
-            {sp.skills?.[0]?.description || t('spUnlock.skillFallback')}
+            {gameText(sp.skills?.[0]?.description) || t('spUnlock.skillFallback')}
           </div>
           <div className="text-xs text-yellow-300 font-bold mb-1">{t('spUnlock.science')}</div>
           <div className="text-white/90 text-xs leading-relaxed">

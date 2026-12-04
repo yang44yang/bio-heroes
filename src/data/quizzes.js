@@ -294,7 +294,8 @@ const cardQuizzes = [
   { q: "mRNA 疫苗跟传统疫苗最大的不同是什么？", options: ["打针更疼", "不用灭活病毒，给细胞发'指令'", "保存温度更高", "需要打更多次"], answer: 1, fact: "mRNA 疫苗不用灭活病毒，而是给身体发一条'指令'，让细胞自己制造病毒的一小部分蛋白质——免疫系统认识后就能对付真病毒了！", difficulty: "easy", faction: "tech", cardId: "mrna_vaccine", type: "memorization", tags: ["ch2","vaccine","mrna"] },
   { q: "纳米机器人比什么还小？", options: ["头发丝", "细胞", "灰尘", "蚂蚁"], answer: 1, fact: "纳米机器人是比细胞还小的微型机器！科学家正在研究让它们在血管里巡逻，精准找到癌细胞投放药物。", difficulty: "easy", faction: "tech", cardId: "nanobot_warrior", type: "memorization", tags: ["ch2","future_tech"] },
   { q: "CRISPR 在生物学里像什么工具？", options: ["放大镜", "DNA 的剪刀和胶水", "打印机", "计算器"], answer: 1, fact: "CRISPR 就像 DNA 的'剪刀'和'胶水'——能精确剪掉有问题的基因片段，换上正确的！2020 年获得诺贝尔化学奖。", difficulty: "easy", faction: "tech", cardId: "crispr_editor", type: "memorization", tags: ["ch2","genetics","nobel"] },
-  { q: "AI 医生现在最擅长做什么？", options: ["做手术", "看医学影像、诊断疾病", "陪伴病人", "开药"], answer: 1, fact: "AI 已经在很多影像诊断上超越了人类医生——Google 的 AI 能在眼底照片中发现 50 多种眼病，准确率超过眼科专家！", difficulty: "easy", faction: "tech", cardId: "ai_doctor", type: "memorization", tags: ["ch2","ai"] },
+  // Keep the review key from the original wording when importing a family’s saved progress.
+  { id: "1ew2t1i", q: "人工智能医生现在最擅长做什么？", options: ["做手术", "看医学影像、诊断疾病", "陪伴病人", "开药"], answer: 1, fact: "AI 已经在很多影像诊断上超越了人类医生——Google 的 AI 能在眼底照片中发现 50 多种眼病，准确率超过眼科专家！", difficulty: "easy", faction: "tech", cardId: "ai_doctor", type: "memorization", tags: ["ch2","ai"] },
   { q: "显微镜让我们能看到什么用眼睛看不见的东西？", options: ["远方的星星", "细菌、细胞等微小的东西", "颜色的变化", "声波"], answer: 1, fact: "显微镜让我们能看到细菌、细胞等用肉眼看不见的微观世界！没有显微镜就没有现代医学。", difficulty: "easy", faction: "tech", cardId: "microscope_eye", type: "memorization", tags: ["ch2","diagnosis"] },
 
   // ============================================================

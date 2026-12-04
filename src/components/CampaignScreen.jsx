@@ -229,7 +229,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
                     <div className="text-[10px] text-gray-500">
                       {!unlocked && <div>{t('campaign.prerequisite', { name: missingPrerequisites(stage, chapter, progress).map(stageName).join('、') })}</div>}
                       {isTutorial ? (isAdvanced ? t('campaign.advancedStage') : t('campaign.tutorialStage')) :
-                       stage.enemyConfig ? `HP ${stage.enemyConfig.leaderHP.toLocaleString()}` : ''}
+                       stage.enemyConfig ? `${lang === 'en' ? 'HP' : '生命'} ${stage.enemyConfig.leaderHP.toLocaleString()}` : ''}
                       {stage.playerConfig?.recommendedFactions &&
                         <span className="ml-1">
                           {t('campaign.recommend')} {stage.playerConfig.recommendedFactions.map(f => FACTIONS[f]?.icon).join('')}
@@ -437,6 +437,6 @@ function formatReward(r, lang = 'zh') {
   const parts = []
   if (r.coins) parts.push(`${r.coins}🪙`)
   if (r.diamonds) parts.push(`${r.diamonds}💎`)
-  if (r.ssrTicket) parts.push(lang === 'en' ? 'Next coin draw starts with SSR' : '下次金币抽首张必出 SSR')
+  if (r.ssrTicket) parts.push(lang === 'en' ? 'Next coin draw starts with SSR' : '下次金币抽卡的第一张必出史诗卡')
   return parts.join(' + ') || '-'
 }

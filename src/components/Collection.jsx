@@ -20,7 +20,7 @@ const cardMap = Object.fromEntries(allCards.map(c => [c.id, c]))
 const rarityLabel = { R: 'text-blue-400', SR: 'text-purple-400', SSR: 'text-yellow-400' }
 
 export default function Collection({ onBack, economy, initialCardId }) {
-  const { t, lang, cardName, skillName, localName } = useLanguage()
+  const { t, lang, cardName, skillName, localName, rankName } = useLanguage()
   const { theme } = useAppearance()
   const Archive = theme.collectionArchive ? 'details' : 'div'
   const [showAll, setShowAll] = useState(false)
@@ -227,7 +227,7 @@ export default function Collection({ onBack, economy, initialCardId }) {
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="text-lg">{s.icon}</span>
                   <span className="text-xs font-bold" style={{ color: s.color }}>{lang === 'en' ? s.nameEn : s.name}</span>
-                  {s.season && <span className="text-[9px] text-gray-400 px-1 rounded bg-gray-700/60">{s.season}</span>}
+                  {s.season && <span className="text-[9px] text-gray-400 px-1 rounded bg-gray-700/60">{lang === 'en' ? s.season : '第 ' + s.season.slice(1) + ' 季'}</span>}
                   <span className="text-[11px] ml-auto font-bold" style={{ color: done ? '#4ADE80' : '#cbd5e1' }}>
                     {done ? t('collection.packComplete') : `${st.have}/${st.total}`}
                   </span>
@@ -359,7 +359,7 @@ export default function Collection({ onBack, economy, initialCardId }) {
                           {(card ? cardName(card) : '')?.split('·')[0] || step.cardId}
                         </span>
                         <span className={`text-[9px] ${isOwned ? 'text-gray-400' : 'text-gray-600'}`}>
-                          ({step.rarity})
+                          ({rankName(step.rarity)})
                         </span>
                         {i < chain.steps.length - 1 && (
                           <span className="text-amber-500 mx-1">→</span>
@@ -685,7 +685,7 @@ export default function Collection({ onBack, economy, initialCardId }) {
                         <span className={`text-xs font-bold ${rarityLabel[step.rarity]}`}>
                           {(card ? cardName(card) : '')?.split('·')[0] || '???'}
                         </span>
-                        <span className="text-[9px] text-gray-500">{step.rarity}</span>
+                        <span className="text-[9px] text-gray-500">{rankName(step.rarity)}</span>
                         {isOwned ? (
                           <span className="text-[9px] text-green-400">✓</span>
                         ) : (

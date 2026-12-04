@@ -34,7 +34,7 @@ const spBg = 'from-amber-500 via-yellow-400 to-orange-500'
 const spBorder = 'border-yellow-300'
 
 const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, battleFace, catalogFace, energyGap = 0 }, ref) => {
-  const { t, cardName, skillName, lang, localName } = useLanguage()
+  const { t, cardName, skillName, lang, localName, rankName, gameText } = useLanguage()
   const { theme } = useAppearance()
   if (!card) return null
   const art = getCardArt(theme, card)
@@ -204,7 +204,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       <div data-cq="rarity" className={`absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[9px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded z-20
         ${card.rarity === 'SSR' ? 'bg-yellow-500/80 text-black' : 'bg-black/60 text-white'}
       `}>
-        {isSp ? 'SP' : card.rarity}
+        {rankName(isSp ? 'SP' : card.rarity)}
       </div>
 
       {/* 类型标签（事件卡） */}
@@ -249,7 +249,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
            字号与行数封顶都交给 index.css 的 [data-cq-card] 作用域（跟卡高走），
            完整文案点 ⓘ 看详情。⚠️ 这里的 min-h 会被那边的 min-height:0 覆盖，别当它还管用。 */
         <div data-cq="eventdesc" className="mt-1 mb-0.5 sm:mt-1.5 sm:mb-1 text-[7px] sm:text-[9px] text-emerald-200 text-center leading-tight px-0.5 sm:px-1 min-h-[16px] sm:min-h-[24px]">
-          {card.effectDescription}
+          {gameText(card.effectDescription)}
         </div>
       ) : face ? (
         <>

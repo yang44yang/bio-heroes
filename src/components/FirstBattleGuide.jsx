@@ -13,7 +13,7 @@ function Stat({ active, className, done, onTry, label, children }) {
 }
 
 export default function FirstBattleGuide({ ant, energy, leaderHp, incomingAttack, onEnter, onExit }) {
-  const { t, lang } = useLanguage()
+  const { t, lang, rankName } = useLanguage()
   const [index, setIndex] = useState(0)
   const [seen, setSeen] = useState(-1)
   const title = useRef(null)
@@ -52,7 +52,7 @@ export default function FirstBattleGuide({ ant, energy, leaderHp, incomingAttack
           <div className="guide-card" role="group" aria-label={t('guide.ant')}>
             <div className="guide-art"><img src={antArt} alt=""/>
               <Stat active={index === 1} className="guide-card-cost" done={done} onTry={reveal} label={t('guide.cost.label') + ' ' + ant.cost}>{ant.cost}</Stat>
-              <span className="guide-card-rarity">{ant.rarity}</span></div>
+              <span className="guide-card-rarity">{rankName(ant.rarity)}</span></div>
             <div className="guide-card-print"><strong>{t('guide.ant')}</strong>
               <Stat active={index === 2} className="guide-card-stat" done={done} onTry={reveal} label={t('guide.attack.label') + ' ' + format(ant.atk)}><i aria-hidden="true">⚔︎</i>{format(ant.atk)}</Stat>
               <Stat active={index === 3} className="guide-card-stat" done={done} onTry={reveal} label={t('guide.health.label') + ' ' + format(ant.hp)}><i aria-hidden="true">♡</i>{format(index === 3 && done ? after : ant.hp)}</Stat>

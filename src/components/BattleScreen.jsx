@@ -43,7 +43,7 @@ function getBattleResult(battle) {
 }
 
 export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, trialHistory, onExit, onBattleEnd, onRematch, dailyReward, oceanReceipt, onNextStage, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
-  const { t, lang, cardName, localName } = useLanguage()
+  const { t, lang, cardName, localName, gameText, rankName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
   const endPlayLabel = t(layout ? 'battle.enterAttack' : 'battle.endPlay')
@@ -833,7 +833,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               exit={{ opacity: 0 }}
               transition={{ duration: 1 }}
             >
-              {f.text || `-${f.dmg}`}
+              {gameText(f.text) || `-${f.dmg}`}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -872,7 +872,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           >
             <div className="bg-gray-900/95 border border-cyan-500/60 rounded-xl px-4 py-3 shadow-lg shadow-cyan-900/40">
               <div className="text-xs text-cyan-300 mb-2 text-center">
-                🔍 {revealedCards.source} {
+                🔍 {gameText(revealedCards.source)} {
                   revealedCards.initiator === 'enemy'
                     ? (lang === 'en' ? 'revealed YOUR hand' : '揭示了你的手牌')
                     : (lang === 'en' ? 'revealed enemy hand' : '揭示了对方手牌')
@@ -883,10 +883,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   <div key={i} className="bg-gray-800 rounded-lg px-2.5 py-1.5 border border-gray-600 text-center min-w-[72px]">
                     <div className="text-lg"><CardPortrait card={card.id ? card : ALL_DEX_CARDS.find(c => c.name === card.name)}>{FACTIONS[card.faction]?.icon || '❓'}</CardPortrait></div>
                     <div className="text-[11px] text-white font-bold truncate max-w-[96px]">
-                      {lang === 'en' && card.nameEn ? card.nameEn : (card.name || '?')}
+                      {cardName(card) || '?'}
                     </div>
                     <div className="text-[9px] text-gray-400">
-                      {card.cost != null ? `⚡${card.cost}` : ''}{card.rarity ? ` · ${card.rarity}` : ''}
+                      {card.cost != null ? `⚡${card.cost}` : ''}{card.rarity ? ` · ${rankName(card.type === 'sp' ? 'SP' : card.rarity)}` : ''}
                     </div>
                   </div>
                 ))}
@@ -934,7 +934,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         onRestart={remoteEnemy ? null : () => setShowRestartConfirm(true)} onExit={() => setShowExitConfirm(true)}/> :
       <div className="flex-none flex items-center justify-between py-1 sm:py-1.5" data-top-bar="true">
         <div className="flex items-center gap-1 sm:gap-2">
-          <span className="text-[10px] sm:text-sm text-gray-400">R{battle.turn}</span>
+          <span className="text-[10px] sm:text-sm text-gray-400">{t('battle.round', { n: battle.turn })}</span>
           {/* ☠️ 🔄 重开整局 —— 必须二次确认。它此前零确认、点了立刻重开，而且就贴在
               🚪（退出，本来就有确认）左边 8px，小孩误触代价是整局重来。
               PvP 里更糟：sync 是**全量快照**，host 一重开，guest 会跟着被拉进新棋盘 ——
@@ -1099,7 +1099,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1 }}
                 >
-                  {f.text || `-${f.dmg}`}
+                  {gameText(f.text) || `-${f.dmg}`}
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -1158,7 +1158,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             {/* ATK 标签（选中攻击者时） */}
             {isAttacker && (
               <span data-attack-marker className="absolute -top-2 -right-1 z-10 text-[9px] sm:text-[10px] font-bold bg-yellow-500 text-gray-900 px-1.5 py-0.5 rounded-full leading-none">
-                {layout && lang !== 'en' ? '攻击者' : 'ATK'}
+                {lang === 'en' ? 'ATK' : '攻击者'}
               </span>
             )}
             {card && card.currentHp > 0 ? (
@@ -1181,7 +1181,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   exit={{ opacity: 0 }}
                   transition={{ duration: 1 }}
                 >
-                  {f.text || `-${f.dmg}`}
+                  {gameText(f.text) || `-${f.dmg}`}
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -1277,7 +1277,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              {lockToast.text}
+              {gameText(lockToast.text)}
             </motion.div>
           )}
         </AnimatePresence>
@@ -1353,7 +1353,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       <div className="flex-none hidden sm:block py-0.5" data-control-bar="true">
         <div ref={logRef} className="bg-gray-800/60 rounded-lg p-1 max-h-10 overflow-y-auto text-[9px] space-y-0.5" data-battle-log="true">
           {battle.battleLog.slice(-3).map((log, i) => (
-            <div key={i} className="text-gray-300 truncate">{log}</div>
+            <div key={i} className="text-gray-300 truncate">{gameText(log)}</div>
           ))}
         </div>
       </div>
@@ -1441,7 +1441,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               🌍 {localName(battle.pendingEnvEvent)}
             </h2>
             <p className="text-sm text-gray-300 text-center mb-3">
-              {battle.pendingEnvEvent.description}
+              {gameText(battle.pendingEnvEvent.description)}
             </p>
             <div className="bg-gray-800/80 rounded-xl p-3 mb-4 text-xs text-gray-400 leading-relaxed">
               📖 {battle.pendingEnvEvent.scienceNote}

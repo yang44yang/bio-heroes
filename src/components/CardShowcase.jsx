@@ -33,7 +33,7 @@ const rarityColor = {
 }
 
 export default function CardShowcase({ cards, onDone }) {
-  const { t, lang, cardName, skillName, localName } = useLanguage()
+  const { t, lang, cardName, skillName, localName, rankName, gameText } = useLanguage()
   const { theme } = useAppearance()
   const [idx, setIdx] = useState(0)
 
@@ -96,7 +96,7 @@ export default function CardShowcase({ cards, onDone }) {
             </div>}
 
             <h2 className="text-2xl font-black text-white text-center">{cardName(card)}</h2>
-            <div className="text-xs text-gray-500 mb-2">{lang === 'en' ? card.name : card.nameEn}</div>
+            <div className="text-xs text-gray-500 mb-2">{lang === 'en' ? card.name : card.nameEn?.replace(/^SP:\s*/, '').split(':')[0]}</div>
 
             <div className="flex flex-wrap justify-center items-center gap-2 mb-3 text-xs">
               {faction && (
@@ -108,7 +108,7 @@ export default function CardShowcase({ cards, onDone }) {
                 <span className={`px-2 py-0.5 rounded-full font-bold ${
                   card.type === 'sp' ? rarityColor.SP : (rarityColor[card.rarity] || 'bg-gray-800 text-gray-300')
                 }`}>
-                  {card.type === 'sp' ? '⚡ SP' : card.rarity}
+                  {rankName(card.type === 'sp' ? 'SP' : card.rarity)}
                 </span>
               )}
               {card.subType && (
@@ -129,7 +129,7 @@ export default function CardShowcase({ cards, onDone }) {
                   <div key={i} className="bg-purple-900/40 border-l-4 border-purple-400 rounded p-3">
                     <div className="text-sm font-bold text-purple-200 mb-1">🎯 {skillName(s)}</div>
                     <div className="text-xs text-gray-100 leading-relaxed">
-                      <TypewriterText text={s.description} speed={22} />
+                      <TypewriterText text={gameText(s.description)} speed={22} />
                     </div>
                   </div>
                 ))}
@@ -138,7 +138,7 @@ export default function CardShowcase({ cards, onDone }) {
 
             {!theme.CardNotes && card.effectDescription && (
               <div className="w-full max-w-md mb-3 bg-amber-900/30 border-l-4 border-amber-400 rounded p-3 text-xs text-amber-100">
-                📜 <TypewriterText text={card.effectDescription} speed={22} />
+                📜 <TypewriterText text={gameText(card.effectDescription)} speed={22} />
               </div>
             )}
 

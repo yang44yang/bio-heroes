@@ -27,7 +27,7 @@ const CATEGORY_STYLES = {
 }
 
 export default function BattleLogPanel({ logs, open, onClose }) {
-  const { t } = useLanguage()
+  const { t, gameText } = useLanguage()
   const scrollRef = useRef(null)
   const [copied, setCopied] = useState(false)
 
@@ -39,7 +39,7 @@ export default function BattleLogPanel({ logs, open, onClose }) {
 
   // 复制完整战斗记录（带行号），方便贴给开发者排查（如"干细胞复活"是否触发）
   const handleCopy = async () => {
-    const text = logs.map((m, i) => `${i + 1}. ${m}`).join('\n')
+    const text = logs.map((m, i) => `${i + 1}. ${gameText(m)}`).join('\n')
     try {
       await navigator.clipboard.writeText(text)
     } catch {
@@ -110,7 +110,7 @@ export default function BattleLogPanel({ logs, open, onClose }) {
                       className={`${style.bg} rounded px-3 py-2 flex gap-2 items-start`}
                     >
                       <span className="text-base shrink-0 leading-relaxed">{style.icon}</span>
-                      <span className={`${style.text} leading-relaxed`}>{msg}</span>
+                      <span className={`${style.text} leading-relaxed`}>{gameText(msg)}</span>
                     </div>
                   )
                 })

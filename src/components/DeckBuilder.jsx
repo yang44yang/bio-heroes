@@ -47,7 +47,7 @@ function getSkillIcon(skillName) {
 }
 
 export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, collection, highlightCardIds = [], onHighlightExpire, recommendedFactions = null }) {
-  const { t, cardName, lang, localName } = useLanguage()
+  const { t, cardName, lang, localName, rankName } = useLanguage()
   // 如果传入collection，只显示玩家拥有的卡牌；否则显示全部（向后兼容）
   const ownedMainCards = useMemo(() => {
     if (!collection || Object.keys(collection).length === 0) return selectableMainPool
@@ -466,7 +466,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
             {t('deck.mainCards')} {mainDeck.length}/{DECK_SIZE}
           </span>
           <span className={`text-sm font-bold ${spDeck.length <= SP_DECK_SIZE ? 'text-blue-400' : 'text-red-400'}`}>
-            SP {spDeck.length}/{SP_DECK_SIZE}
+            {t('deck.spCards')} {spDeck.length}/{SP_DECK_SIZE}
           </span>
           <button
             className={`text-sm px-3 py-1 rounded font-bold ${
@@ -553,7 +553,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
         {/* SP deck */}
         {spDeck.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2 pt-2 border-t border-gray-700">
-            <span className="text-[10px] text-yellow-400 mr-1">SP:</span>
+            <span className="text-[10px] text-yellow-400 mr-1">{t('deck.spCards')}</span>
             {spDeck.map((id, i) => {
               const card = resolveCard(id, true)
               if (!card) return null
@@ -637,9 +637,9 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           onChange={e => setFilterRarity(e.target.value)}
         >
           <option value="all">{t('deck.allRarity')}</option>
-          <option value="R">R</option>
-          <option value="SR">SR</option>
-          <option value="SSR">SSR</option>
+          <option value="R">{rankName('R')}</option>
+          <option value="SR">{rankName('SR')}</option>
+          <option value="SSR">{rankName('SSR')}</option>
         </select>
 
         {/* Sort */}
@@ -709,7 +709,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
 
               >
                 {isHighlighted && (
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-30 bg-yellow-400 text-black text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">NEW</div>
+                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-30 bg-yellow-400 text-black text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">{t('card.new')}</div>
                 )}
                 <button type="button" className="block w-full text-left" disabled={!canAdd}
                   aria-label={t('deck.addNamed', { name: cardName(card) })} onClick={() => addCard(card.id)}>

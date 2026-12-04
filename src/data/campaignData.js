@@ -943,7 +943,7 @@ export const campaignData = {
           playerConfig: { useOwnDeck: true, recommendedFactions: ['tech', 'body'] },
           conundrum: {
             id: 'ai_diagnosis',
-            scene: '医院来了新的 AI 医生：它一秒钟就能看完 X 光片，准确率很高。但偶尔，它会犯人类医生绝不会犯的低级错误。',
+            scene: '医院来了新的人工智能医生：它一秒钟就能看完 X 光片，准确率很高。但偶尔，它会犯人类医生绝不会犯的低级错误。',
             sceneEn: 'A new AI doctor arrives at the hospital: it reads an X-ray in one second, very accurately. But once in a while, it makes a silly mistake no human doctor ever would.',
             question: '看病，该信 AI 还是信医生？',
             questionEn: 'For diagnosis — trust the AI, or the doctor?',
@@ -990,7 +990,7 @@ export const campaignData = {
           },
           dialogue: {
             before: [
-              { speaker: 'narrator', emoji: '🤖', text: '候诊室排起长队。AI 医生闪着蓝光，人类医生在它旁边皱着眉。该让谁来诊断？', textEn: 'The waiting room is packed. The AI doctor glows blue; the human doctor frowns beside it. Who should diagnose?' },
+              { speaker: 'narrator', emoji: '🤖', text: '候诊室排起长队。人工智能医生闪着蓝光，人类医生在它旁边皱着眉。该让谁来诊断？', textEn: 'The waiting room is packed. The AI doctor glows blue; the human doctor frowns beside it. Who should diagnose?' },
               { speaker: 'player', emoji: '💬', text: '机器更快，人更懂人。也许，答案不是二选一。', textEn: 'Machines are faster; humans understand humans. Maybe the answer isn\'t either-or.' },
             ],
             after: [

@@ -12,7 +12,7 @@ export default function OceanLoadout({ stage, lastDeck, onStart, onChoose, onBac
       <p>{stage.number} · {en ? stage.nameEn : stage.name}</p>
       <h1>{en ? 'Choose your deck' : '选择出战卡组'}</h1>
       <p>{en ? config.objectiveEn : config.objective}</p>
-      <p>{en ? 'Opposing captain' : '对方队长'} {config.leaderHP.toLocaleString()} HP · {config.enemyDeck.length} {en ? 'cards' : '张主牌'} · {config.enemySp.length} SP</p>
+      <p>{en ? 'Opposing captain' : '对方队长'} {config.leaderHP.toLocaleString()} {en ? 'HP' : '点生命'} · {config.enemyDeck.length} {en ? 'cards' : '张主牌'} · {config.enemySp.length} {en ? 'SP' : '张觉醒卡'}</p>
     </div></header>
     <div className="ocean-station ocean-loadout-actions">
       {lastDeck && <button onClick={() => onStart(lastDeck)}>{en ? 'Use my last deck' : '沿用上次的卡组'}</button>}

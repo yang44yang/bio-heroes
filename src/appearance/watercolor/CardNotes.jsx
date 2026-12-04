@@ -8,7 +8,7 @@ function Entry({ label, children }) {
 }
 
 export default function CardNotes({ card, detailed = false }) {
-  const { lang, skillName } = useLanguage()
+  const { lang, skillName, gameText } = useLanguage()
   const en = lang === 'en'
   const { observation, scienceCard, skills, effectDescription } = card
   if (!skills?.length && !effectDescription && !scienceCard && !observation) return null
@@ -17,12 +17,12 @@ export default function CardNotes({ card, detailed = false }) {
     {!!skills?.length && <Entry label={en ? 'Skills' : '技能'}>
       {skills.map((skill, index) => <div key={skill.nameEn || index}>
         <h5>{skillName(skill)}</h5>
-        <p>{(en && skill.descriptionEn) || skill.detailDescription || skill.description}</p>
+        <p>{gameText((en && skill.descriptionEn) || skill.detailDescription || skill.description)}</p>
         {detailed && skill.scienceNote && <p>{skill.scienceNote}</p>}
       </div>)}
     </Entry>}
     {effectDescription && <Entry label={en ? 'Effect' : '效果'}>
-      <p>{(en && card.effectDescriptionEn) || effectDescription}</p>
+      <p>{gameText((en && card.effectDescriptionEn) || effectDescription)}</p>
     </Entry>}
     {(scienceCard || observation) && <Entry label={en ? 'Observe' : '观察'}>
       <h5>{observation ? (en ? observation.titleEn : observation.title) : (en ? 'Did you know?' : '你知道吗？')}</h5>

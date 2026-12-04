@@ -300,7 +300,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
                   className="absolute top-0 left-0 bg-gradient-to-r from-green-400 to-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-br-lg shadow-md"
                   animate={{ scale: [1, 1.12, 1] }}
                   transition={{ duration: 1.4, repeat: Infinity }}
-                >🆕 NEW!</motion.div>
+                >{t('card.new')}</motion.div>
               ) : card.isDupe ? (
                 <div className="absolute top-0 left-0 bg-amber-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-br-lg">{t('gacha.dupeFragments', { n: card.fragments })}</div>
               ) : (

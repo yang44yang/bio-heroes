@@ -69,7 +69,7 @@ ok('① 按钮本身也置灰（余额不足时不该看起来能点）',
   /disabled=\{[^}]*canAffordDiamonds/.test(screen))
 
 // ============ ② 钻石抽卡必须**真的**必出 SP ============
-// 承诺是「必出 SP」，就得跑真函数验证，不能只看有没有那行代码。
+// 承诺是「必出觉醒卡」，就得跑真函数验证，不能只看有没有那行代码。
 {
   // ☠️ 不能 `useGacha()` 再取 pullSp —— useCallback 在 Node 里没有 renderer，直接抛
   //    「Invalid hook call」。所以 SP 抽卡必须是**导出的纯函数**（和 RARITY_WEIGHTS 同样的处理），
@@ -147,8 +147,8 @@ ok('⑤ ★ 钻石抽卡复用既有的动画/展示流程（不另起一套）'
     ok(`⑤ i18n 键 ${k} 中英文都有`, typeof zh[k] === 'string' && typeof en[k] === 'string')
   }
   // 承诺必须写在按钮上 —— "必出" 是这次改动的全部卖点
-  ok('⑤ ★ 中文文案里写明「必出 SP」（承诺不写出来，等于没有）',
-    /必.*SP|SP.*必/.test(zh['gacha.spPull'] + zh['gacha.spPullHint']))
+  ok('⑤ ★ 中文文案里写明「必出觉醒卡」（承诺不写出来，等于没有）',
+    [zh['gacha.spPull'], zh['gacha.spPullHint']].some(text => /(?:必出|一定能抽到)(?:一张)?觉醒卡/.test(text)))
 }
 
 console.log(`\n${fail === 0 ? '✅' : '⚠️'} test-diamond-gacha: 通过 ${pass} / ${pass + fail}`)

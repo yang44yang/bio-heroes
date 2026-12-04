@@ -85,7 +85,7 @@ const cards = [
         name: "蜂毒尾刺",
         nameEn: "Venom Sting",
         type: "unique",
-        description: "攻击使目标中毒1回合（每回合-500HP），自身-500HP",
+        description: "攻击后自己失去500生命，目标中毒1回合，失去500生命。",
         scienceNote: "蜜蜂的蜂刺有倒钩，蜇人后刺和毒囊会留在对方体内持续释放毒素，但蜜蜂自己也会因内脏拉出而死亡"
       }
     ],
@@ -3025,7 +3025,7 @@ const cards = [
 
   {
     id: "ai_doctor",
-    name: "AI医生·智慧诊疗",
+    name: "人工智能医生·智慧诊疗",
     nameEn: "AI Doctor: Intelligent Healer",
     type: "character",
     faction: "tech",

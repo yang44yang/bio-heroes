@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
+import { chineseGameText, rarityName } from './gameCopy.js'
 import zh from './zh.json'
 import en from './en.json'
 
@@ -35,11 +36,14 @@ export function LanguageProvider({ children }) {
     return text
   }, [lang])
 
+  const gameText = useCallback(text => lang === 'en' ? text : chineseGameText(text), [lang])
+  const rankName = useCallback(rank => rarityName(rank, lang), [lang])
+
   // 根据语言返回卡牌名：英文模式用 nameEn，没有则回退中文
   const cardName = useCallback((card) => {
     if (!card) return ''
     if (lang === 'en' && card.nameEn) return card.nameEn
-    return card.name
+    return card.name?.replace(/^SP·/, '')
   }, [lang])
 
   // 根据语言返回技能名
@@ -63,8 +67,8 @@ export function LanguageProvider({ children }) {
   }, [lang])
 
   const value = useMemo(() => ({
-    lang, t, toggleLang, cardName, skillName, localName,
-  }), [lang, t, toggleLang, cardName, skillName, localName])
+    lang, t, toggleLang, cardName, skillName, localName, gameText, rankName,
+  }), [lang, t, toggleLang, cardName, skillName, localName, gameText, rankName])
 
   return (
     <LanguageContext.Provider value={value}>

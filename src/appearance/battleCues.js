@@ -7,7 +7,7 @@ export const cueLabels = {
   shieldLoss: ['格挡','Blocked'], shieldBreak: ['破盾','Shield broken'], dash: ['冲刺','Dash'], corrosion: ['酸蚀','Erosion'], spread: ['传播','Spread'],
   fission: ['分裂','Fission'], poison: ['中毒','Poison'], sleep: ['沉睡','Sleep'],
   buff: ['强化','Boost'], weaken: ['弱化','Weaken'], status: ['状态变化','Status'],
-  summon: ['召唤','Summon'], dodge: ['闪避','Dodge'], survive: ['免死 · 1 HP','Survived · 1 HP'], immune: ['免疫','Immune'],
+  summon: ['召唤','Summon'], dodge: ['闪避','Dodge'], survive: ['保住 1 点生命','Survived · 1 HP'], immune: ['免疫','Immune'],
 }
 
 // The optional paint cue travels beside the ordinary result in the existing FX ring.

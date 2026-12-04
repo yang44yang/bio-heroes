@@ -26,7 +26,7 @@ const HINTS = {
     once: true,
   },
   sp_card: {
-    zh: '💡 SP 卡是你的秘密武器！通过事件卡满足条件后可以召唤',
+    zh: '💡 觉醒卡是你的秘密武器！通过事件卡满足条件后可以召唤',
     en: '💡 SP cards are your secret weapon! Summon them when event card conditions are met',
     once: true,
   },
@@ -36,7 +36,7 @@ const HINTS = {
     once: true,
   },
   ssr_locked: {
-    zh: '💡 SSR 卡需要弃牌堆的阵营标记才能出场，先出低费卡积累标记！',
+    zh: '💡 史诗卡需要弃牌堆的阵营标记才能出场，先出低费卡积累标记！',
     en: '💡 SSR cards need faction markers from the discard pile. Play cheap cards first to build markers!',
     once: true,
   },

@@ -725,7 +725,7 @@ export const skillRegistry = {
           type: 'APPLY_STATUS', targetUid: topAtk.uid,
           status: { type: 'swift_boost', turnsLeft: 1 },
           source: ctx.card.name,
-          message: `🤖 ${ctx.card.name} AI 诊断：${topAtk.name} 获得迅击！`,
+          message: `🤖 ${ctx.card.name} 智能诊断：${topAtk.name} 获得迅击！`,
         })
       }
       if (lowHp) {

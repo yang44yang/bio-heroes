@@ -6,6 +6,7 @@ import { getCardArt } from '../appearance/cardArt'
 import { useAppearance } from '../appearance/Appearance'
 import { FACTIONS, SUBTYPES, spEarliestSummonTurn } from '../data/deckRules'
 import { useLanguage } from '../i18n/LanguageContext'
+import { cardTagName } from '../i18n/gameCopy.js'
 import { describeStatus } from '../utils/statusDescriptor'
 
 const rarityColor = {
@@ -36,7 +37,7 @@ export default function CardDetailModal({
   cardAnimate = null,
   closeOnBackdrop = true,
 }) {
-  const { t, lang, cardName, skillName, localName } = useLanguage()
+  const { t, lang, cardName, skillName, localName, rankName, gameText } = useLanguage()
   const { theme } = useAppearance()
   const dialog = useDialogFocus(!!card, closeOnBackdrop ? onClose : undefined)
   if (!card) return null
@@ -91,14 +92,14 @@ export default function CardDetailModal({
           {isNew && (
             <div className="text-center mb-2">
               <span className="inline-block px-2 py-0.5 rounded-full bg-yellow-500/90 text-black text-[10px] font-black animate-pulse">
-                ✨ NEW
+                ✨ {t('card.new')}
               </span>
             </div>
           )}
 
           <h3 className="text-lg font-bold text-white text-center mb-0.5">{cardName(card)}</h3>
           {!card.id?.startsWith("tut_weak_") && <p className="text-xs text-gray-500 text-center mb-2">
-            {lang === 'en' ? card.name : card.nameEn}
+            {lang === 'en' ? card.name : card.nameEn?.replace(/^SP:\s*/, '').split(':')[0]}
           </p>}
 
           <div className="flex items-center justify-center gap-2 mb-3 text-xs">
@@ -111,7 +112,7 @@ export default function CardDetailModal({
               <span className={`px-2 py-0.5 bg-gray-800 rounded-full font-bold ${
                 card.type === 'sp' ? rarityColor.SP : (rarityColor[card.rarity] || 'text-gray-300')
               }`}>
-                {card.type === 'sp' ? '⚡ SP' : card.rarity}
+                {rankName(card.type === 'sp' ? 'SP' : card.rarity)}
               </span>
             )}
             {card.subType && (
@@ -172,8 +173,8 @@ export default function CardDetailModal({
                   return (
                     <div key={i} className="text-xs flex items-start gap-1.5">
                       <span>{d.emoji}</span>
-                      <span className={`font-bold ${colorCls}`}>{d.label}</span>
-                      {d.detail && <span className="text-gray-300">— {d.detail}</span>}
+                      <span className={`font-bold ${colorCls}`}>{gameText(d.label)}</span>
+                      {d.detail && <span className="text-gray-300">— {gameText(d.detail)}</span>}
                     </div>
                   )
                 })}
@@ -187,7 +188,7 @@ export default function CardDetailModal({
               {card.skills.map((s, i) => (
                 <div key={i} className="bg-purple-900/30 border-l-4 border-purple-400 rounded p-2.5">
                   <div className="text-sm font-bold text-purple-200 mb-0.5">🎯 {skillName(s)}</div>
-                  <div className="text-xs text-gray-200 leading-relaxed">{s.description}</div>
+                  <div className="text-xs text-gray-200 leading-relaxed">{gameText(s.description)}</div>
                   {s.scienceNote && (
                     <div className="text-[10px] text-blue-300/70 mt-1">💡 {s.scienceNote}</div>
                   )}
@@ -198,7 +199,7 @@ export default function CardDetailModal({
 
           {!theme.CardNotes && card.effectDescription && (
             <div className="mb-3 bg-amber-900/20 border-l-4 border-amber-400 rounded p-2.5 text-xs text-amber-100 leading-relaxed">
-              📜 {card.effectDescription}
+              📜 {gameText(card.effectDescription)}
             </div>
           )}
 
@@ -220,7 +221,7 @@ export default function CardDetailModal({
             <div className="flex flex-wrap gap-1 mb-3">
               {card.tags.map(tag => (
                 <span key={tag} className="text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full">
-                  #{tag}
+                  #{cardTagName(tag, lang)}
                 </span>
               ))}
             </div>
