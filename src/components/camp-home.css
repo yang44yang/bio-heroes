@@ -3,7 +3,7 @@
 .camp-width{width:min(100%,1190px);margin:auto;padding-inline:clamp(16px,4vw,54px)}
 .camp-bar{background:var(--camp-card);border-bottom:1px solid var(--camp-rule)}
 .camp-bar .camp-width,.camp-brand,.camp-wallet,.camp-actions,.camp-hub,.camp-primary,.camp-heading,.camp-cards button{display:flex;align-items:center}
-.camp-bar .camp-width{gap:16px;min-height:62px}.camp-brand{gap:10px;font-size:1.2rem}.camp-brand>svg{width:35px;height:35px;padding:6px;border-radius:50%;background:#174546;color:#ffdc91}
+.camp-bar .camp-width{gap:16px;min-height:62px}.camp-brand{gap:10px;font-size:1.2rem}.camp-brand>img{width:35px;height:35px;flex:none}
 .camp-wallet{margin-left:auto;gap:13px;font-size:.9rem;font-weight:650}
 .camp-body{padding-block:clamp(14px,2.5vh,30px) 22px}
 .camp-body h1,.camp-body h2,.camp-dialog h2,.camp-brand b{font-family:"Songti SC","Songti TC","STSong",Georgia,serif;font-weight:700;line-height:1.2}

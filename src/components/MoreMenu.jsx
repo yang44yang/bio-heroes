@@ -3,6 +3,7 @@ import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
 import { exportSave, readSaveFile, applySaveData, resetSave } from '../utils/saveManager'
 import { getQuizMode, setQuizMode } from '../utils/settings'
+import MenuIcon from './MenuIcon'
 import { AppearanceOptions } from '../appearance/ThemeBar'
 import { useLanguage } from '../i18n/LanguageContext'
 
@@ -112,7 +113,7 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
     }
   }
 
-  const rowCls = 'w-full py-2.5 rounded-xl text-sm font-bold text-left px-3 transition-colors'
+  const rowCls = 'flex items-center gap-2.5 w-full py-2.5 rounded-xl text-sm font-bold text-left px-3 transition-colors'
 
   return (
     <AnimatePresence onExitComplete={() => { if (!open) openerRef?.current?.focus({ preventScroll: true }) }}>
@@ -141,7 +142,7 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
                 onClick={closeMenu}
                 aria-label={t('menu.close')}
               >
-                ✕
+                <MenuIcon name="close" size={18} />
               </button>
             </div>
 
@@ -161,13 +162,13 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
             {/* ——— 孩子也会用的 ——— */}
             <div className="space-y-2">
               {onOpenInvitation && <button className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-white`} onClick={onOpenInvitation}>
-                {t('invite.menu')}
+                <MenuIcon name="leaflet" size={20} /> {t('invite.menu')}
               </button>}
               <button
                 className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-white`}
                 onClick={onOpenCollection}
               >
-                {t('menu.collection')}
+                <MenuIcon name="book" size={20} /> {t('menu.collection')}
               </button>
 
               {/* 教学毕业后才收到这里；没毕业时它还留在首页显眼处（守卫 ⑤） */}
@@ -176,7 +177,7 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
                   className={`${rowCls} bg-yellow-800 hover:bg-yellow-700 text-yellow-100`}
                   onClick={onOpenTutorial}
                 >
-                  {t('menu.tutorial')}
+                  <MenuIcon name="lesson" size={20} /> {t('menu.tutorial')}
                 </button>
               )}
 
@@ -184,68 +185,68 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
                 className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-gray-200`}
                 onClick={toggleLang}
               >
-                🌐 {lang === 'zh' ? 'English' : '中文'}
+                <MenuIcon name="globe" size={20} /> {lang === 'zh' ? 'English' : '中文'}
               </button>
             </div>
 
             <div className="space-y-2 mt-2">
               {camp && <AppearanceOptions />}
               {camp && sound && <button className={rowCls} onClick={() => setMuted(sound.toggleMute())}>
-                {t(muted ? 'home.soundOff' : 'home.soundOn')}
+                <MenuIcon name={muted ? 'muted' : 'sound'} size={20} /> {t(muted ? 'home.soundOff' : 'home.soundOn')}
               </button>}
               {onSwitchHome && <button className={rowCls} onClick={onSwitchHome}>
-                {t(camp ? 'home.useLegacy' : 'home.useCamp')}
+                <MenuIcon name="home" size={20} /> {t(camp ? 'home.useLegacy' : 'home.useCamp')}
               </button>}
             </div>
             {/* ——— 家长专区 ——— */}
             <div className="pt-3 mt-3 border-t border-gray-700">
-              <div className="text-xs text-gray-500 mb-2">{t('menu.parentZone')}</div>
+              <div className="flex items-center gap-2 text-xs text-gray-500 mb-2"><MenuIcon name="family" size={16} /> {t('menu.parentZone')}</div>
 
               <div className="space-y-2">
                 <button
                   className={`${rowCls} bg-emerald-800 hover:bg-emerald-700 text-emerald-100`}
                   onClick={handleOpenTestArena}
                 >
-                  🧪 {t('menu.testArena')}
+                  <MenuIcon name="flask" size={20} /> {t('menu.testArena')}
                 </button>
 
-                <div className="text-xs text-gray-500 pt-1">{t('menu.settings')}</div>
+                <div className="flex items-center gap-2 text-xs text-gray-500 pt-1"><MenuIcon name="archive" size={16} /> {t('menu.settings')}</div>
                 <button
                   className={`${rowCls} bg-emerald-700 hover:bg-emerald-600 text-white`}
                   onClick={exportSave}
                 >
-                  {t('settings.export')}
+                  <MenuIcon name="download" size={20} /> {t('settings.export')}
                 </button>
                 <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={handleImport} />
                 <button
                   className={`${rowCls} bg-blue-700 hover:bg-blue-600 text-white`}
                   ref={importButton} onClick={() => fileRef.current?.click()}
                 >
-                  {t('settings.import')}
+                  <MenuIcon name="upload" size={20} /> {t('settings.import')}
                 </button>
                 <button
                   className={`${rowCls} bg-red-900 hover:bg-red-800 text-red-300`}
                   onClick={handleReset}
                 >
-                  {t('settings.reset')}
+                  <MenuIcon name="trash" size={20} /> {t('settings.reset')}
                 </button>
               </div>
 
               {/* 题库模式（家长门） */}
               <div className="pt-3 mt-3 border-t border-gray-700">
-                <div className="text-xs text-gray-400 mb-1.5">{t('settings.quizMode')}</div>
+                <div className="flex items-center gap-2 text-xs text-gray-400 mb-1.5"><MenuIcon name="quiz" size={16} /> {t('settings.quizMode')}</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    className={`py-2 rounded-lg text-xs font-bold transition-colors ${quizMode === 'any' ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-xs font-bold transition-colors ${quizMode === 'any' ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
                     onClick={() => handleQuizMode('any')}
                   >
-                    {t('settings.quizModeAny')}
+                    <MenuIcon name="globe" size={16} /> {t('settings.quizModeAny')}
                   </button>
                   <button
-                    className={`py-2 rounded-lg text-xs font-bold transition-colors ${quizMode === 'card' ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
+                    className={`flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-xs font-bold transition-colors ${quizMode === 'card' ? 'bg-amber-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
                     onClick={() => handleQuizMode('card')}
                   >
-                    {t('settings.quizModeCard')}
+                    <MenuIcon name="decks" size={16} /> {t('settings.quizModeCard')}
                   </button>
                 </div>
                 <div className="text-[10px] text-gray-500 mt-1 text-center">

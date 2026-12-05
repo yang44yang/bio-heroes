@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ownedDexCount } from '../data/dexSets'
 import { loadTutorialProgress } from '../data/tutorialData'
 import { useLanguage } from '../i18n/LanguageContext'
+import MenuIcon from './MenuIcon'
 import MoreMenu from './MoreMenu'
 import { useAppearance } from '../appearance/Appearance'
 
@@ -140,7 +141,7 @@ export default function TitleScreen({ onSwitchHome, onStartBattle, onOpenGacha, 
             transition={{ delay: 0.35 }}
             onClick={onOpenTutorial}
           >
-            {t('menu.tutorial')}
+            <span className="inline-flex items-center justify-center gap-2"><MenuIcon name="lesson" size={18} /> {t('menu.tutorial')}</span>
           </motion.button>
         )}
 
@@ -166,7 +167,7 @@ export default function TitleScreen({ onSwitchHome, onStartBattle, onOpenGacha, 
             transition={{ delay: 0.45 }}
             ref={moreButton} onClick={() => setShowMore(true)}
           >
-            {t('menu.more')}
+            <span className="inline-flex items-center justify-center gap-2"><MenuIcon name="settings" size={18} /> {t('menu.more')}</span>
           </motion.button>
         </div>
       </div>
