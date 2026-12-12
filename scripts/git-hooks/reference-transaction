@@ -1,0 +1,17 @@
+#!/bin/sh
+# Local reminder only. Never change another checkout during an ordinary fetch or push.
+if test "$1" = committed && test -z "$BIO_CHECKING_MAIN"
+then
+  while read -r old new ref
+  do
+    if test "$ref" = refs/remotes/origin/main && test "$old" != "$new"
+    then
+      local_main=$(git rev-parse --verify --quiet refs/heads/main)
+      if test -n "$local_main" && test "$local_main" != "$new"
+      then
+        echo '生物英雄传 · origin/main 已变化，主目录尚未同步。请在交接前运行 git sync-main。' >&2
+      fi
+    fi
+  done
+fi
+exit 0

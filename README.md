@@ -4,6 +4,8 @@
 
 ## 本地运行
 
+协作开发时先用 `git status --short --branch` 查看当前改动。在仓库根目录运行 `python3 scripts/sync-main.py`，把主目录安全快进到 GitHub 主线。只核对可加 `--check`。新克隆无需安装 Git 别名，详见[同步和可选提醒](docs/VERIFY.md#主目录与-github-对齐)。
+
 使用 Node.js 22.12 或更新的兼容版本，在仓库根目录运行：
 
 ```sh
@@ -18,6 +20,7 @@ npm run dev
 | 你要做什么 | 从哪里开始 |
 | --- | --- |
 | 第一次参与开发，或换一个 AI 工具 | 阅读[协作约定](AGENTS.md)，再看[当前交接](SESSION.md)。也可以把这两个文件直接交给工具阅读。 |
+| 确认关卡与线上版本 | 正式战役共 5 章、34 关、102 星。见[第五章玩法](docs/game-rules.md#第五章海洋深渊)和[版本核验](docs/VERIFY.md#主目录与-github-对齐)。 |
 | 理解游戏、设计新卡 | [现行玩法](docs/game-rules.md)、[卡牌设计手册](docs/card-design.md) |
 | 找到代码入口或更换技术框架 | [架构地图](ARCHITECTURE.md)说明当前界面、战斗引擎、数据、存档和联机的边界。 |
 | 验收、发布或回查历史 | [验证方法](docs/VERIFY.md)、[部署说明](DEPLOY.md)、[变更记录](CHANGELOG.md) |

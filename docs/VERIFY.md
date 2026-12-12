@@ -3,6 +3,38 @@
 > 从 SESSION.md 抽出来的「怎么证明它真的对了」。这些不是会话状态，是每次改完代码都要走的固定流程。
 > 会话状态看 `SESSION.md`，架构看 `ARCHITECTURE.md`，部署步骤看 `DEPLOY.md`。
 
+## 主目录与 GitHub 对齐
+
+Git 的第一个工作树是主目录。独立工作树有各自的文件和分支。从其中一个工作树推送到 GitHub 后，另一个目录仍可能停在旧版本。
+
+1. 接手时查看 `git status --short --branch` 和 `git worktree list`。在当前工作树根目录运行 `python3 scripts/sync-main.py`，再读主目录的 [SESSION.md](../SESSION.md)。功能分支另用 `git rev-list --left-right --count HEAD...origin/main` 比较。
+2. 验证后检查 `git diff --cached`，仅交付本次修改。按[协作约定](../AGENTS.md)推送到 GitHub main。每次主线更新后，包含合入 PR 和追加发布记录，都要重新运行同步脚本。若从独立工作树推送，检查主目录是否已经快进，确认依赖与构建是最新版本。
+3. 收尾运行 `python3 scripts/sync-main.py --check`。它重新获取远端，只核对，不改变工作树。确认主目录领先 0、落后 0，单独列出未提交内容。正式站对照获准发布的游戏构建，另记发布提交和后续文档提交。
+4. 主目录未检出 main、有本地独有提交、暂存内容、代码改动、同名草稿或文档冲突时，先查差异，备份并校验，再做处理。不要强推或通过清理工作树消除差异。离线时注明主线未核验。
+
+### 可选的本机命令和提醒
+
+脚本仅依赖 Python 3 和 Git。新克隆可直接使用上述命令。若要让尚未合入脚本的旧工作树也能使用 `git sync-main`，可在可信的主目录中安装一份副本。在终端核对已有别名和文件，避免覆盖其他配置。脚本升级后按需更新本机副本。
+
+```sh
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+mkdir -p "$common/bio-local"
+cp -i scripts/sync-main.py "$common/bio-local/sync_main.py"
+git config --local alias.sync-main '!python3 "$(git rev-parse --path-format=absolute --git-common-dir)/bio-local/sync_main.py"'
+git sync-main --check
+```
+
+可选的[提醒钩子](../scripts/git-hooks/reference-transaction)在 Git 更新 `origin/main` 且主目录落后或领先时打印提示，不联网、不改文件。没有后台轮询。先安装别名，确认没有自定义 `core.hooksPath` 和同名钩子，再在上面的终端执行以下命令。
+
+```sh
+if ! git config --get core.hooksPath && test ! -e "$common/hooks/reference-transaction"; then
+  mkdir -p "$common/hooks"
+  install -m 755 scripts/git-hooks/reference-transaction "$common/hooks/reference-transaction"
+fi
+```
+
+修改同步逻辑后运行 `python3 scripts/test-sync-main.py`。它只使用临时本地仓库，覆盖正常快进、仅核对、文档冲突、代码和暂存修改、未跟踪和忽略的同名文件、分叉、错误分支、提醒及断网。
+
 ## 1. 自动化守卫
 
 - `npm test`（`scripts/test-*.mjs`）+ `npm run lint`（只开 `no-undef`）。CI 同样三步：lint → test → build。
@@ -35,13 +67,14 @@
 
 ## 3. 部署回验（`npm run deploy` 的回执不算数，曾整晚没落地）
 
-1. 本地 `npm run build`，记下 `dist/assets/` 里的文件名。
+1. 从获准的游戏提交运行 `npm run build`，按相对路径记录 `dist/` 内每个文件的 SHA-256。发布后只读获取正式域名根路径和每个文件，根路径单独与 `dist/index.html` 比较。记录匹配数，旧版保留资源另列。遇到差异先核对提交、构建环境与扫描范围，再判断是否需要发布。
+   - Tailwind 会扫描本地文件。若同一提交生成不同的 CSS，先用干净的源码副本对照。可在本机用 `.ignore` 隔离与项目无关的演示和草稿。它也影响部分搜索工具，Git 仍会显示这些文件。
 2. `grep -l 关键字 dist/assets/*.js` 找出承载该功能的 chunk。教学/PvP/抽卡/Card 都在 lazy chunk 里，entry 里搜不到。
 3. 到线上取同名文件：既比 md5，又数关键字；再加反向哨兵（被替换掉的旧写法计数为 0）。
 4. 样式改动去 `index-*.css` 里验（Tailwind 类名不在 JS 里）；本地 entry 里同样是 0 就说明不是部署问题。
 5. 运行时算出来的数（如图鉴总数 157）只能在页面上验，不能在 bundle 里 grep。
 6. 数据改动的字面量压缩后常不存在（`playerEnergy:7`），按「关卡名前后取段 + 正则」定位。
-7. 旧 chunk URL 仍返回 200 是 SPA fallback 吐的 index.html（`content-type: text/html`），不是残留。
+7. 旧脚本仍返回 200 时核对响应类型与哈希。可能是为已打开的页面保留的旧脚本，也可能是回退到 HTML。
 8. relay 用 `npm run deploy:api`，前端用 `npm run deploy`，两者分开跑（DEPLOY.md §4.3）。
 9. 别照抄文档里记的旧 hash，每次自己重新 build + curl。
 

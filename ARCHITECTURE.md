@@ -19,7 +19,9 @@ React 19 + Vite 7 + Tailwind 4 + Framer Motion 12 的卡牌对战网页游戏（
 App.jsx  (screen state + 全局经济/存档/成就编排)
  ├─ 'title'       CampHome / TitleScreen 探险营地 / 旧版首页
  ├─ 'tutorial'    TutorialScreen       教学关（3 基础 + 2 进阶）
- ├─ 'campaign'    CampaignScreen       闯关战役（4 章 29 关）
+ ├─ 'campaign'    CampaignScreen       正式战役（5 章 34 关，共 102 星）
+ ├─ 'oceanLoadout' OceanLoadout        第五章每关开战前选自组牌或借牌
+ ├─ 'ocean'       OceanExpedition      独立海洋试玩航线，进度与正式战役分开
  ├─ 'battle'      HostBattleScreen     ★ 单机 / 测试场的战斗入口：调 useBattle + 两个 useHand，
  │                  └─ BattleScreen        把 battle 作 prop 传给表现层 BattleScreen（最重；同一分包块）
  ├─ 'pvp'         PvpLobby             联机大厅 → PvpDeckPicker → PvpHostBattleScreen（host）/ GuestBattleScreen（guest）
@@ -131,7 +133,7 @@ hooks/useBattle.js  applySkillEvents(events, friendlySetter, enemySetter, side)
 | `eventCards.js` / `spCards.js` | 16 事件卡（四阵营各 4）/ 17 SP 觉醒卡 |
 | `evolutions.js` | 进化链 `EVOLUTION_CHAINS` + `getEvolutionTarget`（进化的运行时真相源，`Collection` / `useEconomy` 读它）：真实现只 2 链 5 卡（含羞草 R→SR、创可贴 R→SR→SSR）。卡上的 `evolutionTo` 是元数据、运行时不读：17 张卡带它 = 3 个已实现 + 14 个决策2「逐季补全」的**计划目标**（卡还没造；17 个值自 2026-03 首个提交起没变），由 `scripts/test-evolution-integrity.mjs` 的 `PLANNED_EVOLUTIONS` 白名单守着 —— 不是断头 bug，别置 null（会打红守卫） |
 | `deckRules.js` | 常量权威：`DECK_SIZE`(25) · `SP_DECK_SIZE`(5) · `MAX_FIELD_SLOTS`(6) · `LEADER_HP`(30000) · `POWER_CURVE`（ATK+HP 按 cost 的预算）· `RARITIES` · `FACTION_ADVANTAGE` + `FACTION_ADVANTAGE_BONUS`(0.20) · SP 开闸 `SP_TURN_TRIGGER`(8) 等。⚠️ `QUIZ_CHANCE` / `AWAKEN_PARTIAL` 是**死常量**（引擎从不读/从不产生，rules 已注明） |
-| `campaignData.js` / `tutorialData.js` | 闯关 4 章 29 关（5+8+8+8）/ 教学 5 关（`BASIC_LEVELS` 3 + `ADVANCED_LEVELS` 2） |
+| `campaignData.js` / `oceanExpedition.js` / `tutorialData.js` | 战役 5 章 34 关（5+8+8+8+5）。第五章配置来自 `oceanChapter`。教学另计 5 关（`BASIC_LEVELS` 3 + `ADVANCED_LEVELS` 2） |
 | `quizzes.js` + `quizzesGeneral.js` | 805 道卡题（含 Leitner 复习）+ 242 道通用题（答题觉醒/教育核心） |
 | `achievements.js` · `dailyChallenges.js` · `dexSets.js` · `gachaBanners.js` · `presetDecks.js` · `testDecks.js` | 成就 / 每日 / 图鉴分包 / 抽卡 banner / 预设卡组 / 测试卡组 |
 

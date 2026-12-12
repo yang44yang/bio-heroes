@@ -5,6 +5,13 @@ Bio Heroes 历史 Sprint 完成记录，最新在最上。
 
 ---
 
+## 主目录同步与交付规则（2026-12-12）
+
+- 从独立工作树推送后，主目录曾从 `1411e3f` 落后到 `14e02a7`，共 61 个提交。备份草稿后已快进。现在每次交付都检查主目录与 GitHub 主线的差距。
+- 新增[主线同步脚本](scripts/sync-main.py)、[离线测试](scripts/test-sync-main.py)和可选的[本地提醒](scripts/git-hooks/reference-transaction)。只允许快进，保留工作分支和本地文件。同步工具不会推送或部署。
+- 统一 Claude 和其他开发工具的交付约定，分开保存共享交接和私人记录。校正五章战役、钻石奖励及 SP 路径的说明，补充发布与回验步骤。游戏版本仍为 `904b872`。
+- 88 套游戏测试、5 组同步测试、lint 和构建通过。独立导出的构建与主目录构建完全相同。正式站根路径、203 个构建文件和 17 个旧版脚本逐项核验通过，无需重新上传或清理线上文件。
+
 ## 审计修复与存档兼容（2026-12-12，已上线）
 
 - **同步与发布**　[904b872](https://github.com/yang44yang/bio-heroes/commit/904b872a5a3b522fd329a90ce0aede3fa4f4af8b) 从 `codex/audit-fixes` 快进推送到 GitHub main。88/88 套测试、Lint、生产构建、中继冒烟 10/10 及 [CI](https://github.com/yang44yang/bio-heroes/actions/runs/48978880637) 通过后上线[正式站](https://bio.socialcontract.capital/)。未修改 Caddy、中继服务或离线缓存规则。

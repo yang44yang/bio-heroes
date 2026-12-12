@@ -1,16 +1,16 @@
-# Bio Heroes 部署交接 v1.0
+# Bio Heroes 部署交接
 
-2026-07-15 · 生产环境:`https://bio.socialcontract.capital`(国内直连)
+[正式站](https://bio.socialcontract.capital/)的当前发布记录见 [SESSION.md](SESSION.md) 和 [CHANGELOG.md](CHANGELOG.md)。项目代码和文档按[协作约定](AGENTS.md)同步 GitHub。正式站、联机中继及共享配置分别按任务范围操作。下方早期架构讨论保留作参考。
 
 ---
 
 ## 1. 架构现状
 
 ```
-开发(Mac)── npm run build → dist/(纯静态 SPA + PWA,约 1.5MB)
+开发(Mac)── npm run build → dist/(纯静态 SPA + PWA)
    │
    └─ rsync → VPS(搬瓦工 CN2 GIA · 67.230.186.254 · Debian 12)
-        Caddy 2(自动 HTTPS,配置源:spacev repo 的 deploy/Caddyfile)
+        Caddy 2(自动 HTTPS,现行配置:VPS /etc/caddy/Caddyfile)
         ├─ socialcontract.capital       → /var/www/spacev(SpaceV 主站,勿动)
         ├─ bio.socialcontract.capital   → /var/www/bio(本游戏)
         └─ 主站 /api/* → 127.0.0.1:3001(阅读计数,与游戏无关)
@@ -19,39 +19,22 @@ DNS:Cloudflare 仅解析(灰云 DNS only,不套 CDN——国内直连是刻意�
 Vercel(bio-heroes.vercel.app):保留作海外镜像/预览,git push 仍自动部署,互不影响
 ```
 
-## 2. 日常部署(唯一新增步骤)
+## 2. 发布与本机对齐
 
-```bash
-npm run deploy        # = vite build && rsync dist/ → VPS /var/www/bio/
-```
-
-- 前提:SSH 免密登录,只需配置一次:`ssh-copy-id root@67.230.186.254`(否则每次输 root 密码)
-- 只影响 `/var/www/bio`,不碰主站
-- **给 Claude Code 的约定:改完代码、测试通过后,跑 `npm run deploy` 发布;不要修改 VPS 上的其他目录和服务**
-
-### 验证发布成功
-
-```bash
-curl -sI https://bio.socialcontract.capital | head -3   # HTTP/2 200
-```
-
-### PWA 缓存提醒
-
-sw.js 会缓存旧版本:发版后玩家端要**二次访问**(或强刷)才见新版;HTML 缓存 5 分钟(Caddy max-age=300),带 hash 的 /assets/* 永久缓存,不用操心。
+- 接手时运行 `python3 scripts/sync-main.py`。推送到 GitHub main 后也运行一次，包含独立工作树的推送和最后的文档提交。按[对齐步骤](docs/VERIFY.md#主目录与-github-对齐)回验主目录。
+- 只有明确授权发布前端时才操作正式站。先核对待发构建与正式站的每个文件。若内容一致，记录结果并保留现有资源。若有改动，先归档并校验旧版，记录游戏提交及资源清单。最近一次发布采用先传新资源、最后切换首页、保留旧脚本的方式，见[发布记录](CHANGELOG.md)。
+- `npm run deploy` 使用 `rsync --delete`，会删除构建清单外的文件。要保留旧脚本时不要直接运行。中继、共享 Caddy 和主站另行管理，见 §3 和 §4.3。
+- 发布后按 [VERIFY 第 3 节](docs/VERIFY.md) 对比首页与全部构建文件。验证已打开的旧页面、联网刷新及再次离线打开。记录实际部署的游戏版本，另列 GitHub 后续交接提交。
 
 ## 3. Caddy 配置归属
 
-bio 子域的 server block 写在 **spacev repo**:`Personal website dev/spacev/deploy/Caddyfile`。
-改了它之后同步到 VPS:
+现行配置以 VPS `/etc/caddy/Caddyfile` 为准；网站项目中的 `deploy/Caddyfile` 是旧模板，不能直接覆盖线上。
 
-```bash
-scp "/Users/YangYANG/Projects/Personal website dev/spacev/deploy/Caddyfile" root@67.230.186.254:/etc/caddy/Caddyfile
-ssh root@67.230.186.254 "caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy"
-```
+修改前必须读取 网站项目 `spacev/deploy/README.md` 中的「共享 Caddy 配置维护」。本项目只说明 `bio.socialcontract.capital`、`/var/www/bio` 和已有 `/api/*`／中继的职责，不另维护配置发布或回退步骤。前端 `npm run deploy` 与中继 `deploy:api` 不包含共享配置变更授权；配置变更与回退按共用流程处理，保护其他站点和游戏。
 
 ## 4. PvP 对战 + 云存档:已决架构
 
-> 状态(2026-07-17):架构**已定**,引擎 de-fork 进行中,中继尚未开工。
+> 以下包含 2026 年 7 月的架构讨论。中继已实现，当前模块和协议见[架构地图](ARCHITECTURE.md)。
 > 本节此前是"预案"并列了 Supabase 作为选项 B —— 那个选择**已经关闭**(见下)。
 
 **容量结论:同时 10 人在线,当前 VPS 绰绰有余。** 回合制卡牌对战的消息量是 KB/s 级,
@@ -108,17 +91,9 @@ ssh root@67.230.186.254 "caddy validate --config /etc/caddy/Caddyfile && systemc
 
 ### 4.4 开工前必须知道的三件事
 
-- **Caddy 的改动在另一个仓库**:bio 的 server block 写在
-  `Personal website dev/spacev/deploy/Caddyfile`,用 scp + `caddy validate && systemctl reload`
-  发布 —— **`npm run deploy` 两头都不管**,PvP 的部署跨两个仓库。
-- **今天 `GET /api/rooms` 返回的是 index.html + HTTP 200**,不是 404、不是 502。
-  bio block 用裸 `root`/`try_files {path} /index.html`/`file_server`,没有 `handle` 块。
-  → 第一次调试会看到**误导性的 JSON 解析错误**,不是连接失败。
-  加 `/api/*` 需要先把该 block 重构成 `handle` 块(主站 block 里有现成模板)。
-  ⚠️ 因此第 5 节"以后 /api/* 502"那一行描述的现象,在重构之前**不可能发生**。
-- **dev 下 `/api/*` 会 404**:`vite.config.js` 没有 `server.proxy`。PvP 在本地跑起来
-  之前必须先加 —— 否则会重演"在 localhost 上不工作"的老戏码(那次是 dev 配置问题,
-  不是真 bug)。
+- **Caddy 是跨项目共享配置**：归属和修改入口见 §3。`npm run deploy` 不修改它；涉及 API 路由时先读取线上现行配置，不套用旧模板。
+- **历史排障观察（接入前，原文未标独立核对日期）**：当时 `/api/rooms` 被 SPA fallback 吞掉，返回 HTML + 200，产生误导性的 JSON 解析错误。这不是当前路由状态的证明；排查时核对实际配置、响应类型和后端状态，不能据此再次重构已有 `/api/*`。
+- 本地开发和预览都由 [vite.config.js](vite.config.js) 将 `/api/` 代理到 `127.0.0.1:3002`，含 WebSocket。联机前在独立终端运行 `npm --prefix relay start`。
 
 ### 4.5 云存档(P2,排在 PvP 之后)
 
@@ -180,6 +155,6 @@ ssh root@67.230.186.254 "caddy validate --config /etc/caddy/Caddyfile && systemc
 | 打不开 / 证书错误 | Cloudflare 里 bio 的 A 记录必须是灰云;VPS 80/443 放行;`journalctl -u caddy -n 50` |
 | 部署了但页面没变 | PWA 缓存:强刷 / 等 5 分钟;确认 rsync 无报错 |
 | rsync 报 Permission denied | root 密码错或没配 ssh-copy-id |
-| 以后 /api/* 502 | 对战服务没起:`systemctl status <服务名>`。⚠️ **在 Caddy 的 bio block 重构成 `handle` 块之前,这个 502 不可能出现** —— 现在 `/api/*` 会被 `try_files` 兜成 index.html + 200,症状是客户端 JSON 解析报错。详见 §4.4 |
+| /api/* 502 或返回 HTML | 只读核对现行 Caddy 路由、后端服务／日志及响应类型；200 + HTML 也可能是 SPA fallback，不能仅按状态码判正常。需要改配置时遵循 §3 的共用流程。 |
 | PvP 两台「连不上 / 开不了局」,不弹错 | 一台刷了一台没刷:客户端按 `PROTOCOL_VERSION`(`src/engine/wire.js`)拒收对端快照,中继盲转不报错。两台都 Cmd+Shift+R;想看新图标重新「加到主屏」 |
 | deploy 回执成功但线上没变 | 回执不算数:本地 build 后 `grep -l 关键字 dist/assets/*.js` 找承载功能的 chunk,curl 线上同名文件比 md5(`docs/VERIFY.md` §3) |

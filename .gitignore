@@ -10,3 +10,7 @@ dist
 
 # 一次性审计脚本（outputs/*.md 报告保留）
 outputs/*.mjs
+
+# 每台电脑的私人草稿和备份索引
+/SESSION.local.md
+/CHANGELOG.local.md
