@@ -20,6 +20,20 @@ export default function QuizModal({ quiz, onSelect, onAnswer }) {
   // 本地只记「我点了哪个」用于提交前的即时高亮；对错一律等权威方揭晓。
   const [pending, setPending] = useState(null)
 
+  const [retry, setRetry] = useState(false)
+  // 已发出但未收到判卷时允许重送同一选择，由房主按题号去重。
+  React.useEffect(() => {
+    if (pending == null || quiz?.rightIdx != null || retry) return
+    const timer = setTimeout(() => setRetry(true), 4000)
+    return () => clearTimeout(timer)
+  }, [pending, quiz?.rightIdx, retry])
+
+  function submit(index) {
+    const result = onSelect?.(index)
+    setRetry(!!result?.failed)
+    setPending(result?.failed ? null : index)
+  }
+
   if (!quiz) return null
 
   const diffMap = { easy: '⭐', medium: '⭐⭐', hard: '⭐⭐⭐' }
@@ -78,7 +92,13 @@ export default function QuizModal({ quiz, onSelect, onAnswer }) {
               {t(isRight ? 'quiz.correct' : 'quiz.wrong')}
             </div>
           )}
-          {!revealed && answered && (
+          {!revealed && retry && (
+            <div role="status" className="text-center mb-2">
+              {pending == null ? t('quiz.sendFailed') :
+                <button className="underline" onClick={() => submit(pending)}>{t('quiz.retry')}</button>}
+            </div>
+          )}
+          {!revealed && answered && !retry && (
             <div className="text-center font-bold text-sm sm:text-lg mb-2 sm:mb-3 text-gray-400 animate-pulse">
               {t('quiz.judging')}
             </div>
@@ -93,7 +113,7 @@ export default function QuizModal({ quiz, onSelect, onAnswer }) {
                 className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg sm:rounded-xl text-white font-medium text-left text-xs sm:text-base transition-colors min-h-[44px] ${optClass(i)}`}
                 whileHover={answered ? undefined : { scale: 1.02 }}
                 whileTap={answered ? undefined : { scale: 0.98 }}
-                onClick={() => { if (!answered) { setPending(i); onSelect?.(i) } }}
+                onClick={() => { if (!answered) submit(i) }}
               >
                 {String.fromCharCode(65 + i)}. {opt}{optMark(i)}
               </motion.button>

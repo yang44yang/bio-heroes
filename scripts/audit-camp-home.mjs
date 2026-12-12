@@ -193,11 +193,15 @@ async function collectionAndDecks() {
   await button(page, /抽卡/).click()
   const index = ALL_DEX_CARDS.filter(c => c.type !== 'sp' && c.rarity === 'R')
   const id = 'norovirus_storm'
-  await button(page, /单抽/).evaluate((btn, roll) => {
+  await button(page, /单抽/).evaluate(async (btn, roll) => {
     const random = Math.random
     const rolls = [.95, roll]
     Math.random = () => rolls.shift() ?? random()
-    try { btn.click() } finally { Math.random = random }
+    try {
+      btn.click()
+      // 抽卡在跨标签页的写锁内执行，需等模拟抽取结束后再恢复随机数。
+      await navigator.locks?.request('bio-heroes-economy', () => {})
+    } finally { Math.random = random }
   }, (index.findIndex(c => c.id === id) + .5) / index.length)
   const reveal = page.locator('[data-showcase-card="' + id + '"]')
   await reveal.waitFor()

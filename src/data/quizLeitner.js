@@ -18,7 +18,15 @@ export function readLeitner() {
     if (typeof localStorage === 'undefined') return {}
     const raw = localStorage.getItem(LEITNER_KEY)
     const obj = raw ? JSON.parse(raw) : {}
-    return obj && typeof obj === 'object' ? obj : {}
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {}
+    // 旧版从本地午夜向下取整，UTC 以东的旧到期日少一天。
+    // 仅在内存中转换，下一次答题时连同版本一起写回，备份也随之兼容。
+    for (const entry of Object.values(obj)) {
+      if (!Number.isInteger(entry?.dueDay) || entry.calendarDay) continue
+      if (new Date(entry.dueDay * 86400000).getTimezoneOffset() < 0) entry.dueDay++
+      entry.calendarDay = true
+    }
+    return obj
   } catch { return {} }
 }
 function writeLeitner(map) {
@@ -29,7 +37,7 @@ function writeLeitner(map) {
 export function nextBox(entry, correct, today) {
   const box = entry?.box || 1
   const newBox = correct ? Math.min(box + 1, MAX_BOX) : 1 // 对→升一盒(封顶5)；错→回 Box1
-  return { box: newBox, dueDay: today + BOX_INTERVALS[newBox] }
+  return { box: newBox, dueDay: today + BOX_INTERVALS[newBox], calendarDay: true }
 }
 
 // 答题后记录(副作用：写 localStorage)。返回更新后的 entry。

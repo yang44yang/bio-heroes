@@ -4,7 +4,7 @@
 // bug：unlockCampaignSP 解锁时只 push unlockedSPs、从不写 collection；而 DeckBuilder 的 SP 池 /
 // 图鉴的拥有判定都只读 collection → 通关 boss 解锁的 3 张 SP（盖娅复苏 / 疫苗之盾 / 量子医疗）
 // 永远进不了卡组（解锁=空欢喜）。tech 两张大 SP 不可用即源于此。
-// 修：① unlockCampaignSP 同时写 collection（stateRef 同步防覆盖）② loadEconomy 回填老存档。
+// 修：① 战果入账同时写 collection ② loadEconomy 回填老存档。
 // grep 源码接线 + import 纯数据（不 import hook，避 ESM/React）。
 import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
@@ -19,16 +19,14 @@ const ok = (n, c) => { if (c) pass++; else { fail++; console.error(`❌ ${n}`) }
 const eco = readFileSync(join(ROOT, 'src/hooks/useEconomy.js'), 'utf8')
 const app = readFileSync(join(ROOT, 'src/App.jsx'), 'utf8')
 
-// ---- ① unlockCampaignSP 写 collection + stateRef 同步 ----
-const fnStart = eco.indexOf('const unlockCampaignSP')
-const fn = eco.slice(fnStart, eco.indexOf('}, [])', fnStart) + 6) // 仅 unlockCampaignSP 自身（到它的闭合）
-ok('① unlockCampaignSP 把 SP 写入 collection（不再只 push unlockedSPs）',
-  /collection:\s*\{\s*\.\.\.prev\.collection,\s*\[spId\]/.test(fn))
-ok('① unlockCampaignSP 用 stateRef 同步模式（const prev = stateRef.current + stateRef.current = next）',
-  /const prev = stateRef\.current/.test(fn) && /stateRef\.current = next/.test(fn))
-ok('① unlockCampaignSP 不再用函数式 setState(prev=>...)（那样会被后续覆盖式写回覆盖）',
-  !/setState\(prev =>/.test(fn))
-ok('① unlockCampaignSP 仍幂等（已解锁直接 return）', /includes\(spId\)\)\s*return/.test(fn))
+// 使用真实解锁函数，验证同一钱包中的其它奖励不会被覆盖。
+const { unlockCampaignSP } = await import('../src/data/oceanCampaignRewards.js')
+const prior = { coins: 4400, collection: {}, pityCounter: 49, unlockedAchievements: ['first_victory'] }
+const next = unlockCampaignSP(prior, 'sp_test')
+ok('① SP 入库并加入最近所得', next.collection.sp_test === 1 && next.recentCardIds[0] === 'sp_test')
+ok('① 保留奖励', next.pityCounter === 49 && next.coins === 4400 && next.unlockedAchievements[0] === 'first_victory')
+ok('① 不改变旧档', !prior.collection.sp_test)
+ok('① 重复调用幂等', unlockCampaignSP(next, 'sp_test') === next)
 
 // ---- ② loadEconomy 回填老存档 ----
 const load = eco.slice(eco.indexOf('function loadEconomy'), eco.indexOf('function loadEconomy') + 1000)

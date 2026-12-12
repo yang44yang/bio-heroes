@@ -244,6 +244,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   // host 手里的**答案卡**（每侧一份）：{ side, qid, correct, fact, _qid }。
   // ☠️ 只活在这个 ref 里 —— 它进不了 reducer，也就永远上不了 wire。
   const quizKeyRef = useRef({ [PLAYER]: null, [ENEMY]: null })
+  const quizAttackRef = useRef(null) // 房主待结算攻击，仅存本机快照
   const quizSeqRef = useRef(0)               // 铸「题目实例 id」用，防同题重抽时旧答案错算
 
   const addLog = useCallback((msg) => {
@@ -1160,7 +1161,8 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
           const emptySlot = field.findIndex(c => !c || c.currentHp <= 0)
           if (candidates.length > 0 && emptySlot >= 0) {
             const chosen = candidates[candidates.length - 1]
-            const revived = makeFieldCard(chosen)
+            // 复活是新上场，原实例的 uid 只用于移除弃牌。
+            const revived = makeFieldCard({ ...chosen, uid: undefined })
             revived.currentHp = Math.round(revived.maxHp * 0.5)
             friendlySetter(prev => {
               const next = [...prev]
@@ -1217,15 +1219,15 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   //  getEligibleSpCards → 可召唤的 SP 列表（薄封装，保持原签名）
   //  getSpSummonOutcome → 同一判定 + **为什么召不出**（给玩家反馈用，见 playEventCard）
   // ----------------------------------------------------------------
-  function getEligibleSpCards(summonRule, side, remainingEnergy = 0) {
-    return getSpSummonOutcome(summonRule, side, remainingEnergy).eligible
+  function getEligibleSpCards(summonRule, side, remainingEnergy = 0, turn) {
+    return getSpSummonOutcome(summonRule, side, remainingEnergy, turn).eligible
   }
 
   /**
    * @returns {{ eligible: object[], reason: null|'no_field_slot'|'no_deck'|'no_match'|'turn_gate', soonestTurn?: number }}
    *   reason 仅在 eligible 为空时有意义。turn_gate 时附 soonestTurn（最早能召出来的回合）。
    */
-  function getSpSummonOutcome(summonRule, side, remainingEnergy = 0) {
+  function getSpSummonOutcome(summonRule, side, remainingEnergy = 0, turn = battleStateRef.current.turn) {
     const spDeck = side === 'player' ? playerSpDeckRef.current : enemySpDeckRef.current
     const discardPile = battleStateRef.current[side].discard
     const field = side === 'player' ? battleStateRef.current.player.field : battleStateRef.current.enemy.field
@@ -1271,7 +1273,6 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // 召唤回合门槛（看费用）：turn ≥ max(SP_SUMMON_MIN_TURN, spCost − SP_SUMMON_COST_OFFSET)，
     // 见 deckRules.spEarliestSummonTurn（当前 = max(4, spCost−2)：5/6费→T4 · 7→T5 · 8→T6 · 9→T7 · 10→T8）。
     // 既挡早期抢召，又拦"低费事件卡秒召高费巨兽"。与 SP 卡面显示同一公式。
-    const turn = battleStateRef.current.turn
     const eligible = candidates.filter(sp => turn >= spEarliestSummonTurn(sp.spCost))
     if (eligible.length > 0) return { eligible, reason: null }
 
@@ -1533,7 +1534,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     dispatch({ type: 'SCIENTIST_SET', side, active: true, turnsLeft: left })
   }, [addLog])
 
-  const tryTriggerSp = useCallback((side, reason) => {
+  const tryTriggerSp = useCallback((side, reason, turn) => {
     const key = `${side}:${reason}`
     if (spTriggeredRef.current.has(key)) return
     // 已有待选弹窗（事件卡/其它条件）时不重复弹，避免双触发。两侧各守自己那份 ——
@@ -1541,7 +1542,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     if (side === 'player' && pendingSpSummonRef.current) return
     if (side === 'enemy' && remoteEnemy && pendingEnemySpSummonRef.current) return
 
-    const candidates = getEligibleSpCards({ type: 'auto' }, side)
+    const candidates = getEligibleSpCards({ type: 'auto' }, side, 0, turn)
     if (candidates.length === 0) return // 无空位 / 无够回合的 SP → 不消耗触发资格
 
     spTriggeredRef.current.add(key)
@@ -1619,6 +1620,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // 问答闸门 + 答案卡 + 两侧题槽全部重置（每侧一份，见 quizGate.js）
     quizGateRef.current = initialQuizGate()
     quizKeyRef.current = { [PLAYER]: null, [ENEMY]: null }
+    quizAttackRef.current = null
     quizSeqRef.current = 0
     for (const s of SIDES) dispatch({ type: 'QUIZ_CLEAR', side: s })
     resetQuizHistory()
@@ -1983,6 +1985,9 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     const prefix = isPlayer ? '' : '🔴 '
     const friendlySetter = isPlayer ? setPlayerField : setEnemyField
 
+    // 第三题判卷和攻击可能在同一批更新内，模式尚未反映到 ref。
+    const scientist = battleStateRef.current[side].scientistMode.active || awakenOpts.scientistTriggered
+    awakenOpts = { ...awakenOpts, scientist }
     const atkCard = battleStateRef.current[side].field[atkSlot]
     // 能否攻击判定走 engine/rules.js（S1）。它内部依次查 phase → 空位 → canCardAttack。
     // ⚠️ 顺序即规则：sleep 先判、confused 的**重定向**夹在中间、fatigue/attacked 后判。
@@ -2180,6 +2185,16 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   // ----------------------------------------------------------------
   //  敌方回合开始：刷新能量
   // ----------------------------------------------------------------
+  // TURN_SET 尚未提交，软条件和费用门槛必须使用同一回合。
+  const checkTurnSp = useCallback((side, turn) => {
+    const { quizStreak, leaderHp } = battleStateRef.current[side]
+    const initial = side === PLAYER ? playerInitLeaderHpRef.current : enemyInitLeaderHpRef.current
+    if (turn >= SP_TURN_TRIGGER && leaderHp > 0 &&
+        (quizStreak >= SP_QUIZ_STREAK || leaderHp <= initial * SP_LEADER_HP_RATIO)) {
+      tryTriggerSp(side, 'gated', turn)
+    }
+  }, [tryTriggerSp])
+
   const beginEnemyTurn = useCallback(() => {
     const t = battleStateRef.current.turn
     // 能量 = 回合数（上限 ENERGY_CAP）—— 见 battle-system.md「每回合可用能量 = 当前回合数」。
@@ -2200,13 +2215,9 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     const energyBoost = tsEvents.reduce((s, e) => s + (e.type === 'ENERGY_BOOST' ? (e.amount || 0) : 0), 0)
     if (energyBoost > 0) gain = Math.min(ENERGY_CAP, gain + energyBoost)
 
-    // Phase B：敌方第8回合"开闸"——主人HP≤50% 才召（AI 不答题，无"连对2题"那半）
-    if (t >= SP_TURN_TRIGGER &&
-        battleStateRef.current.enemy.leaderHp <= enemyInitLeaderHpRef.current * SP_LEADER_HP_RATIO) {
-      tryTriggerSp('enemy', 'gated')
-    }
+    checkTurnSp(ENEMY, t)
     return gain
-  }, [addLog, tryTriggerSp])
+  }, [addLog, checkTurnSp])
 
   // ----------------------------------------------------------------
   //  预置卡（作弊入口）—— 不是出牌，是「凭空摆一张卡上场」
@@ -2284,13 +2295,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     //    （守卫：scripts/test-onturnstart-skills.mjs ①）
     processTurnStartEffects('player', settled)
 
-    // Phase B：第8回合"开闸"——此刻若已连对2题 或 主人HP≤50%（软条件 OR），立即召玩家 SP
-    // （满血且没连对2题则不召；这是"撑到第8回合也不一定召"的关键判断点）
-    if (newTurn >= SP_TURN_TRIGGER &&
-        (battleStateRef.current.player.quizStreak >= SP_QUIZ_STREAK ||
-         battleStateRef.current.player.leaderHp <= playerInitLeaderHpRef.current * SP_LEADER_HP_RATIO)) {
-      tryTriggerSp('player', 'gated')
-    }
+    checkTurnSp(PLAYER, newTurn)
 
     // Boss onTurnStart 钩子（玩家新回合开始时触发）
     const boss = bossMechanicRef.current
@@ -2355,7 +2360,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   // ----------------------------------------------------------------
   // side 参数化：streak 决定出题难度、节流每侧一份、题面进该侧的公开槽。
   // 返回**脱敏后**的题面（BattleScreen 只判真假：非 null = 挂起本次攻击等答题）。
-  const tryQuiz = useCallback((side = PLAYER) => {
+  const tryQuiz = useCallback((side = PLAYER, target = null) => {
     const currentTurn = battleStateRef.current.turn
 
     // 每侧独立的「首攻必触发 + 之后每 ≥3 回合一次」（纯函数，见 engine/quizGate.js）
@@ -2376,6 +2381,12 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // 答案卡留在 host 的 ref 里，永不上 wire
     quizKeyRef.current[side] = { side, qid, correct: quiz.correct, fact: quiz.fact, _qid: quiz._qid }
 
+    if (side === PLAYER && target) {
+      const { atkSlot, defSlot } = target
+      const { player, enemy } = battleStateRef.current
+      quizAttackRef.current = { qid, atkSlot, defSlot, attacker: player.field[atkSlot]?.uid,
+        defender: enemy.field[defSlot]?.uid, turn: currentTurn }
+    }
     const pub = publicQuiz(quiz, qid)
     dispatch({ type: 'QUIZ_ASK', side, quiz: pub })
     return pub
@@ -2392,6 +2403,18 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
    * ⚠️ 默认 side = PLAYER：今天唯一的调用点是 BattleScreen 的问答弹窗（那就是玩家）。
    *    guest 的 answer intent 到达时以 side = ENEMY 重放（第 4 步）。
    */
+  // 继续时消耗一次挂起的目标。判卷结果随棋盘恢复，旧槽位换人时不能误伤。
+  const takeQuizAttack = useCallback(() => {
+    const target = quizAttackRef.current
+    const { player, enemy, turn } = battleStateRef.current
+    const quiz = player.quiz
+    if (!target || target.qid !== quiz.qid || quiz.rightIdx == null) return null
+    quizAttackRef.current = null
+    if (target.turn !== turn || target.attacker !== player.field[target.atkSlot]?.uid ||
+        target.defender !== enemy.field[target.defSlot]?.uid) return null
+    return { ...target, awakened: quiz.chosenIdx === quiz.rightIdx }
+  }, [])
+
   /** 收起该侧的问答弹窗（玩家点「继续」后）。题槽清空 = UI 的 `battle.currentQuiz` 变 null。 */
   const clearQuiz = useCallback((side = PLAYER) => {
     dispatch({ type: 'QUIZ_CLEAR', side })
@@ -2400,7 +2423,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   const answerQuiz = useCallback((chosenIdx, side = PLAYER, qid = null) => {
     // 答案卡在**本侧**的 ref 里（host 替 guest 判卷时读的是 enemy 那份）
     const key = quizKeyRef.current[side]
-    if (!key) return {}
+    if (!key) return { stale: true }
     // ☠️ qid 校验：只在调用方给了 qid 时比（本地 UI 不给 → 沿用旧行为；
     //    guest 的 answer intent 一定给 → 挡住重传/乱序/同题重抽造成的错算）
     if (qid != null && qid !== key.qid) return { stale: true }
@@ -2440,6 +2463,9 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         scientistTriggered = true
       }
 
+      if (isPlayer && quizAttackRef.current?.qid === key.qid) {
+        quizAttackRef.current = { ...quizAttackRef.current, scientistTriggered }
+      }
       return { awakened: true, fact: key.fact, streak: newStreak, scientistTriggered }
     }
     dispatch({ type: 'QUIZ_STREAK_SET', side, value: 0 })
@@ -2520,6 +2546,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     battleStatsRef: battleStatsRef.current,
     quizGateRef: quizGateRef.current,
     quizKeyRef: quizKeyRef.current,
+    quizAttackRef: quizAttackRef.current,
     quizSeqRef: quizSeqRef.current,
     processedDeathsRef: processedDeathsRef.current,
     fieldUidSeq: __fieldUidSeq,
@@ -2547,6 +2574,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     if (e.battleStats) battleStatsRef.current = e.battleStats
     quizGateRef.current = unpackGate(e.quizGate)
     quizKeyRef.current = e.quizKey ?? { [PLAYER]: null, [ENEMY]: null }
+    quizAttackRef.current = e.quizAttack ?? null
     quizSeqRef.current = Number.isFinite(e.quizSeq) ? e.quizSeq : 0
     processedDeathsRef.current = unpackSet(e.processedDeaths)
     // uid 序号必须往**大**里对齐：归零会让之后新上场的卡与恢复回来的 fc_* 卡撞 uid，
@@ -2615,7 +2643,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     playEventCard,              // aiPlayEventCard 已删（S6 de-fork → playEventCard(card, opts, side)）
     confirmSpSummon, cancelSpSummon, summonSpCard, dismissEnvEvent,
     getEligibleSpCards,
-    tryQuiz, answerQuiz, clearQuiz,
+    tryQuiz, answerQuiz, clearQuiz, takeQuizAttack,
     setPlayerField, setEnemyField, addLog,
     pushSkillEvents, clearSkillEvents,
     setHandRefs,  // Sprint 27: BattleScreen 注入手牌引用

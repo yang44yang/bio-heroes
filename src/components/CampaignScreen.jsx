@@ -90,7 +90,6 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
         stageId: stage.id,
         stageName: stageName(stage),
         stageType: stage.type,
-        firstChapterClear: stage.type === 'boss' && !progress.claimedRewards?.[stage.chapter.id + '_complete'],
         enemyConfig: stage.enemyConfig,
         playerConfig: stage.playerConfig,
         dialogue: stage.dialogue,
@@ -100,7 +99,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
       })
     }
     setSelectedStage(null)
-  }, [onStartBattle, onStartTutorial, progress.claimedRewards, lang])
+  }, [onStartBattle, onStartTutorial, lang])
 
   return (
     <div className="campaign-atlas min-h-screen bg-gray-900 flex flex-col">

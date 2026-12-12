@@ -72,6 +72,7 @@ export const RESTORED = {
   battleStatsRef: '成绩单（伤害/击杀/答对数/PB 峰值）—— 丢了结算页数字全错',
   quizGateRef: '每侧问答闸门（首攻额度 + 冷却回合）；lastTurn 有 -Infinity 陷阱',
   quizKeyRef: '☠️ 答案卡（每侧一份）—— 丢了已发出去的那道题永远判不了卷。**只存在 host 设备上，永不上 wire**',
+  quizAttackRef: '本机玩家答题前选定的攻击和目标实例，仅写入本机快照',
   quizSeqRef: '题目实例 id 的自增计数；归零会与本局早先的题重号，让 qid 防重传那道防线失效',
   processedDeathsRef: '死亡去重集；丢了会对已在场的 0HP 卡重复跑 onDeath（Set → 数组）',
   fieldUidSeq: '上场卡 uid 的模块级序号（useBattle 的 __fieldUidSeq）；归零会与恢复回来的 fc_* 卡撞 uid',
@@ -195,6 +196,7 @@ export function packMatch({ engine, adapter, hands, meta }) {
       battleStats: engine.battleStatsRef ?? null,
       quizGate: packGate(engine.quizGateRef),
       quizKey: engine.quizKeyRef ?? null,     // ☠️ 答案卡：只写本机 localStorage，永不上 wire
+      quizAttack: engine.quizAttackRef ?? null,
       quizSeq: engine.quizSeqRef ?? 0,
       processedDeaths: packSet(engine.processedDeathsRef),
       fieldUidSeq: engine.fieldUidSeq ?? 0,

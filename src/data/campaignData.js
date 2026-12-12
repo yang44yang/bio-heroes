@@ -41,7 +41,7 @@ export const campaignData = {
       description: '病原体入侵人体！用人体系和科技系保卫健康！',
       descriptionEn: 'Pathogens are invading! Use Body and Tech factions to defend!',
       unlockCondition: 'ch1_basic_complete',
-      completionReward: { coins: 200, diamonds: 10 },
+      completionReward: { coins: 500 },
       stages: [
         {
           id: 'stage_2_1',
@@ -382,7 +382,7 @@ export const campaignData = {
       description: '自然界的顶级掠食者来了！你能应对吗？',
       descriptionEn: 'Nature\'s apex predators are here! Can you handle them?',
       unlockCondition: 'ch2_complete',
-      completionReward: { coins: 200, diamonds: 10 },
+      completionReward: { coins: 500, diamonds: 10 },
       stages: [
         {
           id: 'stage_3_1',
@@ -715,7 +715,7 @@ export const campaignData = {
       description: '终极挑战！超级细菌免疫所有科技，只有生物智慧才能战胜它！',
       descriptionEn: 'Ultimate challenge! Superbugs resist all tech — only biological wisdom can defeat them!',
       unlockCondition: 'ch3_complete',
-      completionReward: { coins: 300, diamonds: 20 },
+      completionReward: { title: 'scientist' },
       stages: [
         {
           id: 'stage_4_1',

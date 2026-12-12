@@ -3,9 +3,15 @@
  */
 
 const SAVE_VERSION = 4  // economy 数据结构版本
-const BLOB_FORMAT = 2   // 导出文件格式：2 = 值为 localStorage 原始字符串；1 = 旧版（值被 JSON.parse 过）
+const BLOB_FORMAT = 3   // 3 = 完整快照，空项显式为 null； 导出文件格式：2 = 值为 localStorage 原始字符串；1 = 旧版（值被 JSON.parse 过）
 
 const ECONOMY_KEY = 'bio-heroes-economy'
+
+// 读最新存档、计算、写回置于同一把跨标签页锁内。旧浏览器仍在一次同步调用中完成。
+export function withWalletLock(commit) {
+  const locks = globalThis.navigator?.locks
+  return locks ? locks.request(ECONOMY_KEY, commit) : commit()
+}
 
 /**
  * 存档涵盖的全部 localStorage key —— 单一真相源，exportSave / importSave 共用。
@@ -151,7 +157,7 @@ export function collectSaveData() {
 
   for (const key of SAVE_KEYS) {
     const raw = localStorage.getItem(key)
-    if (raw !== null) saveData[key] = raw
+    saveData[key] = raw
   }
 
   return saveData
@@ -179,10 +185,16 @@ export function exportSave() {
  */
 function prepareEntries(data) {
   const legacy = (data._meta?.format || 1) < 2
+  const complete = data._meta?.format === BLOB_FORMAT
+  if (complete && (!SAVE_KEYS.every(key => Object.hasOwn(data, key)) ||
+      typeof data[ECONOMY_KEY] !== 'string')) throw new Error('Incomplete backup')
   const entries = []
   for (const key of SAVE_KEYS) {
     const value = data[key]
-    if (value == null) continue
+    if (value == null) {
+      if (complete) entries.push([key, null])
+      continue
+    }
     if (!legacy && typeof value !== 'string') throw new Error('Invalid storage value')
     if (['bio-heroes-lang', 'bio-heroes-intro-seen', 'bio-heroes-tutorial-reward-claimed'].includes(key)) {
       entries.push([key, String(value)])
@@ -226,7 +238,8 @@ export function applySaveData(data) {
   try {
     for (const [key, raw] of entries) {
       const before = localStorage.getItem(key)
-      localStorage.setItem(key, raw)
+      if (raw === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, raw)
       previous.push([key, before])
     }
   } catch (error) {
@@ -237,6 +250,18 @@ export function applySaveData(data) {
     throw error
   }
   return entries.length
+}
+
+// 按卡牌 ID 比较份数。两个档案的总数相同也可能会少掉珍藏的卡。
+export function missingCardCopies(current, backup) {
+  function counts(data) {
+    const wallet = migrateData(data) || {}
+    const owned = { ...wallet.collection }
+    if (Array.isArray(wallet.unlockedSPs)) for (const id of wallet.unlockedSPs) if (!owned[id]) owned[id] = 1
+    return owned
+  }
+  const restored = counts(backup)
+  return Object.entries(counts(current)).reduce((sum, [id, n]) => sum + Math.max(0, n - (restored[id] || 0)), 0)
 }
 
 export function readSaveFile(file) {
@@ -254,7 +279,11 @@ export function readSaveFile(file) {
         }
         const entries = prepareEntries(data)
         const wallet = entries.find(([key]) => key === ECONOMY_KEY)
-        resolve({ success: true, data, coins: wallet ? JSON.parse(wallet[1]).coins : null })
+        const restored = wallet?.[1] ? JSON.parse(wallet[1]) : null
+        let current = null
+        try { current = JSON.parse(localStorage.getItem(ECONOMY_KEY)) } catch { /* 允许修复受损钱包 */ }
+        const missingCards = wallet && current ? missingCardCopies(current, restored) : 0
+        resolve({ success: true, data, coins: restored?.coins ?? null, currentCoins: current?.coins ?? 0, missingCards })
       } catch {
         resolve({ success: false, message: '无效的存档文件' })
       }

@@ -109,11 +109,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const [rallyChoice, setRallyChoice] = useState(null)
   const [selectedHandIdx, setSelectedHandIdx] = useState(null)  // 手牌中选中的卡
   const [selectedAtkSlot, setSelectedAtkSlot] = useState(null)  // 战场中选中的攻击者
-  const [awakenOpts, setAwakenOpts] = useState({})
   const [showExitConfirm, setShowExitConfirm] = useState(false)
   const [showRestartConfirm, setShowRestartConfirm] = useState(false)
-  // 选答时拿到的判卷结果，暂存到点「继续」时用来放觉醒演出 + 结算挂起的攻击
-  const quizResultRef = useRef(null)
   const [detailCard, setDetailCard] = useState(null)
   const [showBattleLog, setShowBattleLog] = useState(false)
   // Conundrum：如果关卡有 conundrum 配置且尚未完成，先弹 modal 阻塞战斗初始化
@@ -220,15 +217,31 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const prevWinner = useRef(null)
   const formalOcean = !!campaignConfig?.opening && !trialHistory
   const [settlementError, setSettlementError] = useState(false)
-  function reportBattleEnd() {
-    setSettlementError(false)
-    Promise.resolve(onBattleEnd?.(getBattleResult(battle))).catch(() => setSettlementError(true))
+  const [receipt, setReceipt] = useState(null)
+  const attemptRef = useRef(null)
+  const savingRef = useRef(false)
+  function attemptId() {
+    if (!attemptRef.current) attemptRef.current = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+    return attemptRef.current
   }
+  async function reportBattleEnd() {
+    if (!onBattleEnd || savingRef.current) return
+    savingRef.current = true
+    setSettlementError(false)
+    try {
+      const result = await onBattleEnd(getBattleResult(battle), attemptId())
+      setReceipt(result || {})
+    } catch {
+      setSettlementError(true)
+    } finally {
+      savingRef.current = false
+    }
+  }
+  const awaitingResult = !!onBattleEnd && !(formalOcean ? oceanReceipt : receipt)
   useEffect(() => {
     if (battle.winner && battle.winner !== prevWinner.current) {
       prevWinner.current = battle.winner
-      if (formalOcean) reportBattleEnd()
-      else onBattleEnd?.(getBattleResult(battle))
+      reportBattleEnd()
       setTimeout(() => {
         playSound(battle.winner === 'player' ? 'victory' : 'defeat')
       }, 300)
@@ -348,10 +361,13 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // === 重新开始 ===
   const handleRestart = useCallback(() => {
+    if (savingRef.current || (battle.winner && awaitingResult)) return
     if (onRematch) return onRematch()
+    attemptRef.current = null
+    setReceipt(null)
+    setSettlementError(false)
     setSelectedHandIdx(null)
     setSelectedAtkSlot(null)
-    setAwakenOpts({})
     setMulliganSelected(new Set())
     setFloatingDmgs([])
     setAwakenText(null)
@@ -379,7 +395,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       setDialoguePhase('before')
       setDialogueIdx(0)
     }
-  }, [playerHand, enemyHand, battle, onRematch])
+  }, [playerHand, enemyHand, battle, onRematch, awaitingResult])
 
   // === Boss 机制事件消费（浮字 + 对话） ===
   useEffect(() => {
@@ -511,11 +527,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // === 玩家攻击（带伤害浮字 + 技能浮字）===
   const doPlayerAttack = useCallback((atkSlot, defSlot, opts = {}) => {
     // 科学家模式 ATK +20% bonus
-    const attackOpts = { ...opts }
-    if (battle.scientistMode.active && !attackOpts.damageMultiplier) {
-      attackOpts.damageMultiplier = (attackOpts.damageMultiplier || 1) * 1.2
-    }
-    const result = battle.attack(atkSlot, defSlot, attackOpts)
+    const result = battle.attack(atkSlot, defSlot, opts)
     if (!result) return
     if (result.leaderHit) {
       playSound('leaderHit')
@@ -540,75 +552,36 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (selectedAtkSlot === null) return
 
     // 先检查问答觉醒
-    const quiz = battle.tryQuiz()
-    if (quiz) {
-      playSound('quizPopup')
-      // 存储攻击意图，等问答结束后再执行
-      setAwakenOpts({ pendingAtkSlot: selectedAtkSlot, pendingDefSlot: defSlot })
-      setSelectedAtkSlot(null)
-      return
-    }
-
-    doPlayerAttack(selectedAtkSlot, defSlot)
+    const quiz = battle.tryQuiz(undefined, { atkSlot: selectedAtkSlot, defSlot })
+    if (quiz) playSound('quizPopup')
+    else doPlayerAttack(selectedAtkSlot, defSlot)
     setSelectedAtkSlot(null)
   }, [selectedAtkSlot, doPlayerAttack, battle])
 
-  // === 直攻主人 ===
-  const handleAttackLeader = useCallback(() => {
-    if (selectedAtkSlot === null) return
+  const handleAttackLeader = useCallback(() => handleSelectTarget(-1), [handleSelectTarget])
 
-    const quiz = battle.tryQuiz()
-    if (quiz) {
-      playSound('quizPopup')
-      setAwakenOpts({ pendingAtkSlot: selectedAtkSlot, pendingDefSlot: -1 })
-      setSelectedAtkSlot(null)
-      return
-    }
-
-    doPlayerAttack(selectedAtkSlot, -1)
-    setSelectedAtkSlot(null)
-  }, [selectedAtkSlot, doPlayerAttack, battle])
-
-  // === 问答：① 选了某个选项 → 提交答案（判卷方回填揭晓帧） ===
-  //   host/单机：answerQuiz 当场判卷；guest：适配器把它变成一条 answer intent 发给 host。
-  //   两边都不在这里结算攻击 —— 结算等玩家读完知识卡点「继续」（见下）。
   const handleQuizSelect = useCallback((idx) => {
     const opts = battle.answerQuiz(idx)
-    quizResultRef.current = opts || {}
-    if (opts?.pending) return          // guest：等 host 判卷，音效/演出都等揭晓帧
+    if (opts?.failed || opts?.pending || opts?.stale) return opts
     playSound(opts?.awakened ? 'quizCorrect' : 'quizWrong')
+    return opts
   }, [battle])
 
-  // === 问答：② 读完知识卡点「继续」 → 收弹窗 + 结算挂起的那次攻击 ===
   const handleQuizAnswer = useCallback(() => {
-    const opts = quizResultRef.current || {}
-    quizResultRef.current = null
+    const target = battle.takeQuizAttack?.()
     battle.clearQuiz?.()
-    const { pendingAtkSlot, pendingDefSlot } = awakenOpts
-
-    if (opts.awakened) {
-      // 对错音效已在 handleQuizSelect（选答那一刻）播过，这里只放觉醒演出
+    if (!target) return // 联机客人的攻击已由房主结算
+    const { atkSlot, defSlot, awakened, scientistTriggered } = target
+    // 同步提交攻击，结束回合不能打断伤害结算。
+    doPlayerAttack(atkSlot, defSlot, { awakened, scientistTriggered })
+    if (awakened) {
       playSound('awaken')
-      if (opts.scientistTriggered) {
-        setTimeout(() => playSound('scientistMode'), 600)
-      }
-      setAwakenText(opts.scientistTriggered ? t('battle.scientistAwaken') : t('battle.awaken'))
-      setTimeout(() => {
-        setAwakenText(null)
-        if (pendingAtkSlot !== undefined) {
-          doPlayerAttack(pendingAtkSlot, pendingDefSlot, opts)
-        }
-        setAwakenOpts({})
-      }, opts.scientistTriggered ? 1200 : 800)
-    } else {
-      if (pendingAtkSlot !== undefined) {
-        doPlayerAttack(pendingAtkSlot, pendingDefSlot)
-      }
-      setAwakenOpts({})
+      if (scientistTriggered) setTimeout(() => playSound('scientistMode'), 600)
+      setAwakenText(scientistTriggered ? t('battle.scientistAwaken') : t('battle.awaken'))
+      setTimeout(() => setAwakenText(null), scientistTriggered ? 1200 : 800)
     }
-  }, [doPlayerAttack, awakenOpts, battle])
+  }, [doPlayerAttack, battle, t])
 
-  // === 换卡操作 ===
   const toggleMulliganCard = useCallback((uid) => {
     setMulliganSelected(prev => {
       const next = new Set(prev)
@@ -1366,7 +1339,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
              还把连对数刷到自己头上，而对局阻塞在这个弹窗上。
              同样的过滤在下面的 SP 弹窗上已经写了（`pendingSpSummon?.side === 'player'`）。 */}
       {battle.currentQuiz && createPortal(
-        <QuizModal quiz={battle.currentQuiz} onSelect={handleQuizSelect} onAnswer={handleQuizAnswer} />,
+        <QuizModal key={battle.currentQuiz.qid} quiz={battle.currentQuiz} onSelect={handleQuizSelect} onAnswer={handleQuizAnswer} />,
         document.body
       )}
 
@@ -1633,25 +1606,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               )}
 
               {/* 章节奖励（Boss战首通） */}
-              {won && campaignConfig?.firstChapterClear && (() => {
-                const chapterRewards = {
-                  'stage_2_8': t('battle.chapterReward.2-4'),
-                  'stage_3_8': t('battle.chapterReward.3-4'),
-                  'stage_4_8': t('battle.chapterReward.4-4'),
-                }
-                const stageId = campaignConfig.stageId
-                if (!chapterRewards[stageId]) return null
-                return (
-                  <motion.div
-                    className="bg-purple-900/30 border border-purple-500/30 rounded-xl px-4 py-2 mb-5"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.8 }}
-                  >
-                    <div className="text-purple-300 text-xs font-bold">{chapterRewards[stageId]}</div>
-                  </motion.div>
-                )
-              })()}
+              {won && receipt?.chapterReward && (
+                <motion.div className="bg-purple-900/30 border border-purple-500/30 rounded-xl px-4 py-2 mb-5"
+                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
+                  <div className="text-purple-300 text-xs font-bold">
+                    {receipt.chapterReward.title ? t('battle.chapterReward.4-4') :
+                      t(receipt.chapterReward.diamonds ? 'battle.chapterReward.3-4' : 'battle.chapterReward.2-4',
+                        { coins: receipt.chapterReward.coins, diamonds: receipt.chapterReward.diamonds })}
+                  </div>
+                </motion.div>
+              )}
 
               {formalOcean && oceanReceipt && <div role="status" data-ocean-receipt className="mb-3 text-sm">
                 <p>{lang === 'en' ? 'Stars this battle' : '本局星数'}　{oceanReceipt.stars}/3 ⭐</p>
@@ -1661,7 +1625,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   : (lang === 'en' ? 'No new reward this battle.' : '本局没有新增奖励。')}</p>
                 {oceanReceipt.chapterComplete && <strong>{lang === 'en' ? 'Ocean Abyss complete!' : '海洋深渊全章通关！'}</strong>}
               </div>}
-              {formalOcean && !oceanReceipt && <p role="status">{settlementError
+              {awaitingResult && <p role="status">{settlementError
                 ? <button onClick={reportBattleEnd}>{lang === 'en' ? 'Save failed · Retry' : '存档失败，点此重试'}</button>
                 : (lang === 'en' ? 'Saving result…' : '正在保存战果…')}</p>}
 
@@ -1673,7 +1637,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   className="px-5 py-2.5 bg-green-600 hover:bg-green-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  disabled={formalOcean && !oceanReceipt}
+                  disabled={awaitingResult}
                   onClick={handleRestart}
                 >
                   {t('battle.rematch')}
@@ -1682,7 +1646,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-bold text-sm"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  disabled={formalOcean && !oceanReceipt}
+                  disabled={awaitingResult}
                   onClick={() => onExit(onBattleEnd ? undefined : getBattleResult(battle))}
                 >
                   {trialHistory ? (lang === 'en' ? 'Back to route' : '返回航线') :
@@ -1749,13 +1713,21 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               <button
                 className="px-5 py-2.5 bg-red-600 hover:bg-red-500 rounded-xl text-white font-bold text-sm min-h-[44px]"
                 onClick={async () => {
-                  if (formalOcean) {
-                    try { await onExit(getBattleResult(battle)) } catch { setSettlementError(true) }
-                  } else onExit({ won: false, quizCorrect: 0, quizTotal: 0, turnsPlayed: battle.turn,
-                    leaderHPPercent: (battle.playerLeaderHp / LEADER_HP) * 100 })
+                  if (savingRef.current) return
+                  savingRef.current = true
+                  try {
+                    await onExit(formalOcean ? getBattleResult(battle) : {
+                      won: false, quizCorrect: 0, quizTotal: 0, turnsPlayed: battle.turn,
+                      leaderHPPercent: (battle.playerLeaderHp / LEADER_HP) * 100,
+                    }, attemptId())
+                  } catch {
+                    setSettlementError(true)
+                  } finally {
+                    savingRef.current = false
+                  }
                 }}
               >
-                {formalOcean && settlementError ? (lang === 'en' ? 'Retry saving' : '重新保存战果') : t('battle.exit.confirm')}
+                {settlementError ? (lang === 'en' ? 'Retry saving' : '重新保存战果') : t('battle.exit.confirm')}
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import {
   getDailyChallenge, localDateStr, computeStreakUpdate, computeReward,
 } from '../data/dailyChallenges.js'
@@ -36,8 +36,6 @@ function saveDaily(s) {
  */
 export function useDailyChallenge() {
   const [state, setState] = useState(loadDaily)
-  const stateRef = useRef(state)
-  useEffect(() => { stateRef.current = state; saveDaily(state) }, [state])
 
   const today = localDateStr(new Date())
   const todayChallenge = getDailyChallenge(today)
@@ -47,7 +45,7 @@ export function useDailyChallenge() {
   // 返回 { reward, streak } | { alreadyDone:true } | { rollback:true }
   const completeAndClaim = useCallback((battleResult, economy, challengeDate = localDateStr(new Date())) => {
     if (challengeDate > localDateStr(new Date())) return { rollback: true }
-    const { status: st, next } = computeStreakUpdate(stateRef.current, challengeDate)
+    const { status: st, next } = computeStreakUpdate(loadDaily(), challengeDate)
     if (st === 'already') return { alreadyDone: true }   // 今天已领，不二次发奖
     if (st === 'rollback') return { rollback: true }      // 系统时间往回拨，不发奖
 
@@ -63,7 +61,7 @@ export function useDailyChallenge() {
       { date: challengeDate, streak: next.currentStreak, coins: reward.coins, ssrTicket: reward.ssrTicket },
     ].slice(-14)
     const persisted = { ...next, history }
-    stateRef.current = persisted
+    saveDaily(persisted)
     setState(persisted)
     return { reward, streak: next.currentStreak }
   }, [])

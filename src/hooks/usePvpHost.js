@@ -263,7 +263,10 @@ function replayIntent(intent, { battle, playerHand, enemyHand, enemyMulliganedRe
     case 'playEvent': {
       const card = enemyHand.hand.find((c) => c.uid === intent.uid && c.type === 'event')
       if (!card) return
-      const r = battle.playEventCard(card, { drawCards: (n) => enemyHand.draw(n) }, ENEMY)
+      const r = battle.playEventCard(card, {
+        drawCards: n => enemyHand.draw(n),
+        addToHand: recovered => enemyHand.addToHand([recovered]),
+      }, ENEMY)
       if (!r.ok) { battle.addLog(`🔴 ${card.name} 无法打出：${r.msg}`); return }
       enemyHand.playCard(card.uid)
       playSound('cardPlay')

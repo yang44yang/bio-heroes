@@ -100,8 +100,14 @@ export default function Collection({ onBack, economy, initialCardId }) {
 
     setEvolving(true)
     // 延迟执行进化，让动画先播放
-    setTimeout(() => {
-      const success = economy.evolveCard(cardId)
+    setTimeout(async () => {
+      let success
+      try {
+        success = await economy.transaction(() => economy.evolveCard(cardId))
+      } catch {
+        setEvolving(false)
+        return
+      }
       if (success) {
         // 进化成功后切换到新卡
         const newCard = cardMap[evoInfo.target.targetCardId]

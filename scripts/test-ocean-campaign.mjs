@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { oceanChapter } from '../src/data/oceanExpedition.js'
 import { getMaxStars, loadCampaignProgress, saveCampaignProgress, isStageUnlocked } from '../src/data/campaignData.js'
 import { getHomeJourney } from '../src/data/homeJourney.js'
-import { settleOceanResult, recoverOceanResult } from '../src/data/oceanCampaignRewards.js'
+import { settleCampaignResult, recoverCampaignResult } from '../src/data/oceanCampaignRewards.js'
 
 let saved = new Map()
 globalThis.localStorage = {
@@ -32,7 +32,7 @@ saveCampaignProgress({ ...loadCampaignProgress(), stageStars: { stage_4_8: 1 } }
 assert.equal(getHomeJourney(loadCampaignProgress(), { completedLevels: [] }).stage.id, stage.id)
 let wallet = { coins: 200, diamonds: 15, collection: { jellyfish_stealth: 1 } }
 const write = next => { wallet = structuredClone(next) }
-const play = (stage, attempt, hp, won = true) => settleOceanResult(stage,
+const play = (stage, attempt, hp, won = true) => settleCampaignResult(stage,
   { won, leaderHPPercent: hp, turnsPlayed: 3, quizCorrect: 1, quizTotal: 2 }, attempt, wallet, write)
 for (const [index, current] of stages.entries()) {
   assert(isStageUnlocked(current.id, loadCampaignProgress()))
@@ -70,12 +70,12 @@ for (const failure of ['progress', 'cleanup']) {
   const set = localStorage.setItem
   let writes = 0
   if (failure === 'progress') localStorage.setItem = () => { throw new Error('interrupted') }
-  assert.throws(() => settleOceanResult(stage, { won: true, leaderHPPercent: 100, turnsPlayed: 2 }, 'interrupted', wallet, next => {
+  assert.throws(() => settleCampaignResult(stage, { won: true, leaderHPPercent: 100, turnsPlayed: 2 }, 'interrupted', wallet, next => {
     if (++writes === 2 && failure === 'cleanup') throw new Error('interrupted')
     write(next)
   }), /interrupted/)
   localStorage.setItem = set
-  recoverOceanResult(wallet, write)
+  recoverCampaignResult(wallet, write)
   assert.equal(wallet.coins, 640)
   assert.equal(loadCampaignProgress().stageStars[stage.id], 3)
   assert.equal(wallet.battlesTotal, 1)

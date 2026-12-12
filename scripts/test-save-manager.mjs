@@ -29,7 +29,7 @@ globalThis.FileReader = class {
 }
 
 const {
-  SAVE_KEYS, NON_SAVE_KEYS, migrateData, collectSaveData, applySaveData, importSave, resetSave,
+  SAVE_KEYS, NON_SAVE_KEYS, migrateData, collectSaveData, applySaveData, importSave, resetSave, missingCardCopies,
 } = await import('../src/utils/saveManager.js')
 
 let pass = 0, fail = 0
@@ -119,7 +119,37 @@ const blob = collectSaveData()
 // 全部 12 个 key 都进了 blob（旧版只进 2 个）
 const missingInBlob = SAVE_KEYS.filter((k) => blob[k] === undefined)
 ok(`collectSaveData 覆盖全部 ${SAVE_KEYS.length} 个 key${missingInBlob.length ? ' → 漏: ' + missingInBlob.join(', ') : ''}`, missingInBlob.length === 0)
-ok('blob 标记了格式版本 format=2', blob._meta.format === 2)
+ok('完整备份格式为 3', blob._meta.format === 3)
+
+// 完整快照明确记录不存在的键。旧版部分备份继续合并，禁止把截断文件当作删除指令。
+{
+  const flag = 'bio-heroes-tutorial-reward-claimed'
+  const prefix = 'bio-heroes-'
+  const incomplete = { ...blob }
+  delete incomplete[flag]
+  let rejected = false
+  try { applySaveData(incomplete) } catch { rejected = true }
+  ok('完整快照缺字段应拒绝', rejected && localStorage.getItem(flag) === '1')
+  applySaveData({ _meta: { format: 2 }, [prefix + 'lang']: 'en' })
+  ok('旧备份未列出的内容保留', localStorage.getItem(flag) === '1')
+  localStorage.setItem('bio-heroes-pvp-match', 'untouched')
+  const empty = { ...blob, [flag]: null }
+  const write = localStorage.setItem
+  localStorage.setItem = function (key, value) {
+    if (key === prefix + 'quiz-leitner') throw Error('interrupted')
+    write.call(this, key, value)
+  }
+  let failed = false
+  try { applySaveData(empty) } catch { failed = true }
+  localStorage.setItem = write
+  ok('写入中断恢复已删除的标记', failed && localStorage.getItem(flag) === '1')
+  applySaveData(empty)
+  ok('明确空项清除旧标记并保留本机联机数据',
+    localStorage.getItem(flag) === null && localStorage.getItem('bio-heroes-pvp-match') === 'untouched')
+  const old = { saveVersion: 3, collection: ['ant', 'ant', 'bee'], unlockedSPs: ['sp'] }
+  const backup = { saveVersion: 4, collection: { ant: 1, bee: 3 } }
+  ok('总数相同也会报告缺少的重复卡和旧版解锁 SP', missingCardCopies(old, backup) === 2)
+}
 
 // 清空后装回
 localStorage.clear()

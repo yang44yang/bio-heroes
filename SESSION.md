@@ -1,4 +1,6 @@
 # Bio Heroes Session State
+## 战役、存档与联机审计修复（2026-12-12，本地）
+- 分支 `codex/audit-fixes` 基于 `98c894e`。11 项修复及验证见 [CHANGELOG](CHANGELOG.md)。正常升级沿用收藏，手动恢复完整备份会清空当时为空的项目。未批量补发历史奖励。未推送或上线。正式站仍为原版，后续发布前需确认。
 ## 营地标志、设置与教学（2026-12-05）
 - 叶片罗盘与设置线条图标已随 [be509c8](https://github.com/yang44yang/bio-heroes/commit/be509c89257a68af01137f18a1cf7930e5791474) 上线，正式站已验新旧缓存和 203 个文件。[设置画面](outputs/ui-review/营地设置·手机.png)。营地已按方案二上线「抽卡」和「每日挑战」两张活动卡。正式站已验手机、桌面、经典和水彩双主题的入口与返回，以及 201 个公开文件。游戏版本 [8916f76](https://github.com/yang44yang/bio-heroes/commit/8916f767f649a1c83d2fb5db3532a49b1d2b3658)，详见[变更记录](CHANGELOG.md)。
 - [新版教学邀请](https://bio.socialcontract.capital/?home=camp&edition=first-battle)已向所有存档开放一次。正式站已验已毕业、曾跳过和新玩家，旧缓存普通刷新后可见，重玩保留第五章续关位置。游戏版本 [c09a4ae](https://github.com/yang44yang/bio-heroes/commit/c09a4ae0771dfefb92018d2ff117c39fddc8aa43)。第一课已接入四步战前指南。蚂蚁的「刚上场」和「可以出击」随真实回合切换，提示覆盖经典、水彩及中英文。已随 [5bfbf03](https://github.com/yang44yang/bio-heroes/commit/5bfbf0331575541ef757342f8612a17880bbe6dd) 正式上线，201/201 文件一致，正式站已通关五课并验领奖。
@@ -39,15 +41,7 @@
 - 本地试玩：`cd relay && npm start`（3002）+ `npm run dev`（或 preview 4174）→ 主菜单「🔗 联机对战」
 - 压测用 🧪 测试场：主菜单「⚙️ 更多」→「测试场」，家长门 **56**；两侧摆卡，点已放的卡可挂 护盾/标记/中毒/沉睡/隐身/守护
 ## 9 月主线的发布记录
-- 当时在主线工作。最后一个改动构建产物的提交是 `ec5f975`（09-26 引擎修复）；之后的「更新状态」提交只动文档。
-- **生产 = `ec5f975` 的构建产物**。09-26 按 VERIFY §3 回验：`index.html` 资源引用与线上逐条相同，
-  `index-D8vIYsvg.js` + `index-L_ekeLmc.css` + `BattleScreen-BYNXOUSX.js`（承载修复的 lazy chunk）+ `sw.js` md5 一致；
-  线上 chunk 里 `毒发倒下`×1、`都投了进去`×1、反向哨兵 `消耗所有剩余能量`×0。
-- `relay/` 代码自 `83421c5`（07-22 host 断线重连）起未变，本次没跑 `deploy:api`。
-- 测试 77/77 绿 · lint 干净（`no-undef` 覆盖 src + relay）· `npm audit --omit=dev` 0 条（09-26 复核）。
-- ⚠️ `PROTOCOL_VERSION = 4`（本次未动）：两台 iPad 只刷一台就「连不上 / 开不了局」且不弹错（旧版按版本拒收新快照，中继盲转不报错）。
-  要两台都 Cmd+Shift+R；想看新图标重新「加到主屏」。
-- ⚠️ Caddyfile 只在磁盘（`Personal website dev/spacev/deploy/Caddyfile`，无 git）。改 spacev 别覆盖 bio 的 `/api/*` handle。
+- 9 月 26 日引擎与协议 4 的历史回验见 [CHANGELOG](CHANGELOG.md)。当前协议为 6，修复只增加房主本地快照的待结算目标。修改 Caddy 前读共享维护说明，勿用旧模板覆盖现行配置。
 ## 当时待跟进的事项
 1. **收齐齐的真机反馈**（最高优先，卡在人不在代码）：竖屏再走 L1（气泡贴手牌上方、▼ 落在蚂蚁上）+ **中途转一下屏**
    （旋转重量只能真机验，Browser 面板的 CDP 模拟不派发 resize，见 VERIFY §2）；教学五关能否打通；iPad 横屏观感；虎鲸新数值；

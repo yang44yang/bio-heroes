@@ -183,8 +183,8 @@ export function useGuestBattle({ client, gameFrameRef, initialSyncRef, floatBrid
       // 返回 {pending:true} 让 BattleScreen 知道「还没判完」→ 不放对错音效、不结算攻击。
       answerQuiz: (chosenIdx) => {
         const q = decRef.current?.state?.player?.quiz
-        if (!q || q.qid == null) return {}
-        send('answer', { qid: q.qid, choice: chosenIdx })
+        if (q?.qid == null || q.rightIdx != null) return { stale: true }
+        if (!send('answer', { qid: q.qid, choice: chosenIdx })) return { failed: true }
         return { pending: true }
       },
       // 点「继续」：本地记下当前 qid 已消 → currentQuiz 立刻变 null、弹窗关闭。

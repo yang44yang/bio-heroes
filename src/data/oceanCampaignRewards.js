@@ -1,11 +1,28 @@
-import { calculateStars, getTotalStars, loadCampaignProgress, saveCampaignProgress } from './campaignData.js'
+import { campaignData, calculateStars, getTotalStars, loadCampaignProgress, saveCampaignProgress } from './campaignData.js'
 import { BATTLE_ACHIEVEMENTS, QUIZ_ACHIEVEMENTS, detectNewlyUnlockedFrom } from './achievements.js'
+
+export const SSR_PITY = 50
+
+export function recentCards(previous, gained) {
+  return [...new Set([...gained].reverse().concat(Array.isArray(previous) ? previous : []))].slice(0, 3)
+}
+
+export function unlockCampaignSP(wallet, spId) {
+  if (!spId || wallet.unlockedSPs?.includes(spId)) return wallet
+  return {
+    ...wallet,
+    unlockedSPs: [...(wallet.unlockedSPs || []), spId],
+    recentCardIds: wallet.collection?.[spId] ? wallet.recentCardIds : recentCards(wallet.recentCardIds, [spId]),
+    collection: { ...wallet.collection, [spId]: wallet.collection?.[spId] || 1 },
+  }
+}
 
 const achievements = [...BATTLE_ACHIEVEMENTS, ...QUIZ_ACHIEVEMENTS]
 
 // The wallet write includes its corresponding progress update. On interruption,
 // restore the stars and flags from that update without adding currency again.
-export function recoverOceanResult(wallet, writeWallet) {
+// 保留第五章已发布的存档字段名，以便恢复更新前中断的战果。
+export function recoverCampaignResult(wallet, writeWallet) {
   const pending = wallet.pendingOceanResult
   if (!pending) return wallet
   const progress = loadCampaignProgress()
@@ -18,8 +35,9 @@ export function recoverOceanResult(wallet, writeWallet) {
   return settled
 }
 
-export function settleOceanResult(stage, result, attempt, wallet, writeWallet) {
-  wallet = recoverOceanResult(wallet, writeWallet)
+export function settleCampaignResult(stage, result, attempt, wallet, writeWallet) {
+  wallet = recoverCampaignResult(wallet, writeWallet)
+  if (!attempt) throw new Error('Missing battle attempt')
   if (wallet.lastOceanBattle?.attempt === attempt) {
     return { wallet, receipt: wallet.lastOceanBattle.receipt, unlocked: [] }
   }
@@ -28,18 +46,23 @@ export function settleOceanResult(stage, result, attempt, wallet, writeWallet) {
   progress.stageStars[stage.id] = Math.max(progress.stageStars[stage.id] || 0, stars)
   const receipt = { stars, coins: 0, diamonds: 0, chapterComplete: false }
   const claims = []
+  let ssrTicket = false
   function grant(key, reward = {}) {
     if (progress.claimedRewards[key]) return
     claims.push(key)
     receipt.coins += reward.coins || 0
     receipt.diamonds += reward.diamonds || 0
+    if (reward.ssrTicket) ssrTicket = true
   }
   if (stars) {
     grant(stage.id + '_first', stage.rewards.firstClear)
     if (stars === 3) grant(stage.id + '_three', stage.rewards.threeStars)
     if (stage.type === 'boss') {
-      receipt.chapterComplete = !progress.claimedRewards.ch5_complete
-      grant('ch5_complete')
+      const chapter = campaignData.chapters.find(ch => ch.stages.some(item => item.id === stage.id))
+      const key = chapter.id + '_complete'
+      receipt.chapterComplete = !progress.claimedRewards[key]
+      if (receipt.chapterComplete && chapter.completionReward) receipt.chapterReward = chapter.completionReward
+      grant(key, chapter.completionReward)
     }
     const total = getTotalStars(progress)
     if (total >= 30) grant('star_milestone_30', { coins: 500 })
@@ -53,9 +76,17 @@ export function settleOceanResult(stage, result, attempt, wallet, writeWallet) {
   }
   const already = wallet.unlockedAchievements || []
   const unlocked = detectNewlyUnlockedFrom(achievements, { stats, stageStars: progress.stageStars, battleResult: result }, already)
-  const next = { ...wallet, ...stats, coins: wallet.coins + receipt.coins, diamonds: wallet.diamonds + receipt.diamonds,
+  const withSp = stars ? unlockCampaignSP(wallet, stage.unlockSpId) : wallet
+  const unlockedSp = withSp !== wallet ? stage.unlockSpId : null
+  const next = {
+    ...withSp, ...stats,
+    coins: wallet.coins + receipt.coins,
+    diamonds: wallet.diamonds + receipt.diamonds,
+    ...(ssrTicket ? { pityCounter: SSR_PITY - 1 } : {}),
     unlockedAchievements: [...already, ...unlocked.map(a => a.id)],
-    lastOceanBattle: { attempt, receipt }, pendingOceanResult: { id: stage.id, stars, claims } }
+    lastOceanBattle: { attempt, receipt },
+    pendingOceanResult: { id: stage.id, stars, claims },
+  }
   writeWallet(next)
-  return { wallet: recoverOceanResult(next, writeWallet), receipt, unlocked }
+  return { wallet: recoverCampaignResult(next, writeWallet), receipt, unlocked, unlockedSp }
 }

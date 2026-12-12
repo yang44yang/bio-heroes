@@ -72,18 +72,9 @@ ok('HP useEffect：玩家/敌方 HP≤阈值 → gated',
   has('playerLeaderHp <= playerInitLeaderHpRef.current * SP_LEADER_HP_RATIO') &&
   has('enemyLeaderHp <= enemyInitLeaderHpRef.current * SP_LEADER_HP_RATIO') &&
   has("tryTriggerSp('player', 'gated')") && has("tryTriggerSp('enemy', 'gated')"))
-// E5c-3：leaderHp 迁进 battleReducer → 读 battleStateRef.current.<side>.leaderHp（init 阈值 ref 不动）
-// PvP 第 2 步：quizStreak 从 quizStreakRef（一个全局 ref）提进 reducer 的每侧子树
-// → 读取路径变成 battleStateRef.current.player.quizStreak。软条件的**语义没变**，只是真相源
-// 从「一个 ref + 一个只喂 UI 的 useState」（两份，必然分叉）收成了一份。
-ok('玩家回合点：newTurn≥SP_TURN_TRIGGER 且（连对2题 OR HP≤阈值）→ player/gated',
-  has('newTurn >= SP_TURN_TRIGGER') &&
-  has('battleStateRef.current.player.quizStreak >= SP_QUIZ_STREAK ||') &&
-  has('battleStateRef.current.player.leaderHp <= playerInitLeaderHpRef.current * SP_LEADER_HP_RATIO'))
-ok('敌方回合点：t≥SP_TURN_TRIGGER 且 HP≤阈值 → enemy/gated',
-  has('t >= SP_TURN_TRIGGER') &&
-  has('battleStateRef.current.enemy.leaderHp <= enemyInitLeaderHpRef.current * SP_LEADER_HP_RATIO') &&
-  has("tryTriggerSp('enemy', 'gated')"))
+ok('双方在各自回合开始时使用已进入的回合数和相同软条件',
+  has('checkTurnSp(PLAYER, newTurn)') && has('checkTurnSp(ENEMY, t)') &&
+  has('turn >= SP_TURN_TRIGGER') && has('quizStreak >= SP_QUIZ_STREAK || leaderHp <= initial * SP_LEADER_HP_RATIO'))
 ok('旧 reason 已全部替换：tryTriggerSp 调用只用 gated（无 combo/turn/quiz/hp）', (() => {
   const calls = [...src.matchAll(/tryTriggerSp\([^)]*\)/g)].map(m => m[0])
   return calls.length > 0 && calls.every(c => c.includes("'gated'")) &&

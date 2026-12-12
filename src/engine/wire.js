@@ -95,9 +95,7 @@ export const INTENT_KINDS = Object.freeze([
  *
  * ☠️ 注意这里**没有** side / seat / owner / awakenOpts / damageMultiplier / card：
  *   · side/seat/owner —— 座位由**连接**给，guest 从不自选（见 decodeIntent）
- *   · awakenOpts/damageMultiplier —— 今天 BattleScreen 在**客户端**算科学家模式的 1.2 倍并
- *     把 answerQuiz 的返回原样透传给 attack。guest 能发就能发 {damageMultiplier: 999}。
- *     host 按自己权威的 quiz 结果重算 —— 而「重算」不会被忘记，**因为参数根本传不进来**。
+ *   · awakenOpts/damageMultiplier —— 科学家模式和答题倍率由房主引擎按攻击方计算。
  *   · card —— 整张卡 = guest 能伪造卡面。发 uid，host 在**自己持有的** hands[seat] 里 find。
  *
  * ⚠️ 参数一律用 uid，不用 index：index 会被抽牌/mulligan 重排（易腐）。

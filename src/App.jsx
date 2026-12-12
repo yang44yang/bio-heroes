@@ -10,9 +10,7 @@ import { playerTestDeck, playerTestSpDeck, enemyTestDeck } from './data/testDeck
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
 import { claimGraduationReward } from './data/tutorialData'
-import {
-  loadCampaignProgress, saveCampaignProgress, calculateStars, getTotalStars,
-} from './data/campaignData'
+import { loadCampaignProgress } from './data/campaignData'
 import { oceanChapter } from './data/oceanExpedition'
 import cards from './data/cards'
 import eventCards from './data/eventCards'
@@ -144,7 +142,6 @@ export default function App() {
         ...prev,
         _campaignEnemy: {
           stageId: stageConfig.stageId,
-          firstChapterClear: stageConfig.firstChapterClear,
           deck: enemyDeck,
           spDeck: enemySpDeck,
           leaderHP: stageConfig.enemyConfig.leaderHP,
@@ -163,48 +160,46 @@ export default function App() {
     setScreen('battle')
   }, [])
 
-  const recordBattleAchievements = useCallback((battleResult) => {
-    const stats = economy.recordBattleResult(battleResult) // stateRef 同步新快照
-    const stageStars = { ...(loadCampaignProgress().stageStars || {}) }
-    // 把本场刚得的星 merge 进本地副本，让"击败全部 Boss"/"累计星"当场解锁（不写盘，campaign 分支才持久化）
-    // 每日挑战(daily_)是伪 stage，不计入星数成就
-    if (campaignStageRef.current && battleResult.won && !String(campaignStageRef.current.stageId).startsWith('daily_')) {
-      const sid = campaignStageRef.current.stageId
-      const earned = calculateStars({
-        won: true,
-        leaderHPPercent: battleResult.leaderHPPercent || 0,
-        turnCount: battleResult.turnsPlayed || 99,
+  // 胜负确定就结算。退出和重玩只切换画面，中途认输另传一份负场结果。
+  const settleBattle = useCallback((battleResult, attempt) => {
+    if (pvpActiveRef.current || testArenaConfigRef.current) return
+    const config = campaignStageRef.current
+    const id = config?.stageId
+    const daily = id?.startsWith('daily_')
+    if (config && !daily) {
+      const stage = { id, type: config.stageType, rewards: config.rewards, unlockSpId: SP_UNLOCK_MAP[id] }
+      return Promise.resolve(economy.settleCampaign(stage, battleResult, attempt)).then(settled => {
+        if (settled.unlockedSp) setPendingSpUnlock(settled.unlockedSp)
+        if (settled.unlocked.length) setPendingAchievements(q => [...q, ...settled.unlocked])
+        return settled.receipt
       })
-      stageStars[sid] = Math.max(stageStars[sid] || 0, earned)
     }
-    const newly = detectNewlyUnlockedFrom(
-      BATTLE_QUIZ_POOL,
-      { stats, stageStars, battleResult },
-      economy.unlockedAchievements || []
-    )
-    if (newly.length > 0) {
-      economy.markAchievementsUnlocked(newly.map(a => a.id))
-      setPendingAchievements(q => [...q, ...newly])
-    }
-  }, [economy])
+    return economy.transaction(wallet => {
+      const stats = economy.recordBattleResult(battleResult)
+      const { stageStars } = loadCampaignProgress()
+      const newly = detectNewlyUnlockedFrom(
+        BATTLE_QUIZ_POOL, { stats, stageStars, battleResult }, wallet.unlockedAchievements || []
+      )
+      if (newly.length) {
+        economy.markAchievementsUnlocked(newly.map(a => a.id))
+        setPendingAchievements(q => [...q, ...newly])
+      }
+      if (daily) {
+        if (battleResult.won) {
+          const receipt = completeAndClaim(battleResult, economy, id.slice('daily_'.length))
+          if (receipt.reward) setDailyResult(receipt)
+        }
+      } else {
+        economy.claimBattleReward(economy.calculateBattleReward(battleResult))
+      }
+    })
+  }, [economy, completeAndClaim])
 
-  const settleDailyBattle = useCallback((battleResult) => {
-    recordBattleAchievements(battleResult)
-    if (battleResult.won) {
-      const challengeDate = campaignStageRef.current.stageId.slice('daily_'.length)
-      const receipt = completeAndClaim(battleResult, economy, challengeDate)
-      if (receipt.reward) setDailyResult(receipt)
-    }
-  }, [recordBattleAchievements, completeAndClaim, economy])
-
-  const handleExitBattle = useCallback((battleResult) => {
-    // 🔗 PvP 对战：绝不计战绩/成就/金币 —— 防止未来把 PvP 结算接进本函数污染单机经济。
-    //    今天 PvP 结构上就零收益（onExit 回大厅、不经此函数），这是完整版兜底守卫，照 testArena 写法。
+  const handleExitBattle = useCallback(async (battleResult, attempt) => {
     if (pvpActiveRef.current) {
       setScreen('title')
       return
     }
-    // 🧪 测试场对战：不计战绩/成就，直接清配置回主菜单
     if (testArenaConfigRef.current) {
       setTestArenaConfig(null)
       campaignStageRef.current = null
@@ -212,133 +207,16 @@ export default function App() {
       setScreen('title')
       return
     }
-    if (battleResult) recordBattleAchievements(battleResult)
-
-    // 检查是否是闯关战斗
-    const stageConfig = campaignStageRef.current
-
-    // 每日挑战分支：daily_ 前缀的伪 stage，不走 campaign 进度逻辑（星数/SP解锁/章节奖励）
-    if (stageConfig?.stageId.startsWith('daily_')) {
-      campaignStageRef.current = null
-      setSelectedDeck(prev => {
-        if (!prev) return null
-        const { _campaignEnemy, ...rest } = prev
-        return Object.keys(rest).length > 0 ? rest : null
-      })
-      setScreen('daily')
-      return
-    }
-
-    if (stageConfig && battleResult) {
-      // 计算星数
-      const stars = calculateStars({
-        won: battleResult.won,
-        leaderHPPercent: battleResult.leaderHPPercent || 0,
-        turnCount: battleResult.turnsPlayed || 99,
-      })
-
-      // 更新闯关进度
-      const prog = loadCampaignProgress()
-      prog.homeResume = { id: stageConfig.stageId, finished: Boolean(battleResult.won) }
-      const prevStars = prog.stageStars[stageConfig.stageId] || 0
-      if (stars > prevStars) {
-        prog.stageStars[stageConfig.stageId] = stars
-      }
-
-      // 发放奖励 —— ⚠️ 修复「重进关卡反复领同一奖励」bug 的关键顺序：
-      //   先把「已领取」标记全部写进 prog 并**立即存盘**，再发放金币/钻石。
-      //   旧写法是「标记 + 当场发放」交织、最后才 saveCampaignProgress；一旦发放或其后代码
-      //   （SP解锁/成就/里程碑…）中途抛异常或页面被打断，标记就没落盘 → 重进该关又当首通再领。
-      //   现在「领过 ⟺ 标记已落盘」原子成立：发放副作用推迟到存盘之后执行。
-      prog.claimedRewards = prog.claimedRewards || {}
-      const pendingGrants = [] // 延后到存盘后执行的发放副作用
-      if (battleResult.won) {
-        // 首通 + 三星
-        if (stageConfig.rewards) {
-          const rewardKey = `${stageConfig.stageId}_first`
-          if (!prog.claimedRewards[rewardKey]) {
-            prog.claimedRewards[rewardKey] = true
-            const r = stageConfig.rewards.firstClear
-            if (r?.coins) pendingGrants.push(() => economy.addCoins(r.coins))
-            if (r?.diamonds) pendingGrants.push(() => economy.addDiamonds(r.diamonds))
-          }
-          if (stars >= 3) {
-            const threeKey = `${stageConfig.stageId}_three`
-            if (!prog.claimedRewards[threeKey]) {
-              prog.claimedRewards[threeKey] = true
-              const r = stageConfig.rewards.threeStars
-              if (r?.coins) pendingGrants.push(() => economy.addCoins(r.coins))
-              if (r?.ssrTicket) pendingGrants.push(() => economy.useSSRTicket())
-            }
-          }
-        }
-
-        // 章节完成奖励（Boss 关首通）
-        const chapterMap = { 'stage_2_8': 'ch2', 'stage_3_8': 'ch3', 'stage_4_8': 'ch4' }
-        const chapterId = chapterMap[stageConfig.stageId]
-        if (chapterId) {
-          const chapterKey = `${chapterId}_complete`
-          if (!prog.claimedRewards[chapterKey]) {
-            prog.claimedRewards[chapterKey] = true
-            if (chapterId === 'ch2') {
-              pendingGrants.push(() => economy.addCoins(500))
-            } else if (chapterId === 'ch3') {
-              pendingGrants.push(() => economy.addCoins(500))
-              pendingGrants.push(() => economy.addDiamonds(10))
-            }
-            // ch4：仅标记"科学家🔬"称号，无金币（UI 从 claimedRewards 读取显示）
-          }
-        }
-
-        // 星数里程碑奖励（走 getTotalStars：只数当前关卡星，防幽灵 key 让里程碑提前发奖）
-        const totalStars = getTotalStars(prog)
-        if (totalStars >= 30 && !prog.claimedRewards['star_milestone_30']) {
-          prog.claimedRewards['star_milestone_30'] = true
-          pendingGrants.push(() => economy.addCoins(500))
-        }
-        if (totalStars >= 45 && !prog.claimedRewards['star_milestone_45']) {
-          prog.claimedRewards['star_milestone_45'] = true
-          pendingGrants.push(() => economy.addCoins(1000))
-        }
-      }
-
-      // ★ 先存盘（持久化 stars + 全部已领标记），再发放 —— 保证「领过 ⟺ 已落盘」
-      saveCampaignProgress(prog)
-      for (const grant of pendingGrants) grant()
-
-      // SP 解锁（Boss 通关）— 幂等、不依赖首通、不涉及 claimedRewards，放存盘之后
-      if (battleResult.won) {
-        const unlockableId = SP_UNLOCK_MAP[stageConfig.stageId]
-        if (unlockableId && !(economy.unlockedSPs || []).includes(unlockableId)) {
-          economy.unlockCampaignSP(unlockableId)
-          setPendingSpUnlock(unlockableId)
-        }
-      }
-      campaignStageRef.current = null
-      // 清除闯关残留的 _campaignEnemy，保留玩家自选卡组
-      setSelectedDeck(prev => {
-        if (!prev) return null
-        const { _campaignEnemy, ...rest } = prev
-        return Object.keys(rest).length > 0 ? rest : null
-      })
-      setScreen('campaign')
-      return
-    }
-
-    // 普通战斗
-    if (battleResult) {
-      const reward = economy.calculateBattleReward(battleResult)
-      economy.claimBattleReward(reward)
-    }
+    const id = campaignStageRef.current?.stageId
+    if (battleResult) await settleBattle(battleResult, attempt)
     campaignStageRef.current = null
-    // 同样清除残留状态
     setSelectedDeck(prev => {
       if (!prev) return null
       const { _campaignEnemy, ...rest } = prev
       return Object.keys(rest).length > 0 ? rest : null
     })
-    setScreen('title')
-  }, [economy, recordBattleAchievements])
+    setScreen(id?.startsWith('daily_') ? 'daily' : id ? 'campaign' : 'title')
+  }, [settleBattle])
 
   function chooseOceanDeck(stage) {
     setOceanRun(null)
@@ -356,7 +234,7 @@ export default function App() {
   }
 
   async function finishOceanStage(result) {
-    const { receipt, unlocked } = await economy.settleOcean(oceanRun.stage, result, oceanRun.attempt)
+    const { receipt, unlocked } = await economy.settleCampaign(oceanRun.stage, result, oceanRun.attempt)
     setOceanReceipt(receipt)
     if (unlocked.length) setPendingAchievements(queue => [...queue, ...unlocked])
   }
@@ -380,7 +258,7 @@ export default function App() {
   // 用独立标记而非 tutorial.graduated —— 后者在进毕业画面前就已置 true，挡不住发奖。
   // 重玩最后一关→「毕业」→「开始自由对战」可重回此处，无幂等防护则每次都发 1400。
   const handleTutorialGraduate = useCallback(() => {
-    claimGraduationReward(economy.addCoins)
+    return economy.transaction(() => claimGraduationReward(economy.addCoins))
   }, [economy])
 
   const [showIntro, setShowIntro] = useState(() =>
@@ -475,7 +353,7 @@ export default function App() {
           <HostBattleScreen
             key={dailyAttempt}
             dailyReward={isDailyBattle ? daily.history.find(entry => campaignEnemy.stageId === `daily_${entry.date}`) : undefined}
-            onBattleEnd={isDailyBattle ? settleDailyBattle : undefined}
+            onBattleEnd={settleBattle}
             onRematch={isDailyBattle ? () => setDailyAttempt(n => n + 1) : undefined}
             playerDeckCards={selectedDeck?.mainCards || playerTestDeck}
             enemyDeckCards={campaignEnemy?.deck || enemyTestDeck}
@@ -573,7 +451,7 @@ export default function App() {
       </Suspense>
 
       <AnimatePresence>
-        {pendingSpUnlock && (
+        {screen !== 'battle' && pendingSpUnlock && (
           <SpUnlockModal
             spId={pendingSpUnlock}
             onClose={() => setPendingSpUnlock(null)}

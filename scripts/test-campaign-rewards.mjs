@@ -2,45 +2,25 @@
 // 闯关战役奖励「只领一次」回归测试
 // 修 bug：某关可反复刷首通奖励（退回地图→重进→再赢→又领 1400）。根因是「已领标记」
 //   没能可靠落盘（旧写法先发放、最后才 saveCampaignProgress，中途异常/打断就丢标记）。
-// 修法：App.jsx 里改「先标记+立即存盘，再发放」；loadCampaignProgress 兜底 claimedRewards。
-// 本测试：① 纯函数驱动 load/save 断言首通只发一次、重进跳过、老档兜底；
-//         ② grep App.jsx 锚点断言「存盘在发放之前」的顺序不被改回。
-import { readFileSync } from 'fs'
-import { fileURLToPath } from 'url'
-import { dirname, join } from 'path'
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+// 直接执行游戏战役结算，验证领取标记、历史存档和中断恢复。
+import assert from 'node:assert/strict'
+import { settleCampaignResult, recoverCampaignResult } from '../src/data/oceanCampaignRewards.js'
 
 // mock localStorage（必须在 import campaignData 前装好）
 const store = {}
 globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v } }
-const { loadCampaignProgress, saveCampaignProgress } = await import(join(ROOT, 'src/data/campaignData.js'))
+const { loadCampaignProgress, campaignData } = await import('../src/data/campaignData.js')
 const KEY = 'bio-heroes-campaign'
 
 let pass = 0, fail = 0
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.error(`❌ ${name}`) } }
 
-// 复刻 App.jsx handleExitBattle 奖励段的**修复后顺序**（先标记+存盘，再发放）
+let attempt = 0
 function clearStage(stageConfig, stars, econ) {
-  const prog = loadCampaignProgress()
-  prog.claimedRewards = prog.claimedRewards || {}
-  const grants = []
-  const rewardKey = `${stageConfig.stageId}_first`
-  if (!prog.claimedRewards[rewardKey]) {
-    prog.claimedRewards[rewardKey] = true
-    const r = stageConfig.rewards.firstClear
-    if (r?.coins) grants.push(() => econ.coins += r.coins)
-  }
-  if (stars >= 3) {
-    const threeKey = `${stageConfig.stageId}_three`
-    if (!prog.claimedRewards[threeKey]) {
-      prog.claimedRewards[threeKey] = true
-      const r = stageConfig.rewards.threeStars
-      if (r?.coins) grants.push(() => econ.coins += r.coins)
-    }
-  }
-  prog.stageStars[stageConfig.stageId] = Math.max(prog.stageStars[stageConfig.stageId] || 0, stars)
-  saveCampaignProgress(prog)         // ★ 先存盘
-  for (const g of grants) g()        // 再发放
+  const result = { won: true, leaderHPPercent: stars === 3 ? 100 : 20, turnsPlayed: 3 }
+  settleCampaignResult({ ...stageConfig, id: stageConfig.stageId }, result, ++attempt,
+    { diamonds: 0, ...econ }, wallet => Object.assign(econ, wallet))
+  delete econ.pendingOceanResult
 }
 
 const stage = { stageId: 'stage_4_4', rewards: { firstClear: { coins: 1400 }, threeStars: { coins: 700 } } }
@@ -86,18 +66,35 @@ const stage = { stageId: 'stage_4_4', rewards: { firstClear: { coins: 1400 }, th
   ok('④ 迁移后已领的关：重打不再发首通', econ.coins === 0)
 }
 
-// ⑤ grep App.jsx：修复顺序「先存盘、后发放」的结构锚点（防被改回）
-{
-  const app = readFileSync(join(ROOT, 'src/App.jsx'), 'utf8')
-  // 抓 handleExitBattle campaign 分支段（pendingGrants 到其后首个 campaignStageRef 清空）
-  const startIdx = app.indexOf('const pendingGrants')
-  const seg = app.slice(startIdx, app.indexOf('campaignStageRef.current = null', startIdx))
-  const saveIdx = seg.indexOf('saveCampaignProgress(prog)')
-  const grantIdx = seg.indexOf('for (const grant of pendingGrants)')
-  ok('⑤ 发放推迟进 pendingGrants（不再当场 addCoins）', /pendingGrants\.push\(\(\)\s*=>\s*economy\.addCoins/.test(seg))
-  ok('⑤ saveCampaignProgress 在发放循环之前（先落盘后发放）', saveIdx >= 0 && grantIdx >= 0 && saveIdx < grantIdx)
-  ok('⑤ 首通标记后才 push 发放（标记与发放解耦）', /prog\.claimedRewards\[rewardKey\] = true/.test(seg))
+// 首胜后补星、同局重试、跨存储写入中断后的恢复。
+for (const failure of ['wallet', 'progress', 'cleanup']) {
+  delete store[KEY]
+  let wallet = { coins: 3000, diamonds: 10 }
+  const boss = { ...campaignData.chapters[3].stages.at(-1), unlockSpId: 'sp_quantum_healer' }
+  const result = { won: true, leaderHPPercent: 20, turnsPlayed: 12 }
+  const write = w => { wallet = structuredClone(w) }
+  const set = localStorage.setItem
+  if (failure === 'progress') localStorage.setItem = () => { throw Error('interrupted') }
+  let writes = 0
+  assert.throws(() => settleCampaignResult(boss, result, 'first', wallet, w => {
+    if (++writes === (failure === 'wallet' ? 1 : failure === 'cleanup' ? 2 : 0)) throw Error('interrupted')
+    write(w)
+  }), /interrupted/)
+  localStorage.setItem = set
+  recoverCampaignResult(wallet, write)
+  settleCampaignResult(boss, result, 'first', wallet, write)
+  assert.equal(wallet.battlesTotal, 1)
+  assert.equal(wallet.coins, 3000 + boss.rewards.firstClear.coins)
+  assert.equal(wallet.pityCounter ?? 0, 0)
+  assert.equal(wallet.collection[boss.unlockSpId], 1)
+  assert.equal(loadCampaignProgress().stageStars[boss.id], 1)
+  const three = { ...result, leaderHPPercent: 100, turnsPlayed: 4 }
+  for (const id of ['second', 'second', 'third']) settleCampaignResult(boss, three, id, wallet, write)
+  assert.equal(wallet.battlesTotal, 3)
+  assert.equal(wallet.coins, 5400)
+  assert.equal(wallet.diamonds, 30)
+  assert.equal(wallet.pityCounter, 49)
+  assert.equal(loadCampaignProgress().stageStars[boss.id], 3)
 }
-
-console.log(`\n${fail === 0 ? '✅' : '⚠️'} campaign-rewards 通过 ${pass} / ${pass + fail}`)
-process.exit(fail === 0 ? 0 : 1)
+if (fail) process.exit(1)
+console.log('campaign rewards', pass, 'checks plus interruption scenarios')

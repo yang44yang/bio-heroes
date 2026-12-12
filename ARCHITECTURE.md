@@ -30,6 +30,8 @@ App.jsx  (screen state + 全局经济/存档/成就编排)
  └─ 'daily'       DailyChallenge       每日挑战
 ```
 
+战役结算共用 [oceanCampaignRewards.js](src/data/oceanCampaignRewards.js)。保留原第五章存档字段，先在钱包内写入奖励及待同步的星数、领取记录，然后同步战役进度。中断后按同一战果恢复。抽卡和领奖共用浏览器 Web Locks，在锁内重读钱包。无锁环境将读取与写入放在同一次同步调用内。
+
 跨屏的持久数据走 hooks：`useEconomy`（金币/钻石/碎片/收藏/进化）、`useDailyChallenge`。存档读写在 `utils/saveManager.js`（`SAVE_KEYS` 单一真相源）+ 各 `data/*` 的 load/save 函数（`loadCampaignProgress` 等），key 前缀 `bio-heroes-*`。
 
 迁移界面框架时，`src/data/` 的卡牌 ID、`src/engine/` 的纯规则与联机消息格式可独立复用。回合编排、选择 SP 与结算后的死亡清理还有一部分在 `useBattle` 内，替换组件前要覆盖这些时序。用同一份旧存档、同一局技能触发与未触发的场面、同一组联机双方可见信息比较迁移前后的结果。

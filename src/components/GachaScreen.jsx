@@ -57,49 +57,52 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
     [banner]
   )
 
+  const [saveFailed, setSaveFailed] = useState(false)
+  async function draw(makeDraw) {
+    if (pulling) return
+    initAudio()
+    setPulling(true)
+    setSaveFailed(false)
+    try {
+      // 锁内重新读取余额、保底和收藏。余额不足时只刷新，不发卡。
+      const result = await economy.transaction(makeDraw)
+      if (!result) {
+        setPulling(false)
+        return
+      }
+      const { beforeCount, newCards, enriched } = result
+      const afterCount = beforeCount + enriched.filter(c => c.isNew).length
+      const crossed = MILESTONES.filter(m => beforeCount < m && afterCount >= m).at(-1)
+      setPendingMilestone(crossed || null)
+      setResults([])
+      setPulled(newCards)
+      setAnimatingCards(enriched)
+    } catch {
+      setPulling(false)
+      setSaveFailed(true)
+    }
+  }
+
   const doPull = (count) => {
     const cost = count === 1 ? economy.SINGLE_COST : economy.MULTI_COST
     if (!economy.canAfford(cost)) return
-    initAudio()
-
-    const beforeCount = ownedDexCount(economy.collection)
-    economy.spendCoins(cost)
-    setPulling(true)
-    setPulled([])
-    setResults([])
-
-    const { pulled: newCards } = pull(count, economy.pityCounter, economy.SSR_PITY)
-    const enriched = economy.pullCards(newCards)
-    const newOwned = enriched.filter(c => c.isNew).length
-    const afterCount = beforeCount + newOwned
-    const crossed = MILESTONES.filter(m => beforeCount < m && afterCount >= m).at(-1)
-    setPendingMilestone(crossed || null)
-    setPulled(newCards)
-    setAnimatingCards(enriched)
+    return draw(wallet => {
+      if (!economy.spendCoins(cost)) return null
+      const beforeCount = ownedDexCount(wallet.collection)
+      const { pulled: newCards } = pull(count, wallet.pityCounter, economy.SSR_PITY)
+      return { beforeCount, newCards, enriched: economy.pullCards(newCards) }
+    })
   }
 
-  // 钻石抽卡：必出 SP。除了「花钻石」和「抽 SP 池」，后面的动画/展示/图鉴/成就全部复用。
-  // ☠️ pullCards 必须传 advancePity: false —— SP 卡的 rarity 字段是 'SSR'，
-  //    默认路径会把金币池辛苦攒的保底**清零**（见 useEconomy.pullCards 的注释）。
   const doSpPull = () => {
-    if (pulling) return
     if (!economy.canAffordDiamonds(economy.SP_PULL_COST)) return
-    initAudio()
-
-    const beforeCount = ownedDexCount(economy.collection)
-    economy.spendDiamonds(economy.SP_PULL_COST)
-    setPulling(true)
-    setPulled([])
-    setResults([])
-
-    const newCards = pullSp()
-    const enriched = economy.pullCards(newCards, { advancePity: false })
-    const newOwned = enriched.filter(c => c.isNew).length
-    const afterCount = beforeCount + newOwned
-    const crossed = MILESTONES.filter(m => beforeCount < m && afterCount >= m).at(-1)
-    setPendingMilestone(crossed || null)
-    setPulled(newCards)
-    setAnimatingCards(enriched)
+    return draw(wallet => {
+      if (!economy.spendDiamonds(economy.SP_PULL_COST)) return null
+      const beforeCount = ownedDexCount(wallet.collection)
+      const newCards = pullSp()
+      const enriched = economy.pullCards(newCards, { advancePity: false })
+      return { beforeCount, newCards, enriched }
+    })
   }
 
   const handleAnimationDone = () => {
@@ -244,6 +247,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
         </motion.button>
       </div>
 
+      {saveFailed && <p role="alert">{t('gacha.saveFailed')}</p>}
       {!economy.canAfford(economy.MULTI_COST) && <div className="mb-5 text-center text-sm">
         <p>{[!economy.canAfford(economy.SINGLE_COST) && t('gacha.shortSingle', { n: economy.SINGLE_COST - economy.coins }),
           t('gacha.shortTen', { n: economy.MULTI_COST - economy.coins })].filter(Boolean).join(' · ')}</p>

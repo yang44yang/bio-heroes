@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
-import { exportSave, readSaveFile, applySaveData, resetSave } from '../utils/saveManager'
+import { exportSave, readSaveFile, applySaveData, resetSave, withWalletLock } from '../utils/saveManager'
 import { getQuizMode, setQuizMode } from '../utils/settings'
 import MenuIcon from './MenuIcon'
 import { AppearanceOptions } from '../appearance/ThemeBar'
@@ -69,9 +69,7 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
     const result = await readSaveFile(file)
     if (sequence !== importSequence.current || !fileRef.current?.isConnected) return
     if (result.success) {
-      let current = {}
-      try { current = JSON.parse(localStorage.getItem('bio-heroes-economy')) || {} } catch { /* Damaged local wallet can still be restored. */ }
-      setPendingImport({ ...result, name: file.name, currentCoins: current.coins ?? 0 })
+      setPendingImport({ ...result, name: file.name })
       setImportMsg(null)
     } else setImportMsg(result)
   }
@@ -96,9 +94,9 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
   }
   const dialog = useDialogFocus(open, pendingImport ? cancelImport : closeMenu)
 
-  const confirmImport = () => {
+  const confirmImport = async () => {
     try {
-      applySaveData(pendingImport.data)
+      await withWalletLock(() => applySaveData(pendingImport.data))
       window.location.reload()
     } catch {
       setPendingImport(null)
@@ -106,9 +104,9 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
     }
   }
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (window.confirm(t('menu.confirmReset'))) {
-      resetSave()
+      await withWalletLock(resetSave)
       window.location.reload()
     }
   }
@@ -152,7 +150,10 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
                 <p className="break-words">{pendingImport.name}</p>
                 <p>{t('menu.backupDate', { date: pendingImport.data._meta.exportedAt?.slice(0,10) || '—' })}</p>
                 {pendingImport.coins != null && <p>{t('menu.walletCompare', { before: pendingImport.currentCoins, after: pendingImport.coins })}</p>}
-                <p>{t('menu.importScope')}</p>
+                {pendingImport.missingCards > 0 && <p role="alert" className="font-bold text-amber-200">
+                  {t('menu.missingCards', { n: pendingImport.missingCards })}
+                </p>}
+                <p>{t(pendingImport.data._meta.format === 3 ? 'menu.fullImportScope' : 'menu.importScope')}</p>
                 <div className="flex flex-wrap gap-3">
                   <button autoFocus type="button" onClick={cancelImport}>{t('menu.keepSave')}</button>
                   <button type="button" className="rounded bg-blue-600 px-3 py-2 text-white" onClick={confirmImport}>{t('menu.applySave')}</button>

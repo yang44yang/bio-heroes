@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { getEvolutionTarget } from '../data/evolutions.js'
-import { settleOceanResult, recoverOceanResult } from '../data/oceanCampaignRewards.js'
-import { migrateData } from '../utils/saveManager.js'
+import { settleCampaignResult, recoverCampaignResult, recentCards, SSR_PITY } from '../data/oceanCampaignRewards.js'
+import { migrateData, withWalletLock } from '../utils/saveManager.js'
 import { STARTER_COLLECTION, STARTER_EVENT_CARDS } from '../data/starterPack.js'
 
 const STORAGE_KEY = 'bio-heroes-economy'
@@ -15,7 +15,7 @@ const DEFAULT_STATE = {
   fragments: {},             // 碎片 { cardId: count }
   pityCounter: 0,           // SSR 保底计数器
   totalPulls: 0,
-  unlockedSPs: [],          // campaign 通关解锁记录 — 驱动首次解锁庆祝弹窗(App.jsx:213) + loadEconomy 老存档迁移回填(L76)。⚠️拥有真相源是 collection；此数组别删（删了修复前已通关玩家的迁移会断）
+  unlockedSPs: [], // 解锁记录用于旧档补齐，实际卡数以 collection 为准。
   unlockedAchievements: [], // 已解锁的主题成就 ID 列表（向后兼容：老存档默认空数组）
   battlesWon: 0,            // 累计胜场（战斗成就用，向后兼容默认 0）
   battlesTotal: 0,          // 累计场次
@@ -29,10 +29,6 @@ function arrayToCollectionMap(ids) {
   return map
 }
 
-function recentCards(previous, gained) {
-  return [...new Set([...gained].reverse().concat(Array.isArray(previous) ? previous : []))].slice(0, 3)
-}
-
 function loadEconomy() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -41,7 +37,7 @@ function loadEconomy() {
       const migrated = migrateData(parsed)
       const st = { ...DEFAULT_STATE, ...(migrated || parsed) }
       // 迁移：历史 campaign 通关解锁的 SP 只写进了 unlockedSPs、未进 collection（旧 bug）→ 回填使其真正可用。
-      // 幂等；与 unlockCampaignSP 的写库互补（①管本局新解锁即时显示，②管历史存档）。
+      // 与新战役结算同步写入收藏的逻辑互补。
       st.collection = { ...st.collection }
       for (const id of st.unlockedSPs || []) if (!st.collection[id]) st.collection[id] = 1
       return st
@@ -64,67 +60,97 @@ function saveEconomy(state) {
  * 管理金币/钻石/卡牌收藏/碎片/保底计数
  */
 export function useEconomy() {
-  const [state, setState] = useState(() => recoverOceanResult(loadEconomy(), saveEconomy))
+  const [state, renderWallet] = useState(() => recoverCampaignResult(loadEconomy(), saveEconomy))
   const stateRef = useRef(state)
-  const persisted = useRef(null)
-  const settleOcean = useCallback((stage, result, attempt) => {
-    const commit = () => {
-      const settled = settleOceanResult(stage, result, attempt, loadEconomy(), saveEconomy)
-      persisted.current = settled.wallet
-      stateRef.current = settled.wallet
-      setState(settled.wallet)
-      return settled
-    }
-    return navigator.locks ? navigator.locks.request(STORAGE_KEY, commit) : Promise.resolve().then(commit)
-  }, [])
+  const batching = useRef(false)
 
-  // Auto-save on state change + 同步最新 state 到 ref（供 pullCards 同步计算结果使用）
+  // 状态渲染只读。每次独立操作都从存储重新读取，避免旧标签页把余额写回去。
+  const refresh = useCallback(() => {
+    if (!batching.current) stateRef.current = recoverCampaignResult(loadEconomy(), saveEconomy)
+    return stateRef.current
+  }, [])
+  // 扣费和获得卡牌等关联操作仅提交一次。回调必须同步，不在写锁中等待界面操作。
+  const transaction = useCallback(action => withWalletLock(() => {
+    const before = refresh()
+    batching.current = true
+    try {
+      const result = action(before)
+      if (before !== stateRef.current) saveEconomy(stateRef.current)
+      renderWallet(stateRef.current)
+      return result
+    } catch (error) {
+      stateRef.current = before
+      throw error
+    } finally {
+      batching.current = false
+    }
+  }), [refresh])
+
+  const updateWallet = useCallback(update => {
+    if (typeof update === 'function') {
+      if (!batching.current) {
+        return transaction(before => { stateRef.current = update(before) })
+      }
+      stateRef.current = update(stateRef.current)
+    } else {
+      // 单独调用扣费等同步接口时也立即持久化。正常抽卡、战绩更新走上面的批量提交。
+      stateRef.current = update
+      if (!batching.current) {
+        saveEconomy(update)
+        renderWallet(update)
+      }
+    }
+  }, [transaction])
+
+  const settleCampaign = useCallback((stage, result, attempt) => withWalletLock(() => {
+    const settled = settleCampaignResult(stage, result, attempt, loadEconomy(), saveEconomy)
+    stateRef.current = settled.wallet
+    renderWallet(settled.wallet)
+    return settled
+  }), [])
+
   useEffect(() => {
-    stateRef.current = state
-    if (persisted.current !== state) saveEconomy(state)
-  }, [state])
+    if (localStorage.getItem(STORAGE_KEY) == null) saveEconomy(stateRef.current)
+    function sync(event) {
+      // 另一页可能正在清理待写入的进度，此处只同步显示，不能抢先回写钱包。
+      if (event.key === STORAGE_KEY || event.key == null) renderWallet(loadEconomy())
+    }
+    window.addEventListener?.('storage', sync)
+    return () => window.removeEventListener?.('storage', sync)
+  }, [])
 
   // === 货币操作 ===
-
   const addCoins = useCallback((amount) => {
-    setState(prev => ({ ...prev, coins: prev.coins + amount }))
-  }, [])
+    updateWallet(prev => ({ ...prev, coins: prev.coins + amount }))
+  }, [updateWallet])
 
-  // ☠️ 钻石此前**只进不出**：有 addDiamonds、没有 spendDiamonds，canAfford 只看金币。
-  //    而首页和抽卡界面都常驻显示 💎N、闯关还专门奖励「+10💎」——
-  //    打通全部 29 关攒 90 颗、一颗花不掉。数字在涨但什么都不是，比没有更难受。
-  // ☠️ 必须和 spendCoins 用**同一套同步 stateRef 模式**（见下方 spendCoins 的注释）：
-  //    doSpPull 先 spendDiamonds 再同步调 pullCards，而 pullCards 读 stateRef.current
-  //    重建整份 state 后覆盖式 setState。只用函数式 setState 的话，updater 还没跑，
-  //    pullCards 就读到未扣款的旧 diamonds 并把扣款覆盖掉 → **抽卡不消耗钻石**。
-  //    第一版就是这么写的，浏览器实测抽完 40 钻纹丝不动（守卫当时没抓到，已补 ①-2）。
   const spendDiamonds = useCallback((amount) => {
+    refresh()
     const prev = stateRef.current
-    if ((prev.diamonds || 0) < amount) return
+    if ((prev.diamonds || 0) < amount) return false
     const next = { ...prev, diamonds: prev.diamonds - amount }
     stateRef.current = next
-    setState(next)
-  }, [])
+    updateWallet(next)
+    return true
+  }, [refresh, updateWallet])
 
   const canAffordDiamonds = useCallback((amount) => {
     return (state.diamonds || 0) >= amount
   }, [state.diamonds])
 
   const addDiamonds = useCallback((amount) => {
-    setState(prev => ({ ...prev, diamonds: (prev.diamonds || 0) + amount }))
-  }, [])
+    updateWallet(prev => ({ ...prev, diamonds: (prev.diamonds || 0) + amount }))
+  }, [updateWallet])
 
   const spendCoins = useCallback((amount) => {
-    // 必须同步更新 stateRef.current：抽卡时 doPull 先 spendCoins 再同步调 pullCards，
-    // 而 pullCards 读 stateRef.current 重建整份 state 后 setState（覆盖式）。若这里只用
-    // 函数式 setState（updater 在事件结束后才跑、不更新 ref），pullCards 会读到未扣款的旧 coins
-    // 并把扣款覆盖掉 → "抽卡不消耗金币"。改用与 pullCards 同款的同步 stateRef 模式。
+    refresh()
     const prev = stateRef.current
-    if (prev.coins < amount) return
+    if (prev.coins < amount) return false
     const next = { ...prev, coins: prev.coins - amount }
     stateRef.current = next
-    setState(next)
-  }, [])
+    updateWallet(next)
+    return true
+  }, [refresh, updateWallet])
 
   const canAfford = useCallback((amount) => {
     return state.coins >= amount
@@ -148,17 +174,17 @@ export function useEconomy() {
   }, [])
 
   const claimBattleReward = useCallback((reward) => {
-    setState(prev => ({
+    updateWallet(prev => ({
       ...prev,
       coins: prev.coins + reward.coins,
     }))
-  }, [])
+  }, [updateWallet])
 
   // === 抽卡 ===
 
   const SINGLE_COST = 100
   const MULTI_COST = 900  // 十连 = 9 次价格
-  const SSR_PITY = 50
+
   // 钻石抽卡定价。全游戏可得 90 钻（开局 10 + 闯关 80）→ 正好 4 次。
   // 节奏：每打通一章都攒得出一次，最后一章还多一次。20 这个数 7 岁也算得清。
   // ⚠️ 改这个数、或改闯关的钻石奖励，守卫 test-diamond-gacha ④ 会重新核对次数是否还在 2~6 次。
@@ -177,7 +203,8 @@ export function useEconomy() {
    */
   const pullCards = useCallback((pulledCards, { advancePity = true } = {}) => {
     // 持有量未达 MAX_COPIES_PER_CARD → 入库 +1; 否则转碎片
-    // 用 stateRef 读当前 state 同步算 results，再 setState 更新；保证返回值一定有效（不依赖 setState updater 的执行时机）
+    // 使用本次扣费后的钱包计算卡牌、保底和碎片。
+    refresh()
     const prev = stateRef.current
     const newCollection = { ...prev.collection }
     const newFragments = { ...prev.fragments }
@@ -222,10 +249,9 @@ export function useEconomy() {
       totalPulls: prev.totalPulls + pulledCards.length,
       recentCardIds: recentCards(prev.recentCardIds, results.filter(card => !card.isDupe).map(card => card.id)),
     }
-    stateRef.current = nextState
-    setState(nextState)
+    updateWallet(nextState)
     return results
-  }, [])
+  }, [refresh, updateWallet])
 
   // === 进化 ===
 
@@ -256,7 +282,7 @@ export function useEconomy() {
     if (!evo) return false
 
     let success = false
-    setState(prev => {
+    updateWallet(prev => {
       if (!prev.collection[cardId]) return prev
       const have = prev.fragments[cardId] || 0
       if (have < evo.fragmentCost) return prev
@@ -278,18 +304,18 @@ export function useEconomy() {
       }
     })
     return success
-  }, [])
+  }, [updateWallet])
 
   // SSR保底券：下次抽卡必出SSR（设pity到49，下一抽触发硬保底50）
   const useSSRTicket = useCallback(() => {
-    setState(prev => ({ ...prev, pityCounter: SSR_PITY - 1 }))
-  }, [])
+    updateWallet(prev => ({ ...prev, pityCounter: SSR_PITY - 1 }))
+  }, [updateWallet])
 
   // === 碎片商店 ===
   const FRAGMENT_TO_COIN_RATE = 2  // 1 碎片 = 2 金币
 
   const sellFragments = useCallback((cardId, count) => {
-    setState(prev => {
+    updateWallet(prev => {
       const have = prev.fragments[cardId] || 0
       const sellCount = Math.min(have, Math.max(0, Math.floor(count)))
       if (sellCount <= 0) return prev
@@ -303,20 +329,20 @@ export function useEconomy() {
         coins: prev.coins + sellCount * FRAGMENT_TO_COIN_RATE,
       }
     })
-  }, [])
+  }, [updateWallet])
 
   // 加碎片（每日挑战等奖励用；幂等加法，复刻 pullCards 的 fragments 写法）
   const addFragments = useCallback((cardId, count) => {
     if (!cardId || !count) return
-    setState(prev => ({
+    updateWallet(prev => ({
       ...prev,
       fragments: { ...prev.fragments, [cardId]: (prev.fragments[cardId] || 0) + count },
     }))
-  }, [])
+  }, [updateWallet])
 
   // 一键卖出所有"无进化路径"的碎片
   const sellAllUnusedFragments = useCallback(() => {
-    setState(prev => {
+    updateWallet(prev => {
       const newFragments = { ...prev.fragments }
       let totalCoins = 0
       for (const cardId of Object.keys(prev.fragments)) {
@@ -331,47 +357,31 @@ export function useEconomy() {
         coins: prev.coins + totalCoins,
       }
     })
-  }, [])
+  }, [updateWallet])
 
   // 清除新玩家标记
   const dismissNewPlayer = useCallback(() => {
-    setState(prev => {
+    updateWallet(prev => {
       const { isNewPlayer, ...rest } = prev
       return rest
     })
-  }, [])
-
-  // 通关解锁 campaign_only SP 卡（幂等：已解锁则不变）
-  const unlockCampaignSP = useCallback((spId) => {
-    // ⚠️ 必须同步 stateRef（非函数式 setState）：handleExitBattle 里本调用之后还会跑多个 addCoins，
-    // 用函数式更新会有被覆盖式写回覆盖的风险（bug20260622 同款）。沿用 spendCoins/pullCards 同款模式。
-    const prev = stateRef.current
-    if ((prev.unlockedSPs || []).includes(spId)) return // 幂等
-    const next = {
-      ...prev,
-      unlockedSPs: [...(prev.unlockedSPs || []), spId],
-      recentCardIds: prev.collection[spId] ? prev.recentCardIds : recentCards(prev.recentCardIds, [spId]),
-      // 真正进库（镜像 pullCards）：DeckBuilder/图鉴 只认 collection，不写就永远进不了卡组 → 解锁=空欢喜
-      collection: { ...prev.collection, [spId]: prev.collection[spId] || 1 },
-    }
-    stateRef.current = next
-    setState(next)
-  }, [])
+  }, [updateWallet])
 
   // 标记成就为已解锁（幂等，支持批量）
   const markAchievementsUnlocked = useCallback((achievementIds) => {
     if (!achievementIds || achievementIds.length === 0) return
-    setState(prev => {
+    updateWallet(prev => {
       const list = prev.unlockedAchievements || []
       const toAdd = achievementIds.filter(id => !list.includes(id))
       if (toAdd.length === 0) return prev
       return { ...prev, unlockedAchievements: [...list, ...toAdd] }
     })
-  }, [])
+  }, [updateWallet])
 
   // 累计战斗/答题统计（成就用）— stateRef 模式（同 pullCards）同步累加并返回新快照，
   // 供成就检测立即读取，避免 setState 异步导致读到旧值
   const recordBattleResult = useCallback((battleResult) => {
+    refresh()
     const prev = stateRef.current
     const next = {
       ...prev,
@@ -380,15 +390,14 @@ export function useEconomy() {
       quizCorrectTotal: (prev.quizCorrectTotal || 0) + (battleResult.quizCorrect || 0),
       quizTotalAnswered: (prev.quizTotalAnswered || 0) + (battleResult.quizTotal || 0),
     }
-    stateRef.current = next
-    setState(next)
+    updateWallet(next)
     return {
       battlesWon: next.battlesWon,
       battlesTotal: next.battlesTotal,
       quizCorrectTotal: next.quizCorrectTotal,
       quizTotalAnswered: next.quizTotalAnswered,
     }
-  }, [])
+  }, [refresh, updateWallet])
 
   return {
     coins: state.coins,
@@ -414,7 +423,8 @@ export function useEconomy() {
     canAffordDiamonds,
     calculateBattleReward,
     claimBattleReward,
-    settleOcean,
+    settleCampaign,
+    transaction,
     pullCards,
     checkEvolution,
     evolveCard,
@@ -423,7 +433,6 @@ export function useEconomy() {
     sellFragments,
     sellAllUnusedFragments,
     addFragments,
-    unlockCampaignSP,
     markAchievementsUnlocked,
     recordBattleResult,
 

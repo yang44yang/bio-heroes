@@ -13,13 +13,13 @@ export function localDateStr(date) {
 }
 // 距 1970-01-01 的本地天数(同一天任何时刻/任何设备一致)
 export function dayNumber(dateStr) {
-  return Math.floor(Date.parse(dateStr + 'T00:00:00') / 86400000)
+  return Math.floor(Date.parse(dateStr + 'T00:00:00Z') / 86400000)
 }
 export function dayOfWeek(dateStr) {
   return new Date(dateStr + 'T00:00:00').getDay() // 0=周日
 }
 export function prevDateStr(dateStr) {
-  return localDateStr(new Date(Date.parse(dateStr + 'T00:00:00') - 86400000))
+  return new Date((dayNumber(dateStr) - 1) * 86400000).toISOString().slice(0, 10)
 }
 // 安全取模(负数也回正)
 function pick(arr, n) {

@@ -21,9 +21,9 @@ import { FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS, AWAKEN_FULL, AWAKEN_PARTIAL
  * @param {Object} opts - { awakened, partialAwaken }
  */
 export function getEffectiveAtk(atk, opts = {}) {
-  if (opts.awakened) return Math.round(atk * AWAKEN_FULL)
-  if (opts.partialAwaken) return Math.round(atk * AWAKEN_PARTIAL)
-  return atk
+  const multiplier = opts.awakened ? AWAKEN_FULL : opts.partialAwaken ? AWAKEN_PARTIAL : 1
+  const base = multiplier === 1 ? atk : Math.round(atk * multiplier)
+  return opts.scientist ? Math.floor(base * 1.2) : base
 }
 
 /**
