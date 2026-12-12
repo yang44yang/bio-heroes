@@ -1,6 +1,7 @@
 # Bio Heroes Session State
-## 战役、存档与联机审计修复（2026-12-12，本地）
-- 分支 `codex/audit-fixes` 基于 `98c894e`。11 项修复及验证见 [CHANGELOG](CHANGELOG.md)。正常升级沿用收藏，手动恢复完整备份会清空当时为空的项目。未批量补发历史奖励。未推送或上线。正式站仍为原版，后续发布前需确认。
+## 战役、存档与联机审计修复（2026-12-12，已上线）
+- 基于 `98c894e` 的 11 项修复已随 [904b872](https://github.com/yang44yang/bio-heroes/commit/904b872a5a3b522fd329a90ce0aede3fa4f4af8b) 同步 GitHub main，[CI](https://github.com/yang44yang/bio-heroes/actions/runs/48978880637) 通过。[正式站](https://bio.socialcontract.capital/)已逐一核验首页、203 个构建文件和 17 个沿用的旧版脚本。回退包见 [CHANGELOG](CHANGELOG.md)。
+- 合成旧档从离线打开到联网刷新、再离线打开，157 种、313 张卡及全部 13 项数据保持一致。正常升级无需导入备份。手动确认恢复完整备份会还原当时的空项。未批量补发历史奖励。下一步用实体 iPad 验证主屏启动，用两台设备复测弱网答题和续局。
 ## 营地标志、设置与教学（2026-12-05）
 - 叶片罗盘与设置线条图标已随 [be509c8](https://github.com/yang44yang/bio-heroes/commit/be509c89257a68af01137f18a1cf7930e5791474) 上线，正式站已验新旧缓存和 203 个文件。[设置画面](outputs/ui-review/营地设置·手机.png)。营地已按方案二上线「抽卡」和「每日挑战」两张活动卡。正式站已验手机、桌面、经典和水彩双主题的入口与返回，以及 201 个公开文件。游戏版本 [8916f76](https://github.com/yang44yang/bio-heroes/commit/8916f767f649a1c83d2fb5db3532a49b1d2b3658)，详见[变更记录](CHANGELOG.md)。
 - [新版教学邀请](https://bio.socialcontract.capital/?home=camp&edition=first-battle)已向所有存档开放一次。正式站已验已毕业、曾跳过和新玩家，旧缓存普通刷新后可见，重玩保留第五章续关位置。游戏版本 [c09a4ae](https://github.com/yang44yang/bio-heroes/commit/c09a4ae0771dfefb92018d2ff117c39fddc8aa43)。第一课已接入四步战前指南。蚂蚁的「刚上场」和「可以出击」随真实回合切换，提示覆盖经典、水彩及中英文。已随 [5bfbf03](https://github.com/yang44yang/bio-heroes/commit/5bfbf0331575541ef757342f8612a17880bbe6dd) 正式上线，201/201 文件一致，正式站已通关五课并验领奖。
