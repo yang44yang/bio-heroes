@@ -67,6 +67,8 @@ fi
 
 ## 3. 部署回验（`npm run deploy` 的回执不算数，曾整晚没落地）
 
+对 [bio.impermanence.cc](https://bio.impermanence.cc/) 和 [bio.socialcontract.capital](https://bio.socialcontract.capital/) 分别核验。涉及域名或反代变更时，检查两边的 `/api/health` 都返回包含 `ok: true` 的 JSON，再用两个独立浏览器环境分别从两站进入同一房间，确认双方可以交接回合。存档和离线缓存按网址隔离，使用测试存档核对导出和导入。
+
 1. 从获准的游戏提交运行 `npm run build`，按相对路径记录 `dist/` 内每个文件的 SHA-256。发布后只读获取正式域名根路径和每个文件，根路径单独与 `dist/index.html` 比较。记录匹配数，旧版保留资源另列。遇到差异先核对提交、构建环境与扫描范围，再判断是否需要发布。
    - Tailwind 会扫描本地文件。若同一提交生成不同的 CSS，先用干净的源码副本对照。可在本机用 `.ignore` 隔离与项目无关的演示和草稿。它也影响部分搜索工具，Git 仍会显示这些文件。
 2. `grep -l 关键字 dist/assets/*.js` 找出承载该功能的 chunk。教学/PvP/抽卡/Card 都在 lazy chunk 里，entry 里搜不到。

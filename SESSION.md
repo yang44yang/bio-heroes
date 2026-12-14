@@ -1,5 +1,10 @@
 # 生物英雄传 · 当前交接
 
+## 2026-12-14 · 两个正式入口已上线
+
+- [新网址](https://bio.impermanence.cc/)与[原网址](https://bio.socialcontract.capital/)共用游戏文件和联机中继，均可直接进入。游戏版本仍为 [904b872](https://github.com/yang44yang/bio-heroes/commit/904b872a5a3b522fd329a90ce0aede3fa4f4af8b)。本次只新增 DNS 记录和 Caddy 站点名，未重传游戏或重启中继。
+- 两站各核对首页、203 个构建文件和 17 个保留脚本。新站建房、旧站加入并交接回合通过。进度按网址分开，[换站时导出再导入](README.md)。首次导入后先联网刷新一次再离线打开。详见[回验记录](CHANGELOG.md)和[部署说明](DEPLOY.md)。
+
 ## 2026-12-14 · 新卡美术已确认
 
 所有阵营的新增生物卡、事件卡和 SP 按[新卡绘画标准](docs/card-art.md)执行。参考恐龙第四版的四张原图，保留动作、纸白和适中的水彩浓淡。用原卡混排和手机六格验收。仅确认画风，未向游戏加入新卡。
@@ -9,9 +14,8 @@
 - [ ] 第六章先讨论[《恐龙世界 · 谁拼错了霸王龙？》](docs/dinosaur-world.md)。先试三角龙、剑龙的两种站位，再由齐齐给迅猛龙定出场条件。五场主线和三个可选小委托均为提案。《显微镜侦探社》保留为后续候选。
 - [ ] [五章剧情与战中发现《来自黑暗花园的明信片》](docs/content-roadmap.md)已收录，暂缓接入。下次先试 3-1 换站位、5-4 找两位寄信人、2-1 三图排序。原电脑的 `SESSION.local.md` 有逐关提案和试玩入口。
 
-## 版本与交付（2026-12-12）
+## 主目录与交付
 
-- [正式站](https://bio.socialcontract.capital/)的游戏提交为 [904b872](https://github.com/yang44yang/bio-heroes/commit/904b872a5a3b522fd329a90ce0aede3fa4f4af8b)。本次交付协作说明与同步工具。根路径和 203 个构建文件与本次构建一致，另验 17 个旧版脚本。保留线上文件。
 - 曾从独立工作树发布，导致主目录落后 61 个提交。已快进至当时的 GitHub 主线 `14e02a7`。以新获取的 `origin/main` 确认当前版本，不要把历史提交号写死在同步命令中。
 - 接手和每次更新 GitHub 主线后运行 `python3 scripts/sync-main.py`。收尾加 `--check`，确认主目录领先和落后都为 0。已安装别名的仓库可用 `git sync-main`。见[交付约定](AGENTS.md)和[同步方法](docs/VERIFY.md#主目录与-github-对齐)。
 - 私人草稿和独立试玩保留在原电脑。如有 `SESSION.local.md` 和 `CHANGELOG.local.md`，在主目录查阅，避免写入共享历史。

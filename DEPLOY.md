@@ -1,6 +1,6 @@
 # Bio Heroes 部署交接
 
-[正式站](https://bio.socialcontract.capital/)的当前发布记录见 [SESSION.md](SESSION.md) 和 [CHANGELOG.md](CHANGELOG.md)。项目代码和文档按[协作约定](AGENTS.md)同步 GitHub。正式站、联机中继及共享配置分别按任务范围操作。下方早期架构讨论保留作参考。
+[正式站](https://bio.impermanence.cc/)和[原地址](https://bio.socialcontract.capital/)的当前发布记录见 [SESSION.md](SESSION.md) 和 [CHANGELOG.md](CHANGELOG.md)。项目代码和文档按[协作约定](AGENTS.md)同步 GitHub。正式站、联机中继及共享配置分别按任务范围操作。下方早期架构讨论保留作参考。
 
 ---
 
@@ -11,8 +11,9 @@
    │
    └─ rsync → VPS(搬瓦工 CN2 GIA · 67.230.186.254 · Debian 12)
         Caddy 2(自动 HTTPS,现行配置:VPS /etc/caddy/Caddyfile)
-        ├─ socialcontract.capital       → /var/www/spacev(SpaceV 主站,勿动)
-        ├─ bio.socialcontract.capital   → /var/www/bio(本游戏)
+        ├─ socialcontract.capital、impermanence.cc → /var/www/spacev（个人站）
+        ├─ bio.impermanence.cc、bio.socialcontract.capital → /var/www/bio（共用游戏文件）
+        │  └─ 两个游戏域名的 /api/* → 127.0.0.1:3002（联机中继）
         └─ 主站 /api/* → 127.0.0.1:3001(阅读计数,与游戏无关)
 
 DNS:Cloudflare 仅解析(灰云 DNS only,不套 CDN——国内直连是刻意决策,勿开橙云)
@@ -24,13 +25,13 @@ Vercel(bio-heroes.vercel.app):保留作海外镜像/预览,git push 仍自动部
 - 接手时运行 `python3 scripts/sync-main.py`。推送到 GitHub main 后也运行一次，包含独立工作树的推送和最后的文档提交。按[对齐步骤](docs/VERIFY.md#主目录与-github-对齐)回验主目录。
 - 只有明确授权发布前端时才操作正式站。先核对待发构建与正式站的每个文件。若内容一致，记录结果并保留现有资源。若有改动，先归档并校验旧版，记录游戏提交及资源清单。最近一次发布采用先传新资源、最后切换首页、保留旧脚本的方式，见[发布记录](CHANGELOG.md)。
 - `npm run deploy` 使用 `rsync --delete`，会删除构建清单外的文件。要保留旧脚本时不要直接运行。中继、共享 Caddy 和主站另行管理，见 §3 和 §4.3。
-- 发布后按 [VERIFY 第 3 节](docs/VERIFY.md) 对比首页与全部构建文件。验证已打开的旧页面、联网刷新及再次离线打开。记录实际部署的游戏版本，另列 GitHub 后续交接提交。
+- 两个游戏域名只需发布一次。发布后按 [VERIFY 第 3 节](docs/VERIFY.md) 分别对比首页与全部构建文件。验证已打开的旧页面、联网刷新及再次离线打开。记录实际部署的游戏版本，另列 GitHub 后续交接提交。
 
 ## 3. Caddy 配置归属
 
 现行配置以 VPS `/etc/caddy/Caddyfile` 为准；网站项目中的 `deploy/Caddyfile` 是旧模板，不能直接覆盖线上。
 
-修改前必须读取 网站项目 `spacev/deploy/README.md` 中的「共享 Caddy 配置维护」。本项目只说明 `bio.socialcontract.capital`、`/var/www/bio` 和已有 `/api/*`／中继的职责，不另维护配置发布或回退步骤。前端 `npm run deploy` 与中继 `deploy:api` 不包含共享配置变更授权；配置变更与回退按共用流程处理，保护其他站点和游戏。
+修改前必须读取网站项目 `spacev/deploy/README.md` 中的「共享 Caddy 配置维护」。本项目只说明两个游戏域名、`/var/www/bio` 和已有 `/api/*`／中继的职责，不另维护配置发布或回退步骤。前端 `npm run deploy` 与中继 `deploy:api` 不包含共享配置变更授权。配置变更与回退按共用流程处理，保护其他站点和游戏。
 
 ## 4. PvP 对战 + 云存档:已决架构
 
