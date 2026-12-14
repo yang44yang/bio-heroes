@@ -78,6 +78,8 @@ node previews/card-themes/build-index.mjs outputs/ui-review/全卡面索引.html
 
 全卡面修订另从游戏图鉴逐张打开 157 张详情，逐张验证 154 张可抽卡的翻牌、首次获得及结果，另外 3 张属于战役奖励。核验了组牌主卡及 SP 两栏、十连中场答题后 10 张结果的图片和角标、五个教学关合计 54 步。教学第一关切换经典与水彩后仍停在同一步。320、390、768、1024 像素宽度下均可看到「结束回合」。
 
+新增卡图先按[绘画标准](card-art.md)对照第四版样张，保存同类卡混排、详情和手机六格截图，检查颜色、留白与裁切。
+
 `npm test` 会核验正式卡图的覆盖、WebP 文件与重复图，以及教学卡和分身的插画映射。安装 Playwright 与 Chromium 的环境还可运行 `node scripts/audit-watercolor-draw.mjs`，从单文件游戏重跑诺如病毒单抽及全部图鉴详情。已有独立安装时可用 `PLAYWRIGHT_MODULE` 指定模块位置，使用系统 Chrome 时可设置 `BROWSER_CHANNEL=chrome`。
 
 | 宽 × 高 | 覆盖 |

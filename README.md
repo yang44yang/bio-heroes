@@ -21,6 +21,6 @@ npm run dev
 | --- | --- |
 | 第一次参与开发，或换一个 AI 工具 | 阅读[协作约定](AGENTS.md)，再看[当前交接](SESSION.md)。也可以把这两个文件直接交给工具阅读。 |
 | 确认关卡与线上版本 | 正式战役共 5 章、34 关、102 星。见[第五章玩法](docs/game-rules.md#第五章海洋深渊)和[版本核验](docs/VERIFY.md#主目录与-github-对齐)。 |
-| 理解游戏、设计新卡 | [现行玩法](docs/game-rules.md)、[卡牌设计手册](docs/card-design.md) |
+| 理解游戏、设计新卡 | [现行玩法](docs/game-rules.md)、[卡牌设计手册](docs/card-design.md)、[新卡绘画标准与样张](docs/card-art.md) |
 | 找到代码入口或更换技术框架 | [架构地图](ARCHITECTURE.md)说明当前界面、战斗引擎、数据、存档和联机的边界。 |
 | 验收、发布或回查历史 | [验证方法](docs/VERIFY.md)、[部署说明](DEPLOY.md)、[变更记录](CHANGELOG.md) |
