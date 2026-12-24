@@ -92,6 +92,23 @@ export function reconcileFieldAuras(state) {
   return next
 }
 
+// An environment event specifies a loss on the visible card. Undo the hunters'
+// scaling first so FIELD_UPDATE won't scale that loss a second time. A mask's
+// fixed subtraction already preserves the size of a loss above zero.
+export function withVisibleAttack(card, atk) {
+  if (card.faction !== 'body' || !card.fieldAura) return { ...card, atk }
+  let base = atk
+  for (let i = 0; i < card.fieldAura.count; i++) base = Math.ceil(base * 5 / 4)
+  return { ...card, atk, fieldAura: { ...card.fieldAura, atk: base - atk } }
+}
+
+// Status amounts are stored before the aura so they remain reversible even
+// after a hunter leaves. The detail panel reports what expiry would add now.
+export function visibleAttackRefund(card, amount) {
+  if (!card?.fieldAura || card.faction !== 'body') return amount
+  return scaled(card.atk + card.fieldAura.atk + amount, card.fieldAura.count, 0) - card.atk
+}
+
 // A permanent stat change also scales the attack that temporary statuses will undo.
 export function scaleBattleStats(card, factor) {
   const base = withoutFieldAura(card)

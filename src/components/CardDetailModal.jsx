@@ -169,7 +169,7 @@ export default function CardDetailModal({
               <div className="text-[10px] text-gray-400 mb-1.5 font-bold">✨ 当前状态</div>
               <div className="space-y-1">
                 {card.statuses.map((s, i) => {
-                  const d = describeStatus(s)
+                  const d = describeStatus(s, card)
                   if (!d) return null
                   const colorCls = d.kind === 'buff' ? 'text-green-300' : d.kind === 'debuff' ? 'text-orange-300' : 'text-gray-300'
                   return (

@@ -70,6 +70,16 @@ try {
       assert.equal(await slots.locator('.lesson-position').count(), 0)
       const selected = await board.locator('[data-attacker=true]').count() > 0
       if (level.id <= 3) assert.equal(await board.locator('[data-bank-state]').count(), 0)
+      if (step === 'your_attack' && selected) {
+        const dummy = board.locator('[data-ant-spot="target"]')
+        await dummy.locator('img').first().waitFor()
+        assert.match(await dummy.innerText(), /训练假人[\s\S]*300[\s\S]*1000/)
+        const frame = await dummy.evaluate(el => {
+          const after = getComputedStyle(el, '::after')
+          return [after.backgroundColor, after.borderTopWidth, getComputedStyle(el, '::before').content]
+        })
+        assert.deepEqual(frame, ['rgba(0, 0, 0, 0)', '2px', '"▼"'], 'The gold outline must not hide the dummy')
+      }
       if (step === 'ant_ready') assert.match(await board.locator('#lesson-instruction').innerText(), /1 变成 2/)
       if (step === 'rest_after_dummy') {
         assert.match(await board.locator('#lesson-instruction').innerText(), /还手.*1000 − 300 = 700.*每位伙伴每回合/)

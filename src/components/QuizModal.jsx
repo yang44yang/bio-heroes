@@ -75,34 +75,32 @@ export default function QuizModal({ quiz, onSelect, onAnswer }) {
           transition={{ type: 'spring', damping: 15 }}
         >
           {/* 标题 */}
-          <div className="text-center mb-2 sm:mb-4">
-            <div className="text-yellow-400 text-sm sm:text-lg font-bold mb-0.5 sm:mb-1">{t('quiz.title')}</div>
+          <div className="flex flex-wrap items-center justify-center gap-x-2 mb-2">
+            <div className="text-yellow-400 text-sm sm:text-lg font-bold">{t('quiz.title')}</div>
             <div className="text-[10px] sm:text-xs text-gray-400">{stars} {label}</div>
+          </div>
+
+          {/* 在同一位置解释规则和结果。联机客人提交后先等房主揭晓。 */}
+          <div role="status" className="text-center text-balance font-bold text-sm sm:text-base mb-3">
+            {!answered && <span className="text-yellow-400">{t('quiz.stakes')}</span>}
+            {revealed && (
+              <span className={isRight ? 'text-green-400' : 'text-yellow-400'}>
+                {t(isRight ? 'quiz.correct' : 'quiz.wrong')}
+              </span>
+            )}
+            {!revealed && retry && (
+              pending == null ? <div>{t('quiz.sendFailed')}</div> :
+                <button className="underline" onClick={() => submit(pending)}>{t('quiz.retry')}</button>
+            )}
+            {!revealed && answered && !retry && (
+              <span className="text-gray-400 animate-pulse">{t('quiz.judging')}</span>
+            )}
           </div>
 
           {/* 问题 */}
           <div className="text-white text-center text-sm sm:text-lg font-bold mb-3 sm:mb-4">
             {quiz.question}
           </div>
-
-          {/* 答对/答错 横幅（揭晓后）。⚠️ 提交了但还没揭晓时显示「等待判定」——
-              绝不能提前说「答错了」：guest 的判卷在 host 那边，中间隔着一个来回。 */}
-          {revealed && (
-            <div className={`text-center font-bold text-sm sm:text-lg mb-2 sm:mb-3 ${isRight ? 'text-green-400' : 'text-red-400'}`}>
-              {t(isRight ? 'quiz.correct' : 'quiz.wrong')}
-            </div>
-          )}
-          {!revealed && retry && (
-            <div role="status" className="text-center mb-2">
-              {pending == null ? t('quiz.sendFailed') :
-                <button className="underline" onClick={() => submit(pending)}>{t('quiz.retry')}</button>}
-            </div>
-          )}
-          {!revealed && answered && !retry && (
-            <div className="text-center font-bold text-sm sm:text-lg mb-2 sm:mb-3 text-gray-400 animate-pulse">
-              {t('quiz.judging')}
-            </div>
-          )}
 
           {/* 选项 */}
           <div className="space-y-1.5 sm:space-y-3">

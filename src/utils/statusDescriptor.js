@@ -1,4 +1,5 @@
 import { isResistanceProtection } from '../engine/statusEffects.js'
+import { visibleAttackRefund } from '../engine/fieldAuras.js'
 
 // 统一描述战斗 status 的人话化模块。
 // CardDetailModal 的"当前状态"区 + Card.jsx 战斗小卡角标都从这里读，避免两处重写不一致。
@@ -22,7 +23,7 @@ function turnText(turnsLeft) {
 
 // 一个 status → 详情区单行描述：{ emoji, label, detail, color, kind }
 //   kind: 'buff' (绿) | 'debuff' (橙) | 'neutral' (灰)
-export function describeStatus(s) {
+export function describeStatus(s, card) {
   if (!s || !s.type) return null
   const t = turnText(s.turnsLeft)
   switch (s.type) {
@@ -43,8 +44,10 @@ export function describeStatus(s) {
       return { emoji: '⚡', label: '迅击', detail: `出场即可攻击${t ? '（' + t + '）' : ''}`, kind: 'buff' }
     case 'herd_immunity':
       return { emoji: '🩹', label: '群体免疫', detail: `可抵消 ${s.uses || 1} 次致死伤害`, kind: 'buff' }
-    case 'event_debuff':
-      return { emoji: '⚠️', label: '环境减益', detail: `${s.event || ''} ${s.stat || 'ATK'} ${s.amount > 0 ? '-' : ''}${s.amount}${t ? '（' + t + '）' : ''}`, kind: 'debuff' }
+    case 'event_debuff': {
+      const amount = s.stat === 'atk' ? visibleAttackRefund(card, s.amount) : s.amount
+      return { emoji: '⚠️', label: '环境减益', detail: `${s.event || ''} ${s.stat || 'ATK'} ${amount > 0 ? '-' : ''}${amount}${t ? '（' + t + '）' : ''}`, kind: 'debuff' }
+    }
     default:
       return { emoji: '✨', label: s.type, detail: t || '', kind: 'neutral' }
   }

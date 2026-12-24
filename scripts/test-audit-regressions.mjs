@@ -1,6 +1,7 @@
 // React 集成回归。挂载实际 App、战斗和客人回调，以内存代替玩家存档。
 // 不需要浏览器或中继。断言覆盖账户、选靶、答题、续局、弃牌、SP 和日历。
 import assert from 'node:assert/strict'
+import { previewAttack } from '../src/engine/attack.js'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
@@ -396,6 +397,82 @@ for (const [cardId, eventId] of [['ant_soldier', 'event_ecosystem_recovery'], ['
   r.unmount()
 }
 
+// 实际 React 战局与选靶预报比较，覆盖附加伤害、回血、护盾、免疫、守护和队长。
+for (const [name, own, foe, slot, expected] of [
+  ['红细胞打蛀牙菌', {}, {}, 3, [1200, 100]],
+  ['护盾', { statuses: [{ type: 'shield', amount: 700 }] }, { statuses: [{ type: 'shield', amount: 900 }] }, 3, [300, 800]],
+  ['免疫反击', { statuses: [{ type: 'immune' }] }, { statuses: [{ type: 'immune' }] }, 3, [0, 2500]],
+  ['免疫并反弹', { faction: 'tech' }, { skills: [{ nameEn: 'Antibiotic Resistance' }], atk: 500 }, 3, [0, 1500]],
+  ['守护和铠甲', {}, { skills: [{ nameEn: 'Calcified Armor' }] }, 3, [840, 100]],
+  ['无视护盾', { skills: [{ nameEn: 'Spike Protein' }] }, { faction: 'body', statuses: [{ type: 'shield', amount: 900 }] }, 3, [1000, 500]],
+  ['首击加成', { skills: [{ nameEn: 'Silent Dive' }] }, {}, 3, [1500, 100]],
+  ['自伤和免死', { skills: [{ nameEn: 'Venom Sting' }], statuses: [{ type: 'herd_immunity', uses: 1 }] }, {}, 3, [1200, 1]],
+  ['击倒后回血', { skills: [{ nameEn: 'Cell Recycling' }], atk: 2000, currentHp: 1500 }, { atk: 500 }, 3, [1500, 1900]],
+  ['队长护盾和突进', { skills: [{ nameEn: 'Rush' }] }, {}, -1, [1600, 2500]],
+]) {
+  const r = mountBattle()
+  const state = structuredClone(initialBattleState)
+  state.turn = 8
+  state.activeSide = 'player'
+  state.player.phase = 'battle'
+  state.enemy.phase = 'ended'
+  state.enemy.leaderShield = 400
+  for (const [side, index, id, extra] of [['player', 4, 'red_blood_cell', own], ['enemy', 3, 'cavity_bacteria', foe]]) {
+    const c = cards.find(card => card.id === id)
+    state[side].field[index] = { ...c, uid: side, currentHp: c.hp, maxHp: c.hp, statuses: [], ...extra }
+  }
+  flushSync(() => turnApi.battle.hydrateEngine({ battleState: state }))
+  const before = structuredClone(turnApi.battle.battleState)
+  const forecast = previewAttack(turnApi.battle, 4, slot)
+  assert.deepEqual([forecast.loss, forecast.remaining], expected, name)
+  assert.deepEqual(previewAttack(turnApi.battle, 4, slot), forecast)
+  assert.deepEqual(turnApi.battle.battleState, before)
+  if (name === '守护和铠甲') assert.equal(previewAttack(turnApi.battle, 4, -1), null)
+  await settle(() => turnApi.battle.attack(4, slot))
+  const loss = slot === -1 ? before.enemy.leaderHp - turnApi.battle.enemyLeaderHp :
+    before.enemy.field[slot].currentHp - (turnApi.battle.enemyField[slot]?.currentHp ?? 0)
+  assert.deepEqual([loss, turnApi.battle.playerField[4]?.currentHp ?? 0], expected, name)
+  assert.equal(forecast.lethal, slot !== -1 && !turnApi.battle.enemyField[slot], name)
+  r.unmount()
+}
+
+// 续局时先预览，确认才扣攻击。整轮包括敌方行动，双方的临时减值同时到期。
+for (const [id, cardId, duration, after] of [
+  ['storm', 'red_blood_cell', 1, 900],
+  ['global_warming', 'ant_soldier', 2, 800],
+]) {
+  const r = mountBattle()
+  const state = structuredClone(initialBattleState)
+  state.turn = 3
+  state.activeSide = 'player'
+  state.player.phase = 'main'
+  state.enemy.phase = 'ended'
+  for (const side of ['player', 'enemy']) {
+    state[side].field[0] = { ...cards.find(c => c.id === cardId), uid: side, skills: [],
+      atk: 1000, currentHp: 1500, maxHp: 1500, statuses: [] }
+  }
+  flushSync(() => turnApi.battle.hydrateEngine({ battleState: state, pendingEnvEvent: { id } }))
+  const attacks = () => [turnApi.battle.playerField[0].atk, turnApi.battle.enemyField[0].atk]
+  const { pendingEnvEvent, playerField, enemyField } = turnApi.battle
+  assert.deepEqual(pendingEnvEvent.preview(playerField, enemyField).map(c => c.after), [after, after])
+  assert.deepEqual(attacks(), [1000, 1000])
+  flushSync(() => turnApi.battle.dismissEnvEvent())
+  const log = turnApi.battle.battleLog.at(-1)
+  assert(log.includes('我方1号位') && log.includes('对方1号位') && log.includes(`1000 → ${after}`))
+  for (let left = duration; left > 0; left--) {
+    assert.equal(turnApi.battle.activeEnvEvent.turnsLeft, left)
+    flushSync(() => turnApi.battle.endMainPhase())
+    flushSync(() => turnApi.battle.endBattlePhase())
+    flushSync(() => turnApi.battle.beginEnemyTurn())
+    flushSync(() => turnApi.battle.endMainPhase('enemy'))
+    assert.deepEqual(attacks(), [after, after])
+    flushSync(() => turnApi.battle.startPlayerTurn())
+  }
+  assert.deepEqual(attacks(), [1000, 1000])
+  assert.equal(turnApi.battle.activeEnvEvent, null)
+  r.unmount()
+}
+
 // 用成功战果按顺序结算，检查余额。这里不模拟玩家打完整局的操作。
 store.clear()
 root = mount()
@@ -500,7 +577,7 @@ const {
   mintMatchId,
   Guest
 } = compile(guestCode)
-{
+for (const right of [true, false]) {
   const hostRoot = setup('enemy', false)
   flushSync(() => turnApi.guestAttack(-1))
   const gameFrameRef = {
@@ -551,20 +628,36 @@ const {
   }
   const before = buttons(quizTree)
   if (!before.length || before.some(b => b.disabled)) throw Error('客人未收到可作答的题目')
+  const textOf = node => {
+    if (typeof node === 'string') return node
+    if (Array.isArray(node)) return node.map(textOf).join(' ')
+    return node?.props ? textOf(node.props.children) : ''
+  }
+  const quizText = () => textOf(quizTree)
+  assert(quizText().includes('quiz.stakes'))
+  assert.doesNotMatch(quizText(), /quiz\.(correct|wrong)/)
   flushSync(() => before[0].onClick())
+  assert(quizText().includes('quiz.sendFailed'))
+  assert.doesNotMatch(quizText(), /quiz\.(correct|wrong)/)
   connected = true
   flushSync(() => gameFrameRef.current(sync()))
   const after = buttons(quizTree)
   assert.equal(after.filter(b => !b.disabled).length, 4)
   const { qid, correct } = turnApi.battle.snapshotEngine().quizKeyRef.enemy
-  flushSync(() => after[correct].onClick())
+  const choice = right ? correct : (correct + 1) % after.length
+  flushSync(() => after[choice].onClick())
   assert.equal(sends, 2)
   assert(buttons(quizTree).every(b => b.disabled))
+  assert(quizText().includes('quiz.judging'))
+  assert.doesNotMatch(quizText(), /quiz\.(correct|wrong)|✓|✗/)
   const hp = turnApi.battle.playerLeaderHp
-  flushSync(() => turnApi.guestAnswer(qid, correct))
-  flushSync(() => turnApi.guestAnswer(qid, correct))
-  assert.equal(hp - turnApi.battle.playerLeaderHp, 3000)
-  assert.equal(turnApi.battle.battleState.enemy.quizStreak, 1)
+  flushSync(() => turnApi.guestAnswer(qid, choice))
+  flushSync(() => turnApi.guestAnswer(qid, choice))
+  assert.equal(hp - turnApi.battle.playerLeaderHp, right ? 3000 : 1500)
+  assert.equal(turnApi.battle.battleState.enemy.quizStreak, right ? 1 : 0)
+  flushSync(() => gameFrameRef.current(sync()))
+  assert(quizText().includes(right ? 'quiz.correct' : 'quiz.wrong'))
+  assert(!quizText().includes('quiz.judging'))
   guestRoot.unmount()
   hostRoot.unmount()
 }

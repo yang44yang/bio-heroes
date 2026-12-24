@@ -1,0 +1,59 @@
+/* Forecasts occupy a separate row. They never cover a card's name, stats or info button. */
+.attack-estimate, .attack-forecasts {
+  flex: none;
+  font: 500 12px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  --forecast-paper: #273143;
+  --forecast-ink: #f2f5f8;
+  --forecast-warn: #ffcd89;
+}
+[data-board-layout=field-guide] :is(.attack-estimate, .attack-forecasts) {
+  --forecast-paper: #f3e8df;
+  --forecast-ink: #263f34;
+  --forecast-warn: #904322;
+}
+.attack-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  background: var(--forecast-paper);
+  color: var(--forecast-ink);
+  padding: 4px 2px;
+}
+.attack-estimate [data-attack-preview] { display: inline-flex; gap: 8px; align-items: center; }
+[data-attack-preview] strong, [data-attack-preview] [data-falls] { color: var(--forecast-warn); }
+.attack-forecasts {
+  display: grid;
+  grid-template-columns: var(--field-columns, repeat(6, minmax(0,1fr)));
+  font-size: clamp(10px, 2.9vw, 13px);
+  margin-bottom: 5px;
+}
+[data-board-layout=field-guide] .attack-forecasts {
+  padding-inline: clamp(4px,1vw,9px);
+  gap: clamp(3px,.75vw,7px);
+}
+/* The classic attacker's badge sits above its frame. Keep the whole badge clear. */
+[data-battle-container]:not([data-board-layout]) .attack-forecasts { margin-bottom: 17px; }
+[data-battle-container]:not([data-board-layout]):has(.attack-forecasts) [data-field-area] > div {
+  width: calc((100% - 5 * var(--bh-gap)) / 6) !important;
+}
+.attack-forecasts button {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  background: var(--forecast-paper);
+  color: var(--forecast-ink);
+  border-radius: 6px;
+  padding-block: 3px;
+}
+.attack-forecasts :is(span, strong) { display: block; }
+.attack-forecasts b { font-size: 1.14em; }
+@media (max-width: 730px) {
+  .attack-forecasts b { display: block; }
+}
+@media (max-height: 740px) {
+  [data-battle-container]:not([data-board-layout]):has(.attack-forecasts) [data-hand-area] .snap-x { display: none; }
+  [data-battle-container]:not([data-board-layout]):has(.attack-forecasts) [data-hand-area] { height: auto !important; }
+}

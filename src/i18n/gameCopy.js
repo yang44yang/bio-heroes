@@ -17,7 +17,7 @@ const terms = new Map(Object.entries({
   ...ranks, SP: '觉醒卡', HP: '生命', ATK: '攻击', cost: '费用', PB: '蓄能槽',
   stealth: '隐身', marked: '标记', confused: '混乱', immune: '免疫伤害',
   immune_tech: '免疫科技伤害', swift_boost: '迅击', atk_boost: '攻击提升',
-  deep_pressure: '深海水压', ecosystem_shelter: '生态庇护', global_warming: '全球变暖',
+  deep_pressure: '深海水压', ecosystem_shelter: '生态庇护', global_warming: '全球变暖', storm: '暴风雨',
   ...Object.fromEntries(eventCards.map(card => [card.id, card.name])),
 }))
 

@@ -62,6 +62,9 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
 
   // Status effects detection
   const statuses = card.statuses || []
+  // The old environment badge covered HP in the six-slot layout.
+  const reduced = statuses.some(s => s.type === 'event_debuff' && s.stat === 'atk')
+  const reductionTitle = reduced ? (lang === 'en' ? 'Attack reduced by the environment' : '环境影响，攻击降低') : undefined
   const isPoisoned = statuses.some(s => s.type === 'poison')
   const isSleeping = statuses.some(s => s.type === 'sleep')
   const isConfused = statuses.some(s => s.type === 'confused')
@@ -180,7 +183,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       {/* 额外 status 角标(atk_boost / immune_tech / swift_boost / herd_immunity / event_debuff)
           叠在卡牌底部不抢顶部空间。中毒/护盾/沉睡 已经在上方有专属角标，这里跳过它们。 */}
       {!isDead && !isEvent && (() => {
-        const badges = smallBadgesFor(statuses)
+        const badges = smallBadgesFor(statuses).filter(b => !reduced || b.key !== 'env')
         if (badges.length === 0) return null
         return (
           <div className="absolute bottom-0 left-0 right-0 flex flex-wrap gap-0.5 px-0.5 pb-0.5 z-10 pointer-events-none">
@@ -254,7 +257,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
       ) : face ? (
         <>
           <div className="field-card-numbers">
-            <span aria-label={`${lang === 'en' ? 'Attack' : '攻击'} ${card.atk}`}>⚔︎ {card.atk}</span>
+            <span aria-label={`${lang === 'en' ? 'Attack' : '攻击'} ${card.atk}`} title={reductionTitle}>{reduced ? '↓' : '⚔︎'} {card.atk}</span>
             <span aria-label={`${lang === 'en' ? 'HP' : '生命'} ${hp}/${maxHp}`} title={`${hp}/${maxHp}`}>♡ {hp}</span>
           </div>
           {face === 'hand' && <div className="field-card-skill" data-shortfall={energyGap || undefined}>
@@ -276,7 +279,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
           </div>
 
           <div data-cq="stats" className="flex items-center justify-between text-[8px] sm:text-[10px] text-white/80">
-            <span>⚔️{card.atk}</span>
+            <span title={reductionTitle}>{reduced ? '↓' : '⚔️'}{card.atk}</span>
             {card.skills?.length > 0 && (
               <span data-cq="skill" className="text-yellow-300 truncate max-w-[40px] sm:max-w-[60px]" title={card.skills.map(s => skillName(s)).join(', ')}>
                 {skillName(card.skills[0])}

@@ -248,8 +248,7 @@ export function conditionalAtk(ctx, params) {
 
   if (!triggered) return null
 
-  // 加伤通过返回事件的 mods.damageMultiplier 表达（打卡由 resolveCardCombat 消费；
-  // 直攻主人仍走 RUSH_BOOST→flat×2 那条既有路径）。旧写法直接改 ctx 会被 triggerSkills 的拷贝丢弃。
+  // 打卡和直攻队长都通过 planAttack 聚合 mods.damageMultiplier。直接改 ctx 会被拷贝丢弃。
   if (params.is_multiplier) {
     return { type: 'RUSH_BOOST', source: attacker.name, message: msg, mods: { damageMultiplier: params.amount } }
   } else {
@@ -458,6 +457,10 @@ export function onKillEffect(ctx, params) {
       }
     }
     case 'convert_killed': {
+      if (ctx.previewRisks) {
+        ctx.previewRisks.add('convert')
+        return null
+      }
       if (params.chance && Math.random() > params.chance) return null
       const field = ctx.friendlyField || []
       const slot = findEmptySlot(field)
@@ -691,6 +694,10 @@ export function onHitCounter(ctx, params) {
       }
     }
     case 'dodge': {
+      if (ctx.previewRisks) {
+        ctx.previewRisks.add('dodge')
+        return null
+      }
       if (Math.random() < (params.chance || 0.3)) {
         return {
           type: 'RUSH_BOOST',

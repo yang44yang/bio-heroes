@@ -202,6 +202,7 @@ export const skillRegistry = {
   'Injection Hijack': {
     timing: 'onKill',
     execute: (ctx) => {
+      if (ctx.previewRisks) return null // 选靶不生成召唤物或实例 ID
       // 决策F：用 raw 5 格数组找空位（onKill 已传 raw field；onTurnEnd 新补 friendlyFieldRaw）。
       // 旧 bug：过滤数组(onTurnEnd)+硬编码 i<3 → 拿"过滤后索引"当槽位、有空隙时召到占用槽覆盖友军 / 3+ 卡时不召唤。
       const friendlyField = ctx.friendlyFieldRaw || ctx.friendlyField || []
@@ -1230,6 +1231,10 @@ export const skillRegistry = {
       const allies = (ctx.friendlyField || [])
         .filter(c => c && c.currentHp > 0 && c.uid !== ctx.card.uid)
       if (allies.length === 0) return null
+      if (ctx.previewRisks) {
+        ctx.previewRisks.add('relay')
+        return null
+      }
       const target = allies[Math.floor(Math.random() * allies.length)]
       return {
         type: 'APPLY_STATUS',
@@ -1270,6 +1275,10 @@ export const skillRegistry = {
     timing: 'onAttack',
     execute: (ctx) => {
       if (ctx.target === 'leader') return null
+      if (ctx.previewRisks) {
+        ctx.previewRisks.add('confuse')
+        return null
+      }
       if (Math.random() > 0.25) return null
       const defender = ctx.defender
       if (!defender || defender.currentHp <= 0) return null

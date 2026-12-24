@@ -1,29 +1,32 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { playSound } from '../audio/soundManager.js'
 import { useLatestRef } from './useLatestRef.js'
 import { pickAiTarget } from '../engine/aiTarget.js'
 import { MAX_FIELD_SLOTS, LEADER_HP } from '../data/deckRules.js'
 import { cardHasGuard, attackTargetBlocker } from '../utils/guardSkill.js'
 import { canPlayWithMarkers } from '../utils/factionMarkers.js'
-
-const delay = (ms) => new Promise((r) => setTimeout(r, ms))
+import { canAttackFrom } from '../engine/rules.js'
+import { createTurnClock, playEnemyAttack } from './aiTurnPlayback.js'
 
 // ================================================================
 //  敌方 AI 完整回合（出牌 → 攻击 → 结束）
 //  按 ai-strategy-spec: 20%犹豫、最多出2张、攻击目标选择
 //  决策E4：从 BattleScreen（1861 行 god component）抽出到独立 hook。
-//  触发：battle.phase === 'enemyTurn'。deps 仍 [battle.phase]，与原内联 effect 逐字节一致。
+//  每个敌方回合只启动一次。退出或切到真人对战时，取消等待中的动作。
 // ================================================================
-export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showFloat, showDamageFloat, t, disabled = false }) {
-  const aiRunning = useRef(false)
+export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disabled = false, paused = false }) {
+  const currentBattle = useLatestRef(battle)
+  const clockRef = useRef(null)
+  const [step, setStep] = useState(null)
+  const [fastTurn, setFastTurn] = useState(null)
   const reserveDue = useRef(null)
   const reserveCard = campaignConfig?.reserveCard
   useEffect(() => {
-    if (!reserveCard || reserveDue.current !== null || battle.enemyLeaderHp <= 0 || battle.enemyLeaderHp >= campaignConfig.leaderHP / 2) return
+    if (disabled || !reserveCard || reserveDue.current !== null || battle.enemyLeaderHp <= 0 || battle.enemyLeaderHp >= campaignConfig.leaderHP / 2) return
     reserveDue.current = battle.turn + Number(battle.phase === 'enemyTurn')
     battle.addLog('🌊 对方队长呼叫海龟！下个敌方回合有空位时，它会来守护。')
     battle.setBossMechanicEvents(prev => [...prev, { type: 'BOSS_EVENT', text: '🌊 海龟即将增援', color: 'text-cyan-400' }])
-  }, [reserveCard, battle.enemyLeaderHp, battle.turn, battle.phase])
+  }, [disabled, reserveCard, battle.enemyLeaderHp, battle.turn, battle.phase])
   const currentEnemyHand = useLatestRef(enemyHand.hand)
 
   useEffect(() => {
@@ -31,9 +34,30 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
     //   （guest 的 intent 重放），AI 一步都不能碰 —— 否则 host 会替真人出牌/攻击。
     //   ⚠️ 它的 .catch 兜底会「强行把回合交还玩家」，PvP 里那是静默偷走 guest 的回合 ——
     //   disabled 时整个 effect 不进场，连兜底也不存在。
-    if (disabled) return
-    if (battle.phase !== 'enemyTurn' || aiRunning.current) return
-    aiRunning.current = true
+    if (disabled || battle.phase !== 'enemyTurn') {
+      if (!battle.winner) setStep(null)
+      setFastTurn(null)
+      return
+    }
+    const clock = createTurnClock(() => {
+      const now = currentBattle.current
+      return now.phase === 'enemyTurn' && now.turn === battle.turn && !now.winner
+        && now.playerLeaderHp > 0 && now.enemyLeaderHp > 0
+    })
+    clockRef.current = clock
+    const { delay } = clock
+    let handedOff = false
+    const handOff = () => {
+      if (handedOff || !clock.running()) return
+      handedOff = true
+      setStep(null)
+      try {
+        playerHand.draw(1)
+      } finally {
+        battle.startPlayerTurn()
+        playSound('turnStart')
+      }
+    }
 
     ;(async () => {
       // --- 1. 敌方抽牌 ---
@@ -225,6 +249,15 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
         const pFieldNow = battle.latest.playerField
         const atkCard = eFieldNow[atkSlot]
         if (!atkCard || atkCard.currentHp <= 0) continue
+        const state = currentBattle.current.battleState
+        const gate = canAttackFrom(state, 'enemy', atkSlot, {
+          summonedThisTurn: state.enemy.summoned,
+          attackedThisTurn: state.enemy.attacked,
+        })
+        // 混乱重定向在引擎中先于疲劳判定。不能在预告阶段掷骰或选出友方目标。
+        const confused = atkCard.statuses?.some(s => s.type === 'confused')
+          && eFieldNow.some(c => c && c.currentHp > 0 && c.uid !== atkCard.uid)
+        if (!gate.ok && !(confused && gate.reason === 'fatigue')) continue
 
         // 选靶（纯函数 pickAiTarget，可单测；T1 守护/T2 空场直攻/T3 概率直攻/T4 最优/T5 随机，默认 rng=Math.random 行为不变）
         const squidCanStrikeLeader = reserveCard && atkCard.id === 'giant_squid' && atkCard.currentHp > atkCard.maxHp / 2 && !attackTargetBlocker(pFieldNow, atkCard, -1)
@@ -236,57 +269,49 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, showF
           leaderHp: (battle.latest.playerLeaderHp ?? battle.playerLeaderHp ?? LEADER_HP) + (battle.latest.playerLeaderShield ?? 0),
         })
 
-        // ★ S5：走统一的 attack（守护/一卡一次/觉醒都由引擎强制，不再靠本循环的形状兜着）。
-        //   ⚠️ 被规则拒绝时返回 **null**（两侧一致）；旧 aiAttack 返回 {skipped:true}。
-        const result = battle.attack(atkSlot, defSlot, {}, 'enemy')
-        if (!result) continue
-        // 伤害浮字 + 音效
-        if (result) {
-          if (result.leaderHit) {
-            playSound('leaderHit')
-            if (result.defActualDmg > 0) showDamageFloat('player', -1, result.defActualDmg)
-          } else {
-            playSound('attack')
-            if (result.defActualDmg > 0) showDamageFloat('player', defSlot, result.defActualDmg)
-            if (result.atkActualDmg > 0) showDamageFloat('enemy', atkSlot, result.atkActualDmg)
-            if (result.atkFactionBonus) setTimeout(() => showFloat('player', defSlot, t('battle.float.superEffective'), 'text-green-400'), 200)
-            if (result.defFactionBonus) setTimeout(() => showFloat('enemy', atkSlot, t('battle.float.resisted'), 'text-red-400'), 200)
-            if (result.defKilled) setTimeout(() => playSound('cardKill'), 200)
-            if (result.atkKilled) setTimeout(() => playSound('cardKill'), 300)
-          }
-        }
-        if (result?.gameOver) break
-
-        await delay(800) // 攻击间隔
+        const result = await playEnemyAttack({
+          clock, playSound,
+          aim: {
+            from: atkSlot, attacker: atkCard, to: defSlot, defender: pFieldNow[defSlot],
+            confused, allies: eFieldNow,
+          },
+          attack: () => battle.attack(atkSlot, defSlot, {}, 'enemy'),
+          show: frame => setStep(frame && { ...frame, turn: battle.turn }),
+        })
+        if (result?.gameOver || !clock.running()) return
       }
 
       // --- 5. 结束敌方回合 → 玩家新回合 ---
-      if (battle.phase !== 'over') {
-        await delay(500)
-        // 玩家抽牌 + 新回合
-        playerHand.draw(1)
-        battle.startPlayerTurn()
-        playSound('turnStart')
-      }
+      await delay(500)
+      handOff()
     })()
       .catch((err) => {
-        // 血泪教训：async AI 回合抛错会静默 reject → 冻死回合（oppSide 那一族 bug）。
-        // 兜底：记日志（不再静默）+ 尽力把回合交还玩家（不再卡死）。
-        console.error('[useAITurn] 敌方回合异常，已兜底交还玩家：', err)
+        if (err === clock.stopped || !clock.running()) return
+        console.error('[useAITurn] 敌方回合异常，尝试交还玩家：', err)
         try {
           battle.addLog('⚠️ 敌方回合出错，已跳过并交还给你')
-          if (battle.phase !== 'over') {
-            playerHand.draw(1)
-            battle.startPlayerTurn()
-            playSound('turnStart')
-          }
+          handOff()
         } catch (recoverErr) {
           console.error('[useAITurn] 兜底交还回合也失败：', recoverErr)
         }
       })
-      .finally(() => {
-        // 无论成功/抛错，aiRunning 必须归位，否则下个敌方回合被永久锁死
-        aiRunning.current = false
-      })
-  }, [battle.phase])
+    return () => {
+      clock.cancel()
+      clockRef.current = null
+    }
+  }, [battle.phase, battle.turn, disabled])
+
+  // Resume the same pending action after a dialog. Never restart a turn mid-attack.
+  useEffect(() => {
+    clockRef.current?.pause(paused)
+  }, [paused, battle.phase, battle.turn, disabled])
+
+  return {
+    step: !disabled && step?.turn === battle.turn && (battle.phase === 'enemyTurn' || battle.winner) ? step : null,
+    fast: fastTurn === battle.turn,
+    speedUp: () => {
+      clockRef.current?.speedUp()
+      setFastTurn(battle.turn)
+    },
+  }
 }

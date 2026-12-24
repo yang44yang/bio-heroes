@@ -1,4 +1,5 @@
 import OpeningHand from './OpeningHand'
+import EnemyAttackCue, { EnemyAttackText } from './EnemyAttackCue'
 import TurnEnergy from './TurnEnergy'
 import FeedbackButton from './FeedbackButton'
 import { rallyCandidates } from '../engine/skillTemplates.js'
@@ -19,7 +20,9 @@ import QuizModal from './QuizModal'
 // ★ PvP 第 4b 步：useBattle / useHand 上移到 HostBattleScreen wrapper，battle/playerHand/enemyHand
 //   改从 prop 收 —— 让 guest（4d）能换成 useGuestBattle 供同形状的 battle。
 import { useAITurn } from '../hooks/useAITurn'
-import { cardHasGuard, fieldHasGuard, attackTargetBlocker } from '../utils/guardSkill'
+import AttackPreview from './AttackPreview'
+import { previewAttack } from '../engine/attack'
+import { cardHasGuard, fieldHasGuard } from '../utils/guardSkill'
 // MAX_FIELD_SLOTS 曾在此 import 但全文未使用（死 import）。删掉不是洁癖：
 // 它是**伪装色** —— 任何按「有没有 import 常量」判断安全的审计都会把本文件误判为已覆盖，
 // 而它恰恰是战场位写死值的重灾区（槽宽 calc + `|| 5` 兜底）。
@@ -48,6 +51,8 @@ function getBattleResult(battle) {
 
 export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, trialHistory, onExit, onBattleEnd, onRematch, dailyReward, oceanReceipt, onNextStage, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
   const { t, lang, cardName, localName, gameText, rankName } = useLanguage()
+  const env = battle.pendingEnvEvent
+  const attackChanges = env?.preview?.(battle.playerField, battle.enemyField)
   const { theme } = useAppearance()
   const layout = theme.battleLayout
   const endPlayLabel = t('battle.enterAttack')
@@ -486,7 +491,17 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }, [enemyHand.hand])
 
   // 敌方 AI 完整回合（出牌 → 攻击 → 结束）抽到 useAITurn（决策E4）。触发 battle.phase === "enemyTurn"。
-  useAITurn({ battle, enemyHand, playerHand, campaignConfig, showFloat, showDamageFloat, t, disabled: remoteEnemy })
+  const enemyTurn = useAITurn({
+    battle, enemyHand, playerHand, campaignConfig, disabled: remoteEnemy,
+    paused: showExitConfirm || showRestartConfirm || !!detailCard || showBattleLog || !!revealedCards,
+  })
+  const enemyStep = enemyTurn.step
+  function enemyRole(side, slot) {
+    if (!enemyStep || battle.winner) return
+    if (side === 'enemy' && enemyStep.from === slot) return 'from'
+    if (enemyStep.confused && enemyStep.phase === 'aim') return
+    if (side === (enemyStep.confused ? 'enemy' : 'player') && enemyStep.to === slot) return 'to'
+  }
 
   // === 出牌（从手牌到战场位 or 事件卡直接打出）===
   const handlePlayCard = useCallback((slotIdx) => {
@@ -706,11 +721,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 当前选中的攻击卡（用于「无视守护」放行选靶）
   const selectedAttacker = selectedAtkSlot !== null ? battle.playerField[selectedAtkSlot] : null
   const aiming = isBattlePhase && !!selectedAttacker
-  const legalTarget = slot => !attackTargetBlocker(battle.enemyField, selectedAttacker, slot)
-  const enemyLeaderTargetable = aiming && legalTarget(-1)
-  const validEnemyTargets = aiming
-    ? battle.enemyField.flatMap((_, i) => legalTarget(i) ? [i] : [])
-    : []
+  const leaderForecast = aiming && previewAttack(battle, selectedAtkSlot, -1)
+  const enemyLeaderTargetable = !!leaderForecast
+  const forecasts = aiming ? battle.enemyField.map((_, i) => previewAttack(battle, selectedAtkSlot, i)) : []
+  const validEnemyTargets = forecasts.flatMap((forecast, i) => forecast ? [i] : [])
 
   // On short screens the opening hand can otherwise be entirely below the fold.
   const boardRef = useRef(null)
@@ -802,6 +816,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         style={extraStyle || {}}
         data-hp-bar-area="true"
         data-leader-panel="true"
+        data-ai-role={!isEnemy ? enemyRole('player', -1) : undefined}
         {...(isAttackTarget ? { 'data-attack-target': 'true' } : {})}
         onClick={() => isAttackTarget && onClick?.()}
       >
@@ -1074,6 +1089,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         floats={floatingDmgs.filter(f => f.side === 'enemy' && f.slot === -1)}
       />
 
+      {aiming && <div className="attack-estimate">
+        <span>{lang === 'en' ? 'Without awakening' : '未觉醒预估'}</span>
+        {leaderForecast && <button type="button" onClick={handleAttackLeader}>
+          {lang === 'en' ? 'Leader · ' : '队长 · '}
+          <AttackPreview slot={-1} forecast={leaderForecast} lang={lang} />
+        </button>}
+      </div>}
+
       {/* 敌方 Power Bank */}
       {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={showBank && battle.enemyPowerBank} /> : showBank && (
         <div className="flex-none py-1"><PowerBankBar powerBank={battle.enemyPowerBank} side="enemy" canBreak={false} /></div>
@@ -1088,6 +1111,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           return (
           <div
             key={i}
+            data-ai-role={enemyRole('enemy', i)}
             className={`relative flex-1 min-w-0 h-full rounded-lg sm:rounded-xl border-2 border-dashed flex items-center justify-center transition-opacity
               ${isTargeting && isValid && card && card.currentHp > 0
                 ? 'border-red-400 cursor-pointer hover:border-red-300'
@@ -1101,7 +1125,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             }}
           >
             {isTargeting && isValid && card?.currentHp > 0 &&
-              <button type="button" className="absolute inset-0" data-face-action aria-label={`${t('battle.selectTarget')} · ${cardName(card)} · ${i + 1}`}/>}
+              <button type="button" className="absolute inset-0" data-face-action aria-describedby={`attack-preview-${i}`} aria-label={`${t('battle.selectTarget')} · ${cardName(card)} · ${i + 1}`}/>}
             {card && card.currentHp > 0 ? (
               <>
                 <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={false} isActive={false} />
@@ -1129,7 +1153,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {/* VS 分隔 */}
-      <div className="flex-none text-center text-sm sm:text-2xl font-black text-red-500 py-1.5" data-vs-divider="true">⚔️</div>
+      {validEnemyTargets.length > 0 ? (
+        <div className="attack-forecasts gap-1 sm:gap-2 px-1">
+          {validEnemyTargets.map(i => <button key={i} type="button" style={{ gridColumn: i + 1 }}
+            aria-label={`${cardName(battle.enemyField[i])} · ${i + 1} · ${lang === 'en' ? 'Attack' : '攻击'}`}
+            aria-describedby={`attack-preview-${i}`} onClick={() => handleSelectTarget(i)}>
+            <AttackPreview slot={i} forecast={forecasts[i]} lang={lang} />
+          </button>)}
+        </div>
+      ) : enemyStep && !battle.winner ? <EnemyAttackCue {...enemyTurn}/> :
+        <div className="flex-none text-center text-sm sm:text-2xl font-black text-red-500 py-1.5" data-vs-divider="true">⚔️</div>}
 
       {layout && playerLeader}
       {/* 玩家战场 */}
@@ -1144,6 +1177,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           return (
           <div
             key={i}
+            data-ai-role={enemyRole('player', i)}
             className={`relative flex-1 min-w-0 h-full rounded-lg sm:rounded-xl border-2 border-dashed flex items-center justify-center transition-all
               ${isMainPhase && selectedHandIdx !== null
                 ? 'border-green-400 cursor-pointer hover:border-green-300'
@@ -1399,7 +1433,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         document.body
       )}
 
-      <BattleHintOverlay hint={activeHint} onDismiss={dismissHint} />
+      <BattleHintOverlay hint={enemyStep ? null : activeHint} onDismiss={dismissHint} />
 
       {/* SP 召唤选择弹窗 —— **只为玩家自己弹**。
           ⚠️ `pendingSpSummon` 的形状本来就是 `{ side, candidates }`（useBattle 的注释写着），
@@ -1453,34 +1487,60 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 环境事件弹窗 */}
-      {battle.pendingEnvEvent && createPortal(
+      {env && createPortal(
         <motion.div
           className="fixed inset-0 z-[155] flex items-center justify-center bg-black/80"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
           <motion.div
-            className="bg-gray-900 rounded-2xl p-6 mx-4 max-w-sm w-full border border-amber-500/50"
+            role="dialog" aria-modal="true" aria-labelledby="environment-title"
+            className="bg-gray-900 rounded-2xl p-5 mx-4 max-w-sm w-full max-h-[92dvh] flex flex-col border border-amber-500/50"
             initial={{ scale: 0.5, y: 60 }}
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', damping: 12 }}
           >
-            <div className="text-center text-5xl mb-3">{battle.pendingEnvEvent.emoji}</div>
-            <h2 className="text-xl font-black text-amber-400 text-center mb-1">
-              🌍 {localName(battle.pendingEnvEvent)}
-            </h2>
-            <p className="text-sm text-gray-300 text-center mb-3">
-              {gameText(battle.pendingEnvEvent.description)}
-            </p>
-            <div className="bg-gray-800/80 rounded-xl p-3 mb-4 text-xs text-gray-400 leading-relaxed">
-              📖 {battle.pendingEnvEvent.scienceNote}
-            </div>
-            {battle.pendingEnvEvent.duration > 0 && (
-              <p className="text-center text-[10px] text-amber-500/70 mb-3">
-                {t('env.duration', { n: battle.pendingEnvEvent.duration })}
+            <div className="min-h-0 overflow-y-auto overscroll-contain mb-4">
+              <h2 id="environment-title" className="text-xl font-black text-amber-400 text-center mb-2">
+                {env.emoji} {localName(env)}
+              </h2>
+              <p className="text-sm text-gray-300 text-center mb-3">
+                {lang === 'en' && env.descriptionEn || gameText(env.description)}
               </p>
-            )}
-            <div className="text-center">
+              {attackChanges && (
+                <section className="text-sm text-gray-200 mb-3">
+                  {attackChanges.length ? (
+                    <>
+                      <h3 className="font-bold mb-1">{lang === 'en' ? 'Attack changes' : '攻击变化'}</h3>
+                      <ul>
+                        {attackChanges.map(change => (
+                          <li key={change.side + change.slot} className="flex items-center justify-between gap-2 py-1">
+                            <span>
+                              {lang === 'en'
+                                ? `${change.side === 'player' ? 'You' : 'Foe'} #${change.slot + 1}`
+                                : `${change.side === 'player' ? '我方' : '对方'}${change.slot + 1}号位`}
+                              {' '}{cardName(change)}
+                            </span>
+                            <strong className="shrink-0 tabular-nums">{change.before} → {change.after}</strong>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="text-center">{lang === 'en' ? 'No attack values will change.' : '这次没有卡牌的攻击会变化。'}</p>
+                  )}
+                </section>
+              )}
+              <div className="bg-gray-800/80 rounded-xl p-3 text-xs text-gray-400 leading-relaxed">
+                📖 {lang === 'en' && env.scienceNoteEn || env.scienceNote}
+              </div>
+              {env.duration > 0 && !attackChanges && (
+                <p className="text-center text-xs text-amber-500 mt-3">
+                  {t('env.duration', { n: env.duration })}
+                </p>
+              )}
+            </div>
+            <div className="text-center shrink-0">
               <motion.button
                 className="px-6 py-2 min-h-[44px] bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold text-sm"
                 whileTap={{ scale: 0.95 }}
@@ -1529,6 +1589,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 {won ? t('battle.victory') : t('battle.defeat')}
               </motion.div>
               <div className="text-gray-400 text-sm mb-4">
+                {enemyStep && enemyStep.phase !== 'aim' && <div className="mb-2">
+                  <EnemyAttackText step={{ ...enemyStep, phase: 'result' }}/>
+                </div>}
                 {(won && campaignConfig?.opening && expeditionVictoryNote(campaignConfig, battle, lang))
                   || t(won ? 'battle.victoryMsg' : 'battle.defeatMsg')}
               </div>

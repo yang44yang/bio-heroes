@@ -1,0 +1,42 @@
+/* Reserve separate lines for damage and type bonuses, away from skill effects. */
+.enemy-attack-cue {
+  display: flex; align-items: center; gap: 8px; flex: none;
+  width: 100%; min-height: 50px; padding: 5px 9px; border-radius: 8px;
+  color: #ffefd0; background: #3d2e27; text-align: left;
+  font-size: clamp(12px, 2vw, 15px); line-height: 1.4;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.enemy-attack-cue:disabled { opacity: 1; cursor: default; }
+.enemy-attack-speed {
+  flex: none; margin-left: auto; padding: 4px 7px; border: 1px solid currentColor;
+  font-size: 12px; font-weight: 600; border-radius: 6px;
+}
+.enemy-hp-change { display: flex; column-gap: 12px; flex-wrap: wrap; }
+.enemy-hp-change b { color: #ffb49a; }
+[data-board-layout] .enemy-attack-cue { color: #553720; background: #f5e8cb; margin-bottom: 6px; }
+[data-board-layout] .enemy-hp-change b { color: #8d351f; }
+[data-battle-container] [data-ai-role] {
+  outline: 3px solid var(--ai-mark); outline-offset: 0;
+  box-shadow: 0 0 0 4px #fff3d8; transition: none;
+}
+[data-ai-role=from] { --ai-mark: #cc532b; }
+[data-ai-role=to] { --ai-mark: #248f86; }
+[data-leader-panel][data-ai-role] { border-radius: 8px; }
+[data-ai-role]::before {
+  position: absolute; z-index: 20; top: 2px; left: 2px;
+  display: grid; place-content: center; height: 19px; width: 19px;
+  color: white; background: var(--ai-mark); border-radius: 50%;
+  pointer-events: none; font: bold 15px/1 system-ui, sans-serif;
+}
+[data-ai-role=from]::before { content: '↓'; }
+[data-ai-role=to]::before { content: '◎'; }
+[data-ai-role]:has(.slot-feedback)::before { display: none; }
+/* Leave the portrait's upper-right info button clear during the hit. */
+[data-field-area] [data-ai-role] .slot-feedback > span:only-child:not(:has(.shield-motion)) b {
+  align-self: end; margin: 0 0 1px;
+}
+[data-battle-container]:not([data-board-layout]) [data-field-area] [data-ai-role]::before {
+  top: -4px; left: -4px; height: 20px; width: 20px;
+}
+[data-battle-container]:not([data-board-layout]) [data-ai-role] [data-cq=cost] { visibility: hidden; }
+[data-leader-panel][data-ai-role]::before { left: 45%; }

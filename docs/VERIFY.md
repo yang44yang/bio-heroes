@@ -62,6 +62,8 @@ fi
 - 走查教学和战斗时，从游戏入口开始，按屏幕上的按钮名称、对话框或已有的格位标记定位。打开详情再关闭，确认教学仍在原步骤、原选靶仍可继续。这样更换渲染框架后，同一套操作仍能验收。
 - `node scripts/audit-watercolor-lessons.mjs http://127.0.0.1:4174/` 走完五课，检查同一块战场上的亮区、能量预览、六格宽度和毕业奖励。另跑一次 `QA_SIZE=320x568 QA_EXPENSIVE=1` 验证第二课先出白细胞。
 - `QA_URL=http://127.0.0.1:4174/ QA_CASE=firstCampaign node scripts/audit-camp-home.mjs` 从新档走到 2-1 第二回合，再重玩验证换牌。用 `QA_SIZE=320x568` 和 `QA_SIZE=1024x768` 复查换牌布局和首战手牌可见性。去掉 `QA_CASE` 可检查完整流程，联机部分需要本机中继。浏览器走查脚本可用 `PLAYWRIGHT_MODULE` 和 `BROWSER_CHANNEL` 指定本机 Playwright 与浏览器。
+- `node scripts/audit-watercolor-skills.mjs` 使用 Vite 在内存中构建技能检查，用隔离浏览器跑实际战斗。另在两种主题选中红细胞攻击蛀牙菌，查看详情再关闭，确认打掉 1200、自己剩 100，选靶时不遮住卡面。对方有守护时普通卡只能预览守护目标。
+- 联机测试要在客人提交后暂缓向客人投递房主的回包。确认只有等待状态，恢复后才有对错、讲解和攻击结果。电脑连续出击时，分别尝试加速、打开详情、取消退出和直接离开，核对每位伙伴至多出击一次，正常结束时只交接一次。
 - 教学的 hook（`bubbleRef`/`arrow`/`useLayoutEffect`）必须在所有早期 return 之前，放错是 React #310，只有 preview 走查能发现。
 - 验「随视口重排」的东西（教学气泡跟着高亮目标走）：Browser 面板的 `resize_window` 改视口**不派发 `resize` / `orientationchange`**，
   靠它们重量的逻辑会看起来"没动"（气泡改横屏后压住手牌就是这样，不是接线错）。先 `window.dispatchEvent(new Event('resize'))` 再量；

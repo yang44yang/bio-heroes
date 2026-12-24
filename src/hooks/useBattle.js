@@ -12,13 +12,14 @@ import {
   SP_QUIZ_STREAK, SP_LEADER_HP_RATIO, SP_TURN_TRIGGER,
 } from '../data/deckRules.js'
 import { canPlayWithMarkers, consumeFactionMarkers, getFactionMarkers } from '../utils/factionMarkers.js'
-import { applyCardDamage, damageTargetSlot, calcLeaderDamage, isImmuneToTech } from '../utils/damage.js'
+import { applyCardDamage, damageTargetSlot, isImmuneToTech } from '../utils/damage.js'
 import { getRandomQuiz, resetQuizHistory } from '../data/quizzes.js'
 import { recordQuizResult } from '../data/quizLeitner.js'
 import { getQuizMode } from '../utils/settings.js'
 import { triggerSkills } from '../engine/skillTriggers.js'
 import { processStatuses, removeNegativeStatuses, isResistanceProtection, afterDefendingTurn } from '../engine/statusEffects.js'
-import { settleCombatHit, resolveCardCombat, aggregateCombatMods, canCardAttack } from '../engine/combat.js'
+import { canCardAttack } from '../engine/combat.js'
+import { applyVitalEvent, planAttack, prepareHit } from '../engine/attack.js'
 // S1: 规则守门人抽成 side 参数化的纯谓词（Node 可直测 → scripts/test-rules-gates.mjs）。
 // 本 commit 只把**玩家路径**接过去；ai* 仍是另一份实现，fork 还在（S4/S5 才拆）。
 import { canPlayCard, canAttackFrom, canTargetSlot } from '../engine/rules.js'
@@ -28,7 +29,7 @@ import { SIDES, PLAYER, ENEMY, opp } from '../engine/sides.js'
 // AI 的**人格**（挑哪张 SP / 20% 忘记）住 engine/aiTarget.js —— 与 pickAiTarget 同处，
 // 那里是「AI 怎么选」的家；引擎只管「能不能」（engine/rules.js）。S6 de-fork 的界线。
 import { pickAiSpCard } from '../engine/aiTarget.js'
-import environmentEvents, { pickRandomEvent } from '../data/events.js'
+import environmentEvents, { pickRandomEvent, tickEnvironmentDebuffs } from '../data/events.js'
 import { unpackSet, unpackGate, unpackEnv, unpackEnvPending } from '../engine/matchSnapshot.js'
 import { getBossMechanic } from '../engine/bossMechanics.js'
 import { cardHasGuard, fieldHasGuard, attackerBypassesGuard } from '../utils/guardSkill.js'
@@ -369,17 +370,6 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
           if (evt.message) addLog(evt.message)
           break
         }
-        case 'HEAL': {
-          friendlySetter(prev => {
-            const next = prev.map(c => c ? { ...c } : null)
-            const target = next.find(c => c && c.uid === evt.targetUid)
-            if (target) {
-              target.currentHp = Math.min(target.maxHp, target.currentHp + evt.amount)
-            }
-            return next
-          })
-          break
-        }
         case 'APPLY_SHIELD': {
           friendlySetter(prev => {
             const next = prev.map(c =>
@@ -397,55 +387,11 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
           friendlySetter(field => field.map(c => c?.uid === evt.targetUid && c.currentHp > 0
             ? scaleBattleStats(c, evt.factor) : c))
           break
-        case 'BUFF': {
-          // _side='enemy' → 作用敌方场（ATK 减益）；否则友方（增益）。
-          // 与 APPLY_STATUS / REMOVE_STATUS 一致按 _side 路由，否则减益会在己方场找不到目标而空转。
-          const buffSetter = evt._side === 'enemy' ? enemySetter : friendlySetter
-          buffSetter(prev => {
-            const next = prev.map(c =>
-              c ? { ...c, statuses: c.statuses ? [...c.statuses] : [] } : null
-            )
-            const target = next.find(c => c && c.uid === evt.targetUid)
-            if (target && evt.stat === 'atk') {
-              // 实际增减量（ATK 不低于 0，避免负值与回退超调）
-              const before = target.atk
-              target.atk = Math.max(-(target.fieldAura?.atk ?? 0), target.atk + evt.amount)
-              const delta = target.atk - before
-              // 时限（evt.turns）：加 atk_boost status，回合结束 processStatuses 按实际 delta 回退，
-              // 防永久叠加（与事件卡 buff 同款）。无 turns 保持永久（吞噬成长 / Gene Edit / permanent_debuff）。
-              if (evt.turns && delta !== 0) {
-                target.statuses.push({
-                  type: 'atk_boost',
-                  amount: delta,
-                  turnsLeft: evt.turns,
-                  source: evt.source,
-                })
-              }
-            } else if (target && evt.stat === 'hp') {
-              // HP 永久 buff(基因治疗·基因修正)：同时提升 maxHp 上限和 currentHp 当前值。
-              // 不支持 turns(没引入 hp_boost status)；若未来需要回合限定 HP buff 再扩展。
-              const baseMax = target.maxHp || target.hp || 0
-              target.maxHp = Math.max(0, baseMax + evt.amount)
-              target.currentHp = Math.max(0, (target.currentHp || 0) + evt.amount)
-            }
-            return next
-          })
+        case 'HEAL':
+        case 'BUFF':
+        case 'AOE_DAMAGE':
+          applyVitalEvent(evt, friendlySetter, enemySetter)
           break
-        }
-        case 'AOE_DAMAGE': {
-          // 默认打敌方(enemySetter)。反击(_side==='attacker', 荆棘反击/海葵刺)打"攻击者"那方 → friendlySetter
-          // （攻击者所在场 = 本次 applySkillEvents 的 friendly 那一方，见 onHit 触发点）。其它 AOE_DAMAGE 无此标记，行为不变。
-          const dmgSetter = evt._side === 'attacker' ? friendlySetter : enemySetter
-          dmgSetter(prev => {
-            const slot = damageTargetSlot(prev, evt)
-            if (!prev[slot]) return prev
-            const next = [...prev]
-            const raw = evt.rawDamage ?? evt.damage
-            next[slot] = evt.respectShield ? settleCombatHit(prev[slot], raw).card : applyCardDamage(prev[slot], raw)
-            return next
-          })
-          break
-        }
         case 'DESTROY_CARD': {
           enemySetter(prev => prev.map(c => c && c.uid === evt.targetUid ? { ...c, currentHp: 0 } : c))
           break
@@ -828,6 +774,11 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         allEvents.push({ type: 'STEALTH_CLEAR', target: card.name, targetUid: card.uid, message })
       }
     }
+    // 环境回合包含双方行动，敌方行动结束后一起恢复攻击，下一轮的回合开始技能也能读到。
+    if (side === 'enemy') {
+      nextField = tickEnvironmentDebuffs(nextField)
+      nextEnemy = tickEnvironmentDebuffs(nextEnemy)
+    }
     const action = { type: 'FIELDS_UPDATE', side, foe: oppSide, ownField: () => nextField,
       otherField: current => nextEnemy === enemyField ? current : nextEnemy }
     dispatch(action)
@@ -943,13 +894,17 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     }
 
     // Track active duration events
-    if (event.duration > 0) {
+    if (event.duration > 0 && result.changes?.length !== 0) {
       setActiveEnvEvent({ event, turnsLeft: event.duration })
     }
 
     battleStatsRef.current.eventsTriggered++
     addLog(`🌍 环境事件：${event.emoji} ${event.name} — ${event.description}`)
-    if (result.affected?.length > 0) {
+    if (result.changes) {
+      const changes = result.changes.map(({ side, slot, name, before, after }) =>
+        `${side === 'player' ? '我方' : '对方'}${slot + 1}号位 ${name} 攻击 ${before} → ${after}`)
+      addLog(changes.join('，') || '场上没有卡牌的攻击发生变化。')
+    } else if (result.affected?.length > 0) {
       addLog(`   影响：${result.affected.join(', ')}`)
     }
     // 环境事件可能扣血致死（森林大火/基因突变等）→ 清理死卡并触发其 onDeath。
@@ -1922,22 +1877,11 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
 
   // ----------------------------------------------------------------
   //  玩家攻击
-  //  defSlot: 0-4 打卡，-1 直攻主人
+  //  defSlot: 0-5 打卡，-1 直攻队长
   // ----------------------------------------------------------------
   // 先结算附带伤害，再在同一份场面结算互击。击杀、溢出与画面共用最终生命值。
   function applyCombatOutcome({ defField, atkField, defChanges, atkChanges, side, defSlot, atkSlot, mods, outcome, prefix }) {
     const { atkDmg, defDmg } = outcome
-    function prepareHit(original, changes, slot, damage, ignoreShield) {
-      const resolve = field => {
-        const before = changes.reduce((current, update) => update(current), field)
-        if (before[slot]?.uid !== original[slot].uid) return { field: before }
-        const hit = settleCombatHit(before[slot], damage, ignoreShield)
-        return { ...hit, field: before.map((c, i) => i === slot ? hit.card : c) }
-      }
-      const hit = resolve(original)
-      // Preserve any earlier queued field update when React batches two actions.
-      return { ...hit, update: current => current === original ? hit.field : resolve(current).field }
-    }
     const defCard = defField[defSlot], atkCard = atkField[atkSlot]
     const defender = prepareHit(defField, defChanges, defSlot, outcome.rawAtkDmg, mods.ignoreShield)
     const attacker = prepareHit(atkField, atkChanges, atkSlot, outcome.rawDefDmg)
@@ -1956,7 +1900,10 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
       (defKilled ? ` → ${defCard.name} 被击败！` : '') +
       (atkKilled ? ` → ${atkCard.name} 也倒下了！` : '')
     )
+    // Net HP changes include skill damage, healing, overkill and last-HP saves.
     return { defKilled, atkKilled, defShieldAbsorbed, atkShieldAbsorbed,
+      defHpChange: defender.card.currentHp - defCard.currentHp,
+      atkHpChange: attacker.card.currentHp - atkCard.currentHp,
       defActualDmg: defender.actualDamage, atkActualDmg: attacker.actualDamage }
   }
 
@@ -2007,13 +1954,17 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         const pick = friendlyTargets[Math.floor(Math.random() * friendlyTargets.length)]
         addLog(`🧠 ${prefix}${atkCard.name} 被操控了！攻击了自己人 ${pick.c.name}！`)
         const dmg = atkCard.faction === 'tech' && isImmuneToTech(pick.c) ? 0 : atkCard.atk
-        friendlySetter(prev => {
-          return prev.map(c => c && c.uid === pick.c.uid ? applyCardDamage(c, dmg) : c)
-        })
+        const hit = applyCardDamage(pick.c, dmg)
+        friendlySetter(prev => prev.map(c => {
+          if (c?.uid !== pick.c.uid) return c
+          return c === pick.c ? hit : applyCardDamage(c, dmg)
+        }))
         // ⚠️ 行为变化：AI 的混乱卡此前**不写标记**（可以在同回合继续攻击）。统一后被标记
         //   —— 与玩家一致，也是正确的（混乱耗掉了这张卡的攻击机会）。
         dispatch({ type: 'MARK_ATTACKED', side, uid: atkCard.uid })
-        return { confusedHit: true }
+        // Do not report friendly fire as damage to the originally selected enemy.
+        return { confusedHit: true, targetSlot: pick.i,
+          defHpChange: hit.currentHp - pick.c.currentHp, friendlyKilled: hit.currentHp <= 0 }
       }
     }
     if (gate.reason === 'fatigue') { addLog(`${prefix}${atkCard.name} 刚上场，不能攻击（召唤疲劳）`); return null }
@@ -2029,33 +1980,19 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
 
     const defendingGuard = fieldHasGuard(battleStateRef.current[foe].field)
 
+    const plan = planAttack({
+      attackerField: battleStateRef.current[side].field, defenderField: battleStateRef.current[foe].field,
+      atkSlot, defSlot, awakenOpts,
+    })
     // === 直攻主人 ===
     if (defSlot === -1) {
-      // onAttack 技能（Rush 等）
-      const atkEvents = triggerSkills('onAttack', {
-        attacker: atkCard,
-        target: 'leader',
-        damageMultiplier: 1,
-        friendlyField: battleStateRef.current[side].field,   // 协同猎杀(虎鲸)按自然系友方数加伤 —— per_ally 直攻对方队长也触发，故此路径也要传
-      })
+      const { events: atkEvents, damage: dmg } = plan
       for (const evt of atkEvents) {
         if (evt.message) addLog(`${prefix}${evt.message}`)
-      }
-      // 倍率读技能自己声明的 mods.damageMultiplier —— 与「打卡」路径共用 aggregateCombatMods 语义。
-      // ⚠️ 旧写法 `if (evt.type === 'RUSH_BOOST') ×= 2` 只认事件 type、从不读 mods → 三张卡全错：
-      //   · 手术刀·精准之刃「精准切除」只是「无视守护」、根本没声明倍率 → 白拿 ×2（11000→5500）
-      //   · 猎豹·闪电猎手 / 猫头鹰·暗夜猎手 卡面写「首次攻击 ×1.5」→ 实际 ×2（10000→7500）
-      // RUSH_BOOST 是个被复用的事件 type（无视守护/无视护盾/加伤都用它），拿 type 当"要翻倍"的
-      // 信号从一开始就是错的：能不能加伤、加多少，只有事件自己的 mods 说了算。
-      const leaderMods = aggregateCombatMods(atkEvents)
-      const dmgOpts = {
-        ...awakenOpts,
-        damageMultiplier: (awakenOpts.damageMultiplier || 1) * leaderMods.damageMultiplier,
       }
       const passedGuard = defendingGuard && attackerBypassesGuard(atkCard, null)
       pushSkillEvents(passedGuard ? [...atkEvents, { type: 'GUARD_BYPASS_LEADER', targetSide: foe }] : atkEvents)
 
-      const dmg = calcLeaderDamage(atkCard, dmgOpts)
       dispatch({ type: 'LEADER_DAMAGE', side: foe, amount: dmg })
       // ★ gameOver = **行动方刚赢了**（不是「本侧输了」）。gameWon/gameOver 此前是同一个
       //   概念的两个名字；唯一消费者是 useAITurn（它只调 attack(...,'enemy')，故
@@ -2081,15 +2018,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // 目标合法性（空位 / 守护）已在上方标记前统一判完（S2 的「先查后标」）。
     const defCard = battleStateRef.current[foe].field[defSlot]
 
-    // onAttack / onHit 技能（Discharge Strike 等）
-    const preAtkEvents = triggerSkills('onAttack', {
-      attacker: atkCard, defender: defCard, target: 'card',
-      defSlot, enemyField: battleStateRef.current[foe].field,
-      friendlyField: battleStateRef.current[side].field,   // 协同猎杀/突触传递/蜂毒自伤 据此读友方场（曾从不传 → 三技能哑火）
-    })
-    // attackerField = 攻击者的场 → onHitCounter 据此定位攻击者 slot，反击才能落到正确目标
-    const preHitEvents = triggerSkills('onHit', { attacker: atkCard, defender: defCard, attackerField: battleStateRef.current[side].field })
-    const allPreEvents = [...preAtkEvents, ...preHitEvents]
+    const { events: allPreEvents, mods, outcome } = plan
     const atkChanges = [], defChanges = []
     applySkillEvents(allPreEvents, update => atkChanges.push(update), update => defChanges.push(update), side)
     for (const evt of allPreEvents) {
@@ -2097,14 +2026,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     }
     pushSkillEvents(allPreEvents)
 
-    // 技能战斗修饰符（克制加倍/无视护盾/闪避/减伤）从 onAttack/onHit 事件聚合，交结算消费
-    const mods = aggregateCombatMods(allPreEvents)
-    const {
-      rawAtkDmg, rawDefDmg, atkDmg, defDmg, defImmune, atkImmune, atkFactionBonus, defFactionBonus, auraApplied,
-    } = resolveCardCombat({
-      attacker: atkCard, defender: defCard, awakenOpts, mods,
-      attackerField: battleStateRef.current[side].field, defenderField: battleStateRef.current[foe].field,
-    })
+    const { atkDmg, defDmg, defImmune, atkImmune, atkFactionBonus, defFactionBonus, auraApplied } = outcome
     // ⚠️ defImmune / auraApplied 此前**只有玩家侧记日志** —— 统一后敌方的免疫/光环也会
     //   现身。不是 bug，是敌方一直在静默地享用这些效果。
     if (defImmune) addLog(`${prefix}🛡️ ${defCard.name} 免疫了攻击！`)
@@ -2114,10 +2036,11 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     if (auraApplied) addLog(`${prefix}🌀 光环效果生效！`)
 
     // 结算落地（双方场扣血 + 护盾 + 战斗日志）走共享 applyCombatOutcome（决策E3）。
-    const { defKilled, atkKilled, defActualDmg, atkActualDmg, defShieldAbsorbed, atkShieldAbsorbed } = applyCombatOutcome({
+    const { defKilled, atkKilled, defActualDmg, atkActualDmg, defShieldAbsorbed, atkShieldAbsorbed,
+      defHpChange, atkHpChange } = applyCombatOutcome({
       side, defSlot, atkSlot, defChanges, atkChanges, mods,
       defField: battleStateRef.current[foe].field, atkField: battleStateRef.current[side].field,
-      outcome: { rawAtkDmg, rawDefDmg, atkDmg, defDmg }, prefix,
+      outcome, prefix,
     })
 
     // 技能后处理（Overpower / Piercing / onDeath）
@@ -2144,7 +2067,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
 
     return {
       atkDmg, defDmg, defKilled, atkKilled, leaderHit: false, gameOver: false, winner: null,
-      atkFactionBonus, defFactionBonus, defActualDmg, atkActualDmg, skillEvents: postEvents,
+      atkFactionBonus, defFactionBonus, defActualDmg, atkActualDmg, defHpChange, atkHpChange, skillEvents: postEvents,
     }
     // deps 摘掉 phase/playerField/enemyField：函数体已不读它们（全走 battleStateRef）。
   }, [addLog, pushSkillEvents])

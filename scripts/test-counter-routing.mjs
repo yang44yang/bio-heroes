@@ -38,8 +38,9 @@ ok('① 不再用 ctx.friendlyField 定位攻击者（旧 bug：从不传 → sl
   !/atkSlot\s*=\s*\(ctx\.friendlyField/.test(cc))
 
 // ② applySkillEvents AOE_DAMAGE：_side==='attacker' → friendlySetter（反击打攻击者那方）
-const aoeStart = ub.indexOf("case 'AOE_DAMAGE'")
-const aoe = aoeStart >= 0 ? ub.slice(aoeStart, aoeStart + 500) : ''
+const engine = readFileSync(join(ROOT, 'src/engine/attack.js'), 'utf8')
+const aoeStart = engine.indexOf("case 'AOE_DAMAGE'")
+const aoe = aoeStart >= 0 ? engine.slice(aoeStart, aoeStart + 500) : ''
 ok('② AOE_DAMAGE 按 _side==="attacker" 选 friendlySetter，否则 enemySetter',
   /dmgSetter\s*=\s*evt\._side\s*===\s*'attacker'\s*\?\s*friendlySetter\s*:\s*enemySetter/.test(aoe))
 ok('② AOE_DAMAGE 用 dmgSetter（不再写死 enemySetter）',
@@ -52,13 +53,13 @@ ok('② AOE_DAMAGE 用 dmgSetter（不再写死 enemySetter）',
 // CLAUDE.md 那条「改战斗规则须玩家/AI 两处同步改」的规矩，而 de-fork 就是在删掉那条规矩。
 // 不变式没变（攻击者的场必须是**行动方自己的**场），但从「两处都得记着写对」变成了
 // **结构保证**：一处 `battleStateRef.current[side].field`，side 参数化，写不错。
-const hitCalls = [...ub.matchAll(/triggerSkills\('onHit',\s*\{[^}]*\}/g)].map(m => m[0])
+const hitCalls = [...engine.matchAll(/triggerSkills\('onHit',\s*\{[^}]*\}/g)].map(m => m[0])
 ok('③ onHit 触发点共 1 处（S5 de-fork：玩家/AI 已合并）', hitCalls.length === 1)
-ok('③ 每个 onHit 都传 attackerField', hitCalls.every(c => /attackerField:/.test(c)))
+ok('③ 每个 onHit 都传 attackerField', hitCalls.every(c => /\battackerField\b/.test(c)))
 // E5c-5：field 迁进 reducer → attackerField 读走 battleStateRef.current.<side>.field
 // S5：side 参数化后不再是「两个写死的调用点」，而是一处按 side 索引 → 两侧必然一致。
 ok('③ attackerField 必须按 side 索引（不得再写死某一侧 —— 那是 fork 复活的征兆）',
-  hitCalls.every(c => /attackerField:\s*battleStateRef\.current\[side\]\.field/.test(c)))
+  /planAttack\(\{\s*attackerField:\s*battleStateRef\.current\[side\]\.field/.test(ub))
 
 // ④ MRSA·耐药壁垒 反弹路由修复（决策D）—— 与 onHitCounter 同款 _side:'attacker' + ctx.attackerField
 const reg = readFileSync(join(ROOT, 'src/engine/skillRegistry.js'), 'utf8')

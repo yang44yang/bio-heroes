@@ -9,8 +9,8 @@
 //   onAttack/onHit 技能（克制加倍 / 无视护盾 / 闪避 / 减伤）过去靠 mutate ctx.<x> 传递，
 //   但 triggerSkills 传给 handler 的是 {...context} 拷贝、改动被丢弃，且打卡结算从不读 →
 //   十余张卡的招牌效果在「打卡」时静默失效。改法：生产端把修饰符放进它返回事件的 `mods`
-//   字段，调用方用 aggregateCombatMods() 折叠后传进来，这里消费。直攻主人仍走既有的
-//   RUSH_BOOST→flat×2 路径、与本函数无关，不双算。
+//   字段。attack.js 的 planAttack 调用 aggregateCombatMods()，分别把修饰符交给
+//   resolveCardCombat 或 calcLeaderDamage，选靶和实战共用这两条路径。
 
 import { applyHpLoss, calcCardBattle, damageAfterArmor } from '../utils/damage.js'
 import { applyShieldAbsorb } from './statusEffects.js'

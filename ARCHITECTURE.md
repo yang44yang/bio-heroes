@@ -76,6 +76,8 @@ endMainPhase(side = 'player')
 ```
 
 - **规则**（能不能）住 `engine/rules.js` —— side-blind 纯谓词，**不得出现 'player'/'enemy' 字面量**。一个不能命名某一侧的模块，结构上无法偏袒某一侧。侧别工具在 `engine/sides.js`。
+- 选靶用 `engine/attack.js` 的 `previewAttack`，从公开场面复制卡牌，先检查守护、隐身和混乱。实战与预览共用 `planAttack` 收集技能修饰，`applyVitalEvent` 和 `prepareHit` 处理附加效果与互击。预览按未觉醒计算。新增随机攻击技能须在读取随机数前检查 `ctx.previewRisks`，用 `scripts/test-attack-preview.mjs` 验证没有掷骰或改动卡牌。死亡连锁只在实际提交后执行。
+- 电脑回合由 `hooks/useAITurn.js` 调度，`hooks/aiTurnPlayback.js` 管理逐击等待、暂停和取消。点按加速只改变等待时间。讲解从本次攻击返回的生命变化读取，真人对局禁用这条时间线。
 - **人格**（怎么选）住 `engine/aiTarget.js`（`pickAiTarget` / `pickAiSpCard`）—— 引擎不该知道「敌方会挑费用最高的 SP」这种事。
 - **侧别字面量**只允许活在 React 外壳（`useBattle` 的默认参数）里。
 - PvP 复用同一条路：guest 的 intent 在 host 端按 `useAITurn` 的调用约定重放成 `side='enemy'` 的调用（§8）。

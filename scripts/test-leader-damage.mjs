@@ -10,7 +10,7 @@
 //     · 猫头鹰·暗夜猎手 Silent Dive      同上（10000→7500）
 //   43 套测试全绿却没人抓到，因为直攻主人的倍率路径当时零覆盖。
 //
-// ⚠️ 写测试时务必用「与 useBattle.js:1820 逐字一致的 ctx」驱动：{ attacker, target:'leader', damageMultiplier:1 }。
+// ⚠️ 写测试时务必用「与 planAttack 直攻队长分支 逐字一致的 ctx」驱动：{ attacker, target:'leader', damageMultiplier:1 }。
 //   本文件初版给 ③ 传了 friendlyField，而生产的四个 triggerSkills('onAttack') 调用点一个都不传 —— 结果是
 //   凭空造出一条「虎鲸协同猎杀 ×2 叠觉醒 = 34000 秒杀主人」的假 bug，断言还永远绿。测试必须照着生产的
 //   ctx 写，否则守的是一条游戏里永不发生的路径（假绿比没测试更危险）。
@@ -21,7 +21,7 @@
 //   ② aggregateCombatMods 必须忽略无 mods 的事件（手术刀那一类）
 //   ③ 驱动真实 skillRegistry + 真实 cards.js + 真实 ctx：声明的倍率必须与卡面描述一致
 //   ④ 'Rush' 必须用 mods 声明倍率（反向回归：调用方现在只读 mods）
-//   ⑤ useBattle.js 源码守卫：两条直攻主人分支不得再出现硬编码 ×2
+//   ⑤ engine/attack.js 源码守卫：两条直攻主人分支不得再出现硬编码 ×2
 //   ⑥ friendlyField 缺失的现状快照 —— 修好那个 bug 时这条会红，提醒回来更新此处
 
 import { readFileSync } from 'node:fs'
@@ -83,7 +83,7 @@ const byName = (n) => CARDS.find((c) => c.name === n)
 }
 
 // ---- ③ 真实技能 × 真实卡 × 真实 ctx：直攻主人时声明的倍率必须与卡面一致 ----
-// leaderCtx 必须与 useBattle.js:1820 / :2058 逐字一致 —— 多传一个字段就会测到生产不可达的路径。
+// leaderCtx 必须与 planAttack 直攻队长分支 逐字一致 —— 多传一个字段就会测到生产不可达的路径。
 const leaderCtx = (c) => ({ attacker: c, target: 'leader', damageMultiplier: 1 })
 const mk = (c, uid) => ({ ...c, uid, currentHp: c.hp, maxHp: c.hp })
 const multOf = (c) => aggregateCombatMods(triggerSkills('onAttack', leaderCtx(c))).damageMultiplier
@@ -140,9 +140,9 @@ const multOf = (c) => aggregateCombatMods(triggerSkills('onAttack', leaderCtx(c)
 
   // 生产调用点接线哨兵（源码级）：两个 onAttack 调用点都必须传 friendlyField。
   // 曾断言「一个都没传(===0)」—— 修复后翻成「两个都传(===2)」。谁删了 friendlyField 这条会红。
-  const src = readFileSync(join(root, 'src/hooks/useBattle.js'), 'utf8')
+  const src = readFileSync(join(root, 'src/engine/attack.js'), 'utf8')
   const onAttackCalls = [...src.matchAll(/triggerSkills\('onAttack',\s*\{[\s\S]*?\n\s*\}\)/g)].map((m) => m[0])
-  eq(onAttackCalls.length, 2, '⑥ useBattle 应有 2 个 onAttack 调用点（1 直攻主人 + 1 打卡；S5 de-fork 后玩家/AI 共用）')
+  eq(onAttackCalls.length, 2, '⑥ planAttack 应有 2 个 onAttack 调用点（1 直攻主人 + 1 打卡；S5 de-fork 后玩家/AI 共用）')
   eq(onAttackCalls.filter((c) => c.includes('friendlyField')).length, 2,
     '⑥ 两个 onAttack 调用点都必须传 friendlyField（协同猎杀/突触传递/蜂毒自伤 的根因修复）')
 }
@@ -162,7 +162,7 @@ const multOf = (c) => aggregateCombatMods(triggerSkills('onAttack', leaderCtx(c)
 
 // ---- ⑤ useBattle 源码守卫：两条直攻主人分支不得硬编码 ×2 ----
 {
-  const src = readFileSync(join(root, 'src/hooks/useBattle.js'), 'utf8')
+  const src = readFileSync(join(root, 'src/engine/attack.js'), 'utf8')
   const bad = /evt\.type\s*===\s*'RUSH_BOOST'\s*\)\s*dmgOpts\.damageMultiplier\s*=/g
   const hits = src.match(bad) || []
   eq(hits.length, 0,

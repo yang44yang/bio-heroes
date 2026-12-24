@@ -8,12 +8,12 @@ import { dirname, join } from 'path'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 import cards from '../src/data/cards.js'
+import { applyVitalEvent } from '../src/engine/attack.js'
 
 let pass = 0, fail = 0
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.error(`❌ ${name}`) } }
 
 const reg = readFileSync(join(ROOT, 'src/engine/skillRegistry.js'), 'utf8')
-const ub  = readFileSync(join(ROOT, 'src/hooks/useBattle.js'), 'utf8')
 
 // ---- 1. skillRegistry: Gene Correction 已注册 ----
 ok("skillRegistry: 'Gene Correction' 已注册", /'Gene Correction'\s*:\s*\{/.test(reg))
@@ -28,14 +28,15 @@ ok('返回 stat:hp  amount:3000 BUFF', /stat:\s*'hp'[\s\S]*amount:\s*3000/.test(
 ok('两个 BUFF 都不带 turns(永久)', !/turns:/.test(body))
 ok('source = ctx.card.name', /source:\s*ctx\.card\.name/.test(body))
 
-// ---- 2. useBattle BUFF case 加了 stat==='hp' 分支 ----
-const buffStart = ub.indexOf("case 'BUFF':")
-const buffEnd   = ub.indexOf('case ', buffStart + 50)
-const buffBody  = ub.slice(buffStart, buffEnd)
-ok('useBattle BUFF case 含 stat === hp 分支', /stat\s*===\s*'hp'/.test(buffBody))
-ok('hp buff 同时改 maxHp', /target\.maxHp\s*=/.test(buffBody))
-ok('hp buff 同时改 currentHp', /target\.currentHp\s*=/.test(buffBody))
-ok('hp buff 仍处理 baseMax = maxHp || hp', /maxHp\s*\|\|\s*target\.hp/.test(buffBody))
+// ---- 2. 实际 BUFF 同时提高上限和当前生命，旧卡可从 hp 读上限 ----
+for (const target of [{ uid: 'a', currentHp: 500, hp: 1500 }, { uid: 'a', currentHp: 500, hp: 1000, maxHp: 1500 }]) {
+  const field = [null, target]
+  let after
+  applyVitalEvent({ type: 'BUFF', targetUid: 'a', stat: 'hp', amount: 3000 }, update => { after = update(field) })
+  ok('hp buff 同时改 maxHp', after?.[1].maxHp === 4500)
+  ok('hp buff 同时改 currentHp', after?.[1].currentHp === 3500)
+  ok('保留原来的卡', target.currentHp === 500)
+}
 
 // ---- 3. cards.js: 数据与新逻辑对齐 ----
 const cardData = cards.find(c => c.id === 'gene_therapy_fix')

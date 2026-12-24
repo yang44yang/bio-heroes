@@ -9,6 +9,7 @@ import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import cardsRaw from '../src/data/cards.js'
+import { previewAttack } from '../src/engine/attack.js'
 import { canTargetSlot } from '../src/engine/rules.js'
 import { pickAiTarget } from '../src/engine/aiTarget.js'
 import { triggerSkills } from '../src/engine/skillTriggers.js'
@@ -37,8 +38,8 @@ ok('② 隐身单位无法成为普通攻击目标', canTargetSlot({ enemy: { fi
 ok('② 全场只有隐身普通卡时，AI 可以直攻主将',
   pickAiTarget({ atkCard: plain, playerField: [hidden], leaderHp: 30000 }) === -1)
 ok('② 玩家界面按同一目标规则高亮',
-  bs.split('\n').filter(line => !line.trimStart().startsWith('//')).some(line =>
-    line.includes('attackTargetBlocker(battle.enemyField, selectedAttacker, slot)')))
+  bs.includes('previewAttack(battle, selectedAtkSlot, i)') &&
+  previewAttack({ playerField: [{ ...plain, currentHp: plain.hp }], enemyField: [hidden] }, 0, 0) === null)
 
 // ---- ③ 正解参照仍在（抹香鲸 Abyssal Dive 用真 stealth）----
 ok('③ 抹香鲸 Abyssal Dive 仍用真 stealth status（正解参照）',

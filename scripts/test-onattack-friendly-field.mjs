@@ -4,7 +4,7 @@
 // bug：useBattle 的两个 triggerSkills('onAttack') 调用点从不传 friendlyField，
 //   → conditionalAtk 的 per_ally 分支(虎鲸「协同猎杀」) / onAttackDebuff 的 self_damage(蜜蜂「蜂毒尾刺」自伤) /
 //     Synaptic Relay(神经元「突触传递」) 三技能 100% 失效（读到的恒是 []）。
-// 修：两个调用点补 `friendlyField: battleStateRef.current[side].field`；
+// 修：两个调用点补 `friendlyField: attackerField`；
 //   且蜜蜂自伤事件 _side 从 'friendly' 改 'attacker' —— AOE_DAMAGE 消费端只认 _side==='attacker' 为
 //   "攻击者自己那方"(friendlySetter)，否则 500 自伤落到敌方（与 onHitCounter / Antibiotic Resistance 的路由修复同款）。
 //
@@ -90,10 +90,12 @@ const arr = (r) => (Array.isArray(r) ? r : r ? [r] : [])
 
 // ============ ① 源码级接线哨兵：生产调用点必须传 friendlyField ============
 const ub = readFileSync(join(ROOT, 'src/hooks/useBattle.js'), 'utf8')
-const onAttackCalls = [...ub.matchAll(/triggerSkills\('onAttack',\s*\{[\s\S]*?\n\s*\}\)/g)].map((m) => m[0])
-ok('① useBattle 有 2 个 onAttack 调用点（1 直攻主人 + 1 打卡）', onAttackCalls.length === 2)
+ok('① useBattle 传双方场给 planAttack', /planAttack\(\{\s*attackerField: battleStateRef\.current\[side\]\.field, defenderField: battleStateRef\.current\[foe\]\.field/.test(ub))
+const engine = readFileSync(join(ROOT, 'src/engine/attack.js'), 'utf8')
+const onAttackCalls = [...engine.matchAll(/triggerSkills\('onAttack',\s*\{[\s\S]*?\n\s*\}\)/g)].map((m) => m[0])
+ok('① planAttack 有 2 个 onAttack 调用点（1 直攻主人 + 1 打卡）', onAttackCalls.length === 2)
 ok('① 两个 onAttack 调用点都传 friendlyField: battleStateRef.current[side].field（漏一个 → 那条路径三技能哑火）',
-  onAttackCalls.length === 2 && onAttackCalls.every((c) => /friendlyField:\s*battleStateRef\.current\[side\]\.field/.test(c)))
+  onAttackCalls.length === 2 && onAttackCalls.every((c) => /friendlyField:\s*attackerField/.test(c)))
 
 // ============ ② 模板级哨兵：蜜蜂自伤 _side 必须是 'attacker' ============
 const tpl = readFileSync(join(ROOT, 'src/engine/skillTemplates.js'), 'utf8')
