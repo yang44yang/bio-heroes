@@ -130,6 +130,7 @@ async function firstCampaign() {
     }
     assert.equal(await hand.count(), 5)
     await page.locator('[data-opening-help="1"]').waitFor()
+    assert.equal(await page.locator('[data-bank-state]').count(), 0, 'Introduce the bank on turn two')
     await button(page, /进入攻击/).waitFor()
     const firstCard = await hand.first().boundingBox()
     assert(firstCard.y >= 0 && firstCard.y + firstCard.height <= height + 1, 'The opening hand must be in view')
@@ -160,6 +161,7 @@ async function firstCampaign() {
   await click(/结束回合/)
   const second = page.locator('[data-opening-help="2"]')
   await second.waitFor({ timeout: 16000 })
+  assert.equal(await page.locator('[data-resources=player] [data-bank-state]').count(), 1)
   const drawn = hand.and(page.locator('[data-opening-draw]'))
   assert.equal(await drawn.count(), 1)
   const drawBox = await drawn.boundingBox()
@@ -168,6 +170,7 @@ async function firstCampaign() {
   assert.equal(await hand.count(), count)
   assert((await second.innerText()).includes((await drawn.locator('[data-cq=name]').innerText()).trim()))
   assert.match(await second.innerText(), /手牌共 5 张，可用能量 2 点/)
+  assert.match(await second.innerText(), /蓄能槽/)
   if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第二回合.png') })
   // Revisiting the first battle should allow an intentional pass, including in classic mode.
   await page.reload()

@@ -270,8 +270,8 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
               animate={{ width: `${hpPercent}%` }}
               transition={{ duration: 0.5, ease: 'easeOut' }}
             />
-            <div data-cq="hptext" className="absolute inset-0 flex items-center justify-center text-[8px] sm:text-[10px] font-bold text-white drop-shadow">
-              {hp}/{maxHp}
+            <div data-cq="hptext" title={`${hp}/${maxHp}`} className="absolute inset-0 flex items-center justify-center text-[8px] sm:text-[10px] font-bold text-white drop-shadow">
+              {hp}<span className="hp-limit">/{maxHp}</span>
             </div>
           </div>
 

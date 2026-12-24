@@ -28,3 +28,14 @@
 .lesson-board .lesson-spotlight { box-shadow: 0 0 0 100vmax rgb(16 31 24 / 52%); }
 .classic-lesson-title { padding: 8px 76px; font-size: 12px; line-height: 16px; text-align: center; color: #d8e4ee; }
 .classic-lesson-cost { width: fit-content; background: #fbe9b7; color: #704500; padding: 1px 3px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+
+.lesson-exchange path { animation: lesson-strike .62s ease-out both; }
+.lesson-exchange g + g path { animation-delay: .24s; }
+@keyframes lesson-strike {
+  from { opacity: 0; transform: translateX(0); }
+  15%, 78% { opacity: 1; }
+  to { opacity: 0; transform: translateX(var(--travel)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-exchange path { animation: none; transform: translateX(calc(var(--travel) / 2)); }
+}

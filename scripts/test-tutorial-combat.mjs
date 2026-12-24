@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import { LEVEL_1, LEVEL_2, LEVEL_3 } from '../src/data/tutorialData.js'
+import { resolveTutorialCombat } from '../src/engine/tutorialCombat.js'
+
+const ant = LEVEL_1.getPlayerHand().find(c => c.id === 'ant_soldier')
+const dummy = LEVEL_1.getEnemyField().find(Boolean)
+const firstHit = resolveTutorialCombat(ant, dummy)
+assert.equal(firstHit.defender, null)
+assert.equal(firstHit.damage, 1500)
+assert.equal(firstHit.counterDamage, 300, '训练假人被击倒也会还手')
+assert.equal(firstHit.attacker.currentHp, 700)
+assert.equal(firstHit.attackGain, 0)
+
+const whiteCell = LEVEL_2.getPlayerHand().find(c => c.id === 'white_blood_cell')
+const pathogen = LEVEL_2.getEnemyField().find(Boolean)
+const hit = resolveTutorialCombat(whiteCell, pathogen)
+assert.equal(hit.damage, 3600, '本次伤害按击杀前的攻击力计算')
+assert.equal(hit.counterDamage, 960, '人体系和病原系互相克制')
+assert.equal(hit.attacker.currentHp, 1040)
+assert.equal(hit.defender, null)
+assert.equal(hit.attackGain, 500)
+assert.equal(hit.attacker.atk, 3500)
+assert.equal(whiteCell.atk, 3000, '只改变场上的伙伴')
+assert.equal(pathogen.currentHp, 1500)
+
+const guard = LEVEL_3.getEnemyField().find(c => c?.skills.some(s => s.nameEn === 'Guard'))
+const guardHit = resolveTutorialCombat(whiteCell, guard)
+assert.equal(guardHit.defender, null)
+assert.equal(guardHit.attacker.atk, 3500, '击倒第三课的病原系守卫同样触发吞噬攻击')
+assert.equal(guardHit.attacker.currentHp, 200)
+
+const unfinished = resolveTutorialCombat(whiteCell, { ...pathogen, currentHp: 4000, maxHp: 4000 })
+assert.equal(unfinished.defender.currentHp, 400)
+assert.equal(unfinished.attackGain, 0)
+assert.equal(unfinished.attacker.atk, 3000)
+assert.equal(resolveTutorialCombat(whiteCell, { ...pathogen, faction: 'nature' }).attackGain, 0)
+assert.equal(resolveTutorialCombat({ ...whiteCell, skills: [] }, pathogen).attackGain, 0)
+const traded = resolveTutorialCombat({ ...whiteCell, currentHp: 960 }, pathogen)
+assert.equal(traded.attacker, null)
+assert.equal(traded.defender, null)
+assert.equal(traded.attackGain, 0, '双方同时离场不显示加攻')

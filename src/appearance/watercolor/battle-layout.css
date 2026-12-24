@@ -104,23 +104,12 @@
 .field-card-skill { min-height: 15px; border-top: 1px solid #d4dacb; padding: 2px 4px 0; color: #4c6753; font-size: clamp(11px,1.3vw,13px); line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field-card-skill[data-shortfall] { color: #785635; }
 [data-battle-container][data-board-layout=field-guide] [data-face-action] { position: absolute; inset: 0; z-index: 5; background: transparent; border-radius: 7px; }
-.battle-paper-tag {
-  position: absolute; top: 0; right: 0; z-index: 30;
-  width: min(44px,100%); height: min(44px,44%); padding: 0; border: 0; background: transparent;
-}
-[data-battle-container] .battle-paper-tag[aria-label]::before { display: none; }
-[data-board-layout=field-guide] .battle-paper-tag:focus-visible { outline: none; }
-.battle-paper-tag:focus-visible [data-rarity-tag] { outline: 2px solid #835a29; outline-offset: 1px; }
-.battle-paper-tag [data-rarity-tag] {
-  position: absolute; top: 2px; right: 2px; padding: 2px 4px;
-  border: 1px solid #94ad9c; border-radius: 3px 5px 3px 3px;
-  color: #355747; background: #e2ede3; font: 500 12px/1.15 "Helvetica Neue",system-ui,sans-serif;
-  letter-spacing: .025em; white-space: nowrap;
-}
-.battle-paper-tag [data-rarity-tag=SR] { border-color: #b8a2bd; color: #614b68; background: #ece4f1; }
-.battle-paper-tag [data-rarity-tag=SSR] { border-color: #c7ae72; color: #705425; background: #f5ebcf; }
-.battle-paper-tag [data-rarity-tag=SP] { border-color: #c39b8b; color: #784c3d; background: #f5e1d9; }
-[data-board-layout=field-guide] [data-faction-lock],.lesson-board .lesson-card-state { top: 24px; }
+.battle-paper-tag[data-card-info] { border-color: #718e79; color: #284e39; background: #eef6eb; }
+.battle-paper-tag[data-card-info]:focus-visible { outline: 2px solid #835a29; outline-offset: 1px; }
+.battle-paper-tag[data-rarity-tag=SR] { border-color: #b8a2bd; color: #614b68; background: #ece4f1; }
+.battle-paper-tag[data-rarity-tag=SSR] { border-color: #c7ae72; color: #705425; background: #f5ebcf; }
+.battle-paper-tag[data-rarity-tag=SP] { border-color: #c39b8b; color: #784c3d; background: #f5e1d9; }
+[data-board-layout=field-guide] [data-faction-lock],.lesson-board .lesson-hand .lesson-card-state { top: 26px; }
 [data-board-layout=field-guide] [data-faction-lock] { color: #63512f; background: #faf1db; border: 1px solid #d6c9aa; font-weight: 500; }
 [data-board-layout=field-guide] [data-status-motion] { top: 24px; right: 2px; }
 [data-board-layout=field-guide] [data-event-label] { top: 24px; translate: -50% 0; }
@@ -235,7 +224,9 @@
 }
 [data-faction=nature] [data-defense=guard] .shield-surface::after { display: none; }
 @container bh-slot (max-width: 80px) {
-  .battle-paper-tag [data-rarity-tag] { padding: 1px 2px; font-size: 10px; line-height: 1.1; }
+  [data-battle-container][data-board-layout=field-guide] [data-field-area] [data-battle-face] [data-cq=name] {
+    padding-inline: 2px; line-height: 1.1;
+  }
   .field-defenses { inset-inline: 1px; }
   .field-defenses:has(.field-shield-value) .guard-seal { padding-inline: 1px; font-size: 9px; }
   .field-defenses:has(.field-shield-value) .guard-seal i { display: none; }
@@ -244,7 +235,7 @@
 }
 @container bh-slot (max-width: 54px) {
   [data-battle-container][data-board-layout=field-guide] [data-field-area] [data-battle-face] [data-cq=name] {
-    padding-inline: 2px; font-size: 11px !important;
+    font-size: 11px !important;
   }
   .field-card-numbers { padding-inline: 2px; font-size: 10px; }
   .field-defenses:has(.field-shield-value) .guard-seal > span { display: none; }

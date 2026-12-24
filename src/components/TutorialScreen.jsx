@@ -7,7 +7,7 @@ import LessonSpotlight from './LessonSpotlight'
 import TurnEnergy from './TurnEnergy'
 import './ant-turn.css'
 import { useAppearance } from '../appearance/Appearance'
-import { FACTIONS, STARTING_HAND, MAX_FIELD_SLOTS, FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS } from '../data/deckRules'
+import { FACTIONS, STARTING_HAND, MAX_FIELD_SLOTS, ENERGY_CAP, FACTION_ADVANTAGE_BONUS } from '../data/deckRules'
 import {
   TUTORIAL_LEVELS, BASIC_LEVELS, ADVANCED_LEVELS,
   hasClaimedGraduationReward, loadTutorialProgress, saveTutorialProgress,
@@ -17,6 +17,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 //    `s.type === 'guard'` —— guardSkill.js 的注释记着「三处硬编码 nameEn 导致两张卡守护失效」
 //    的历史坑，教学再分叉一次就是第四处。教学守卫兵的 nameEn 正是 'Guard'，天然被认出。
 import { canCardAttack } from '../engine/combat'
+import { resolveTutorialCombat } from '../engine/tutorialCombat'
 import { cardHasGuard, fieldHasGuard } from '../utils/guardSkill'
 
 // 提示气泡的指向箭头。方向**不写在关卡数据里**，由渲染后量出来的相对位置决定（见 useLayoutEffect）。
@@ -81,9 +82,9 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   // Floating damage text
   const [floatingDmgs, setFloatingDmgs] = useState([])
   const floatIdRef = useRef(0)
-  const showFloat = useCallback((side, slot, text, color = 'text-red-400', cue) => {
+  const showFloat = useCallback((side, slot, text, color = 'text-red-400', cue, replyTo) => {
     const id = ++floatIdRef.current
-    setFloatingDmgs(prev => [...prev, { id, side, slot, text, color, cue }])
+    setFloatingDmgs(prev => [...prev, { id, side, slot, text, color, cue, replyTo }])
     setTimeout(() => setFloatingDmgs(prev => prev.filter(f => f.id !== id)), 1200)
   }, [])
 
@@ -292,7 +293,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
       // ☠️ play_all 要「把剩余卡全铺上场」，绝不能出一张就推进步骤 —— 否则玩家一次出一张时
       //    出完第一张就跳到「结束回合」，剩下的牌卡在手里、下一步清场时卡数不够 → 卡死。
       //    play_all 由「手牌空」的 useEffect 推进。
-      if (currentStep.waitFor !== 'play_all') advanceStep()
+      if (currentStep.waitFor !== 'play_all' && !currentStep.optionalPlay) advanceStep()
       return
     }
 
@@ -324,7 +325,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     setSummonedThisTurn(prev => new Set([...prev, card.uid]))
     setSelectedHandIdx(null)
     // play_all：出一张不推进（见上方事件卡分支的注释），由「手牌空」的 useEffect 推进。
-    if (currentStep.waitFor !== 'play_all') advanceStep()
+    if (currentStep.waitFor !== 'play_all' && !currentStep.optionalPlay) advanceStep()
   }, [currentStep, playerHand, playerEnergy, playerField, playerDiscard, advanceStep, showFloat])
 
   // === 玩家操作：攻击 ===
@@ -334,47 +335,23 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     if (!atkCard || !defCard) return
     if (!canStrike(atkCard)) return
 
-    // 克制加成
-    let atkDmg = atkCard.atk
-    const advantage = FACTION_ADVANTAGE[atkCard.faction]
-    if (advantage?.strong === defCard.faction) {
-      atkDmg = Math.floor(atkDmg * (1 + FACTION_ADVANTAGE_BONUS))
-      showFloat('player', atkSlot, t('battle.float.superEffective'), 'text-yellow-300')
-    }
+    const hit = resolveTutorialCombat(atkCard, defCard)
+    showFloat('enemy', defSlot, `-${hit.damage}`, 'text-red-400', cardHasGuard(defCard) ? 'guard' : undefined,
+      hit.counterDamage > 0 ? atkSlot : undefined)
+    if (hit.atkFactionBonus) showFloat('enemy', defSlot, t('battle.float.superEffective'), 'text-yellow-300')
+    if (hit.counterDamage > 0) showFloat('player', atkSlot, `-${hit.counterDamage}`, 'text-red-400')
+    if (hit.attackGain > 0) showFloat('player', atkSlot, t('tutorial.attackGain', { n: hit.attackGain }), 'text-yellow-300', 'buff')
 
-    // 互相伤害
-    const newDefHp = Math.max(0, defCard.currentHp - atkDmg)
-    const newAtkHp = Math.max(0, atkCard.currentHp - defCard.atk)
-
-    showFloat('enemy', defSlot, `-${atkDmg}`, 'text-red-400', cardHasGuard(defCard) ? 'guard' : undefined)
-    if (defCard.atk > 0) showFloat('player', atkSlot, `-${defCard.atk}`, 'text-red-400')
-
-    setEnemyField(prev => {
-      const next = [...prev]
-      if (newDefHp <= 0) {
-        next[defSlot] = null
-      } else {
-        next[defSlot] = { ...defCard, currentHp: newDefHp }
-      }
-      return next
-    })
-    setPlayerField(prev => {
-      const next = [...prev]
-      if (newAtkHp <= 0) {
-        setPlayerDiscard(d => [...d, atkCard])
-        next[atkSlot] = null
-      } else {
-        next[atkSlot] = { ...atkCard, currentHp: newAtkHp }
-      }
-      return next
-    })
+    setEnemyField(prev => prev.map((card, i) => i === defSlot ? hit.defender : card))
+    setPlayerField(prev => prev.map((card, i) => i === atkSlot ? hit.attacker : card))
+    if (!hit.attacker) setPlayerDiscard(d => [...d, atkCard])
     setAttackedThisTurn(prev => new Set([...prev, atkCard.uid]))
     setSelectedAtkSlot(null)
     // ☠️ clear_field 要「清光敌方全场」，打一张就推进会让提示在还剩敌人时就喊「场上清空了」，
     //    然后停在直攻主人步 —— 而那一步点敌方卡不会再攻击，剩下的敌人永远清不掉 → 卡死。
     //    与 play_all 同款：由「敌方场空」的 useEffect 推进。
     if (currentStep?.waitFor !== 'clear_field') advanceStep()
-  }, [currentStep, playerField, enemyField, canStrike, showFloat, advanceStep])
+  }, [currentStep, playerField, enemyField, canStrike, showFloat, advanceStep, t])
 
   // === 玩家操作：直攻主人 ===
   const handleDirectAttack = useCallback((atkSlot) => {
@@ -397,7 +374,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     }
 
     setTurn(t => t + 1)
-    const newEnergy = Math.min(maxEnergy + 1, 10)
+    const newEnergy = Math.min(maxEnergy + 1, ENERGY_CAP)
     setMaxEnergy(newEnergy)
     setPlayerEnergy(newEnergy)
     setSummonedThisTurn(new Set())
@@ -483,10 +460,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
 
   const handleAcknowledge = useCallback(() => {
     if (!currentStep) return
-    if (currentStep.waitFor === 'acknowledge' || enteringAttack) {
+    if (currentStep.waitFor === 'acknowledge' || (enteringAttack && !placing)) {
       advanceStep()
     }
-  }, [currentStep, enteringAttack, advanceStep])
+  }, [currentStep, enteringAttack, placing, advanceStep])
 
   // === play_all: 自动检测是否所有可出的牌都出了 ===
   useEffect(() => {
@@ -855,6 +832,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   const reportProps = { lang, screen: 'tutorial', stage: '1-' + level.id, turn,
     phase: placing ? 'place' : selectedAtkSlot !== null ? 'target' : 'play' }
   const firstLesson = level.id === 1
+  const showBank = level.category === 'advanced'
+  const exchange = floatingDmgs.findLast(f => f.replyTo != null)
+  const boosted = currentStep.id === 'victory_2' && playerField.find(card =>
+    card?.id === 'white_blood_cell' && card.atk > card.baseAtk)
   const firstAttack = currentStep?.id === 'your_attack'
   const choosingAnt = firstLesson && ['attack', 'direct_attack'].includes(currentStep.waitFor) && selectedAtkSlot === null
   const ant = firstLesson && playerField.find(card => card?.id === 'ant_soldier')
@@ -866,11 +847,19 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   const showingPlayPhase = enteringAttack || ['play_card', 'play_all', 'play_event', 'break_power_bank', 'summon_sp'].includes(currentStep.waitFor)
   const meetCaptains = currentStep.id === 'meet_captains'
   const energyFocus = ['play_card', 'play_all', 'play_event'].includes(currentStep.waitFor)
-    || ['explain_turn', 'energy_to_attack', 'enemy_turn_2', 'pb_broken'].includes(currentStep.id)
+    || ['explain_turn', 'ant_ready', 'ant_finish', 'energy_to_attack', 'enemy_turn_2', 'pb_broken'].includes(currentStep.id)
   const previewCost = placing ? playerHand[selectedHandIdx].cost : undefined
   const instruction = placing ? t('tutorial.chooseSlot')
     : firstAttack && selectedAtkSlot !== null && ant ? t('tutorial.antPower', { n: ant.atk })
-    : currentStep.id === 'rest_after_dummy' && ant ? t('tutorial.antHP', { before: ant.maxHp, after: ant.currentHp })
+    : currentStep.id === 'rest_after_dummy' && ant ? t('tutorial.antHP', {
+      before: ant.maxHp, damage: ant.maxHp - ant.currentHp, after: ant.currentHp,
+    })
+    : currentStep.id === 'attack_enemies' && selectedAtkSlot !== null && playerField[selectedAtkSlot]?.faction === 'body'
+      ? t('tutorial.crossfire', { percent: Math.round(FACTION_ADVANTAGE_BONUS * 100) })
+    : boosted ? t('tutorial.phagocytosis', { before: boosted.baseAtk, gain: boosted.atk - boosted.baseAtk, after: boosted.atk })
+    : currentStep.optionalPlay && !playerHand.length ? t('tutorial.handPlayed')
+    : currentStep.optionalPlay && playerEnergy < maxEnergy ? t('tutorial.playRemaining', { n: playerEnergy })
+    : currentStep.id === 'pb_broken' ? t('tutorial.bankUsed', { energy: playerEnergy })
     : loc(currentStep, 'text')
   const isHighlighted = (area) => {
     if (!currentStep) return false
@@ -888,14 +877,14 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     if (!currentStep) return false
     const w = currentStep.waitFor
     switch (area) {
-      case 'hand': return ['play_card', 'play_all', 'play_event'].includes(w)
+      case 'hand': return !!currentStep.optionalPlay || ['play_card', 'play_all', 'play_event'].includes(w)
       case 'player_field': return ['attack', 'direct_attack', 'clear_field'].includes(w)
       case 'enemy_field': return ['attack', 'clear_field'].includes(w)
       // ☠️ 这里曾经也放行 clear_field —— 于是「清光敌方全场」那一步，孩子点一下敌方主人就能绕过去：
       //    下一步文案是「场上清空了！」而敌人还站着（教学当场说谎），且下一步 waitFor 是 direct_attack、
       //    点敌方卡不再攻击 → 剩下的敌人永远清不掉。清场就老老实实清（守卫 ③-8 钉死）。
       case 'enemy_leader': return w === 'direct_attack'
-      case 'end_turn_btn': return w === 'end_turn' || enteringAttack
+      case 'end_turn_btn': return w === 'end_turn' || (enteringAttack && !placing)
       case 'power_bank_break': return w === 'break_power_bank'
       case 'sp_area': return w === 'summon_sp'
       default: return false
@@ -964,7 +953,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     return <layout.LessonBoard layout={layout} level={level} title={loc(level, 'title')} turn={turn}
       step={currentStep} stepIndex={stepIdx} instruction={instruction} antState={antState} antSpot={antSpot} endSpot={endSpot} reminded={reminded} onCheckAnt={checkAnt}
       enemyField={enemyField} playerField={playerField} hand={handState} energy={playerEnergy} capacity={maxEnergy} previewCost={previewCost} energyFocus={energyFocus}
-      enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={powerBank} spCount={playerSpDeck.length}
+      enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={showBank ? powerBank : null} exchange={exchange} spCount={playerSpDeck.length}
       discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
       selected={selectedAtkSlot} placing={placing} canStrike={canStrike} summoned={summonedThisTurn} attacked={attackedThisTurn}
       isClickable={isClickable} leaderTargetable={leaderTargetable} onSkip={exitBack}
@@ -975,7 +964,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
 
   return (
     <div data-classic-lesson={level.id} data-tutorial-step={currentStep?.id} className="h-screen-d max-w-3xl mx-auto bg-gray-900 flex flex-col relative overflow-hidden">
-      <LessonSpotlight/>
+      <LessonSpotlight exchange={exchange}/>
       <FeedbackButton {...reportProps} compact className="feedback-classic feedback-lesson"/>
       {/* 跳过教学按钮 */}
       <button
@@ -1076,7 +1065,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                       🛡️<span>{t('tutorial.guarding')}</span>
                     </div>
                   )}
-                  <div className="text-xs font-bold text-center truncate w-full">{loc(card, 'name').split(/[·:]/)[0]}</div>
+                  <div className="text-xs font-bold text-center w-full lesson-unit-name">{loc(card, 'name').split(/[·:]/)[0]}</div>
                   <div className="text-[10px] text-red-300">⚔️{card.atk}</div>
                   <div className="text-[10px] text-green-300">❤️{card.currentHp}</div>
                   {card.faction && <div className="text-xs">{FACTIONS[card.faction]?.icon}</div>}
@@ -1087,7 +1076,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                 {floatingDmgs.filter(f => f.side === 'enemy' && f.slot === slot).map(f => (
                   <motion.div
                     key={f.id}
-                    className={`absolute inset-0 flex items-center justify-center text-lg font-black ${f.color} z-40 pointer-events-none`}
+                    className={`absolute inset-0 flex items-center justify-center whitespace-nowrap font-black ${f.color} z-40 pointer-events-none ${f.color === 'text-yellow-300' ? 'translate-y-6 text-[11px]' : 'text-base'}`}
                     initial={{ opacity: 1, y: 0 }}
                     animate={{ opacity: 0, y: -30 }}
                     exit={{ opacity: 0 }}
@@ -1144,7 +1133,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
               key={`pf-${slot}`}
               {...classicAction(isWaitingForAttacker && canAct, choosingAnt ? t('tutorial.ant') : card && loc(card, 'name'))}
               data-first-ant={antState && card?.id === 'ant_soldier' ? true : undefined}
-              data-focus-lesson={isAttacker || (card && isClickable('end_turn_btn')) || undefined}
+              data-focus-lesson={isAttacker || (card && card === boosted) || (card && isClickable('end_turn_btn')) || undefined}
               data-ant-spot={card?.id === 'ant_soldier' ? antSpot : undefined}
               {...((isWaitingForAttacker && canAct) || (antSpot && card?.id === 'ant_soldier') ? { 'data-tut-lit': 'true' } : {})}
               className={`rounded-lg border relative transition-all ${
@@ -1179,12 +1168,12 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                       🛡️<span>{t('tutorial.guarding')}</span>
                     </div>
                   )}
-                  <div className="text-xs font-bold text-center truncate w-full">{loc(card, 'name').split(/[·:]/)[0]}</div>
+                  <div className="text-xs font-bold text-center w-full lesson-unit-name">{loc(card, 'name').split(/[·:]/)[0]}</div>
                   <div className="text-[10px] text-red-300">⚔️{card.atk}</div>
                   <div className="text-[10px] text-green-300">❤️{card.currentHp}</div>
                   {card.faction && <div className="text-xs">{FACTIONS[card.faction]?.icon}</div>}
-                  {summonedThisTurn.has(card.uid) && !waitingForAnt && (
-                    <div className="text-[8px] text-yellow-500">{t('tutorial.fatigue')}</div>
+                  {hasFatigue && !waitingForAnt && (
+                    <div className="text-[8px] text-yellow-500">{t(attackedThisTurn.has(card.uid) ? 'tutorial.acted' : 'tutorial.fatigue')}</div>
                   )}
                 </div>
               )}
@@ -1193,7 +1182,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                 {floatingDmgs.filter(f => f.side === 'player' && f.slot === slot).map(f => (
                   <motion.div
                     key={f.id}
-                    className={`absolute inset-0 flex items-center justify-center text-lg font-black ${f.color} z-40 pointer-events-none`}
+                    className={`absolute inset-0 flex items-center justify-center whitespace-nowrap font-black ${f.color} z-40 pointer-events-none ${f.color === 'text-yellow-300' ? 'translate-y-6 text-[11px]' : 'text-base'}`}
                     initial={{ opacity: 1, y: 0 }}
                     animate={{ opacity: 0, y: -30 }}
                     exit={{ opacity: 0 }}
@@ -1252,10 +1241,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
           </div>
         )}
 
-        {/* Power Bank */}
-        <div className="flex items-center gap-1">
+        {/* 前三课先学本回合能量，第四课再引入蓄能槽。 */}
+        {showBank && <div className="flex items-center gap-1" data-bank-state={powerBank.intact ? 'ready' : 'broken'}>
           <span className="text-xs text-cyan-400">🔋{t('battle.pb.player')} {powerBank.stored}</span>
-          {powerBank.intact && powerBank.stored > 0 && (
+          {isClickable('power_bank_break') && powerBank.intact && powerBank.stored > 0 && (
             <button
               className={`text-xs px-2 py-0.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white ${
                 isHighlighted('power_bank_break') ? 'ring-2 ring-yellow-400 animate-bounce relative z-30' : ''
@@ -1264,11 +1253,11 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
               {...litAttr('power_bank_break')}
               onClick={() => isClickable('power_bank_break') && handleBreakPowerBank()}
             >
-              {t('battle.pb.break')}
+              {t('battle.pb.break')} +{powerBank.stored}
             </button>
           )}
           {!powerBank.intact && <span className="text-[10px] text-gray-600">{t('tutorial.pbBroken')}</span>}
-        </div>
+        </div>}
 
         {/* 弃牌堆标记 */}
         {playerDiscard.length > 0 && (

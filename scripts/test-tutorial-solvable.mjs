@@ -40,6 +40,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { resolveTutorialCombat } from '../src/engine/tutorialCombat.js'
 import { canCardAttack } from '../src/engine/combat.js'
 import { cardHasGuard } from '../src/utils/guardSkill.js'
 import { TUTORIAL_LEVELS } from '../src/data/tutorialData.js'
@@ -57,7 +58,7 @@ const NODE_CAP = 400_000   // 状态爆炸保险丝：宁可报错，也不要�
 const initState = (level) => {
   const hand = level.getPlayerHand().map((c, i) => ({ ...c, uid: `h${i}` }))
   const enemies = level.getEnemyField().map(c => c
-    ? { atk: c.atk, hp: c.currentHp ?? c.hp, faction: c.faction, guard: cardHasGuard(c) }
+    ? { ...c, hp: c.currentHp ?? c.hp, faction: c.faction, guard: cardHasGuard(c) }
     : null)
   const sp = (level.getPlayerSpDeck?.() || []).map((c, i) => ({ ...c, uid: `s${i}` }))
   return {
@@ -96,7 +97,7 @@ const clone = (s) => ({
  *    教学中所有空格等价。如果加入与站位相关的技能，需要保留场上卡牌的顺序。
  */
 const key = (s) => {
-  const field = s.field.map(c => c && [c.uid, c.hp])
+  const field = s.field.map(c => c && [c.uid, c.hp, c.atk])
   const enemies = s.enemies.map(e => e && [e.atk, e.hp, e.guard])
   const srt = (arr) => arr.map(x => JSON.stringify(x)).sort()
   return JSON.stringify([
@@ -161,12 +162,10 @@ function applyPlay(s0, handIdx) {
 function applyAttack(s0, atkSlot, defIdx) {
   const s = clone(s0)
   const a = s.field[atkSlot], d = s.enemies[defIdx]
-  const dealt = dmgOf(a, d)
-  d.hp = Math.max(0, d.hp - dealt)
-  if (d.hp <= 0) s.enemies[defIdx] = null
-  const back = Math.max(0, a.hp - d.atk)
-  if (back <= 0) { s.discard.push({ faction: a.faction }); s.field[atkSlot] = null }
-  else s.field[atkSlot] = { ...a, hp: back }
+  const { attacker, defender } = resolveTutorialCombat({ ...a, currentHp: a.hp }, { ...d, currentHp: d.hp })
+  s.enemies[defIdx] = defender && { ...defender, hp: defender.currentHp }
+  s.field[atkSlot] = attacker && { ...attacker, hp: attacker.currentHp }
+  if (!attacker) s.discard.push({ faction: a.faction })
   s.attacked.push(a.uid)
   return s
 }
@@ -202,7 +201,16 @@ function successors(s, level) {
   const w = step.waitFor
   const out = []
 
-  if (w === 'acknowledge' || w === 'enter_attack') return { next: [advance(s, level)] }
+  if (w === 'acknowledge' || w === 'enter_attack') {
+    out.push(advance(s, level))
+    // 第二课还可继续上伙伴，留在出牌阶段，直到玩家主动进入攻击。
+    if (step.optionalPlay && hasEmptySlot(s.field)) {
+      s.hand.forEach((card, i) => {
+        if (card.cost <= s.energy && markerOk(card, s.discard)) out.push(applyPlay(s, i))
+      })
+    }
+    return { next: out }
+  }
 
   if (w === 'end_turn') return { next: [advance(applyEndTurn(s), level)] }
 

@@ -110,19 +110,17 @@ button[aria-disabled='true']:active,
   filter: none;   /* 禁用态不该有「按到了」的错觉 */
 }
 
-/* === 卡角 ⓘ：视觉不变，热区扩到 44×44 ===
-   ⓘ 是卡片右上角的详情按钮，实测 24×24 —— 远低于 Apple HIG 的 44pt，而它是齐齐了解
-   一张卡最主要的入口。**不能直接放大**：它浮在卡面上，做大了会挡住卡名和数值。
-   用伪元素向外扩不可见的命中区域（inset -10px → 44×44），视觉一个像素都不动。
-   ⚠️ 只在有足够空间时扩（min-height:600px）：手机横屏紧凑模式下卡本来就挤，
-   相邻卡槽的热区会互相重叠、点哪张都不确定。 */
-@media (min-height: 600px) {
-  [data-battle-container] button[data-card-info]::before {
-    content: '';
-    position: absolute;
-    inset: -10px;
-    border-radius: 9999px;
-  }
+/* 整张卡可长按看详情。短按只认看得见的 ⓘ，六格窄屏仍可点图片中央操作。 */
+button[data-card-info] {
+  position: absolute; top: 1px; right: 1px; z-index: 30;
+  width: min(24px, 44%); aspect-ratio: 1; padding: 0; cursor: pointer;
+  background: #13637b; color: white; border: 1.5px solid #ace6fa; border-radius: 50%;
+}
+button[data-card-info] svg { display: block; pointer-events: none; }
+button[data-card-info]:focus-visible { outline: 2px solid #ffb847; outline-offset: 1px; }
+[data-battle-container] [data-card-id]:has(~ [data-card-info]) [data-cq=rarity] { display: none; }
+[data-battle-container]:not([data-board-layout]) [data-attack-marker] {
+  bottom: 100%; top: auto; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
 }
 
 /* === 攻击目标红色脉冲 === */
@@ -317,6 +315,30 @@ button[aria-disabled='true']:active,
   [data-cq="faction"], [data-cq="skill"], [data-cq="factionreq"] { display: none !important; }
   [data-cq="stats"]  { font-size: max(11px, 13cqh) !important; }
   [data-cq="hptext"] { font-size: max(9px, 9cqh) !important; }
+}
+
+/* 手机六格允许两行卡名。固定文字高度上限，水彩卡从插画中让出第二行。 */
+[data-field-area] :is([data-cq="name"], .lesson-unit-name) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  flex: none; overflow: hidden; white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
+  line-height: 1.1;
+}
+/* 经典战斗小卡按 5:7 缩放。手机按实际的 gap-1 分配槽宽，给标题和数字留足空间。 */
+@media (max-width: 639px) {
+  [data-battle-container] [data-field-area] > div { --bh-gap: .25rem; }
+}
+@container bh-slot (max-height: 90px) {
+  [data-card-id]:not([data-battle-face]) { padding: 0 1px; border-width: 1px; }
+  [data-card-id]:not([data-battle-face]) [data-cq="icon"] { margin-top: 0; min-height: min(24px, 44cqw); }
+  [data-card-id]:not([data-battle-face]) [data-cq="name"] { margin-top: 0; }
+  [data-cq="hpbar"] { margin-block: 0; }
+  [data-cq="stats"] { line-height: 1; justify-content: center; }
+}
+/* 极窄战场只显示当前生命，上限仍能通过读屏、悬停和详情查看。 */
+@container bh-slot (max-width: 70px) {
+  [data-cq="hptext"] .hp-limit {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
 }
 
 /* === P1 B: 宽视口「取回被浪费的宽度」—— 2026-07-25 ===

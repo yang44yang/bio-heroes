@@ -120,6 +120,8 @@ export default function CardDetailModal({
             )}
           </div>
 
+          {context === 'lesson' && <p className="text-xs leading-relaxed mb-3">{t('tutorial.cardTerms')}</p>}
+
           {theme.CardVitals ? <theme.CardVitals card={card} /> : <div className="flex justify-center gap-4 text-sm mb-3">
             {card.atk != null && (() => {
               // 战斗实例有 baseAtk → 显示当前值 + 增量(buff/突变/减益后)；图鉴/卡组无 baseAtk → 只显示数值

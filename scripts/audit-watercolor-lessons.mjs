@@ -13,13 +13,41 @@ const output = process.env.QA_OUT
 if (output) await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
 try {
-  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: process.env.QA_MOTION || 'reduce' })
+  const page = await browser.newPage({ hasTouch: true, viewport: { width, height }, reducedMotion: process.env.QA_MOTION || 'reduce' })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.setDefaultTimeout(5000)
   const button = name => page.getByRole('button', { name })
   const board = page.locator('[data-tutorial-board]')
   const guided = board.locator('button[data-lesson-action]')
+  // A label-only click misses an invisible details hitbox over the picture.
+  async function tapPicture(action, inspectFirst) {
+    const slot = action.locator('..')
+    const picture = slot.locator('[data-cq=icon]')
+    await picture.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = await picture.boundingBox()
+    const cx = x + width / 2, cy = y + height / 2
+    const info = slot.locator('[data-card-info]')
+    const box = await info.boundingBox()
+    assert(box.width <= 24 && box.height <= 24 && box.x > cx, 'Only the visible icon opens details on tap')
+    if (inspectFirst) {
+      const before = await board.locator('[data-attacker]').count()
+      const session = await page.context().newCDPSession(page)
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] })
+      await page.getByRole('dialog').waitFor()
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await session.detach()
+      assert.match(await page.getByRole('dialog').innerText(), /普通.*稀有.*人体系.*病原系.*技能/)
+      await button('关闭卡牌详情').click()
+      assert.equal(await board.locator('[data-attacker]').count(), before, 'Long press kept target selection')
+      await info.press('Enter')
+      await button('关闭卡牌详情').click()
+      assert.equal(await board.locator('[data-attacker]').count(), before)
+    }
+    const rect = await picture.boundingBox()
+    await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2)
+    assert.equal(await page.getByRole('dialog').count(), 0, 'Touching the picture must not open details')
+  }
   await page.goto(url)
   await button('和蚂蚁一起出发').click()
   for (const level of TUTORIAL_LEVELS) {
@@ -41,8 +69,21 @@ try {
       assert(Math.max(...widths) - Math.min(...widths) < 1, 'Equal slots before and after placing')
       assert.equal(await slots.locator('.lesson-position').count(), 0)
       const selected = await board.locator('[data-attacker=true]').count() > 0
+      if (level.id <= 3) assert.equal(await board.locator('[data-bank-state]').count(), 0)
+      if (step === 'ant_ready') assert.match(await board.locator('#lesson-instruction').innerText(), /1 变成 2/)
+      if (step === 'rest_after_dummy') {
+        assert.match(await board.locator('#lesson-instruction').innerText(), /还手.*1000 − 300 = 700.*每位伙伴每回合/)
+      }
+      if (step === 'attack_enemies' && selected && process.env.QA_EXPENSIVE) {
+        assert.match(await board.locator('#lesson-instruction').innerText(), /人体系.*病原系.*20%/)
+      }
+      if (step === 'victory_2' && process.env.QA_EXPENSIVE) {
+        assert.match(await board.locator('#lesson-instruction').innerText(), /吞噬攻击.*3000 \+ 500 = 3500/)
+        assert.match(await board.locator('[data-side=player] [data-card-id=white_blood_cell]').innerText(), /3500/)
+      }
       if (wait === 'acknowledge' || wait === 'enter_attack' || wait === 'end_turn') {
-        assert.equal(await guided.count(), 1)
+        const optional = step === 'enemy_turn_2' ? await board.locator('[data-hand-card]').count() : 0
+        assert.equal(await guided.count(), 1 + optional)
         assert.equal(await board.locator('.lesson-coach [data-lesson-action]').count(), 1)
       }
       if (wait !== 'acknowledge') {
@@ -94,7 +135,7 @@ try {
           assert.equal(await board.getAttribute('data-tutorial-step'), step)
         }
       }
-      if (step === 'break_pb') assert.match(await guided.innerText(), /破槽取能 \+4/)
+      if (step === 'break_pb') assert.match(await guided.innerText(), /用掉存的能量 \+4/)
       if (step === 'sp_entrance') {
         assert.equal(await board.locator('[data-observe] [data-card-id=sp_trex]').count(), 1)
         assert.equal(await board.locator('[data-side=enemy] [data-card-id]').count(), 0)
@@ -146,14 +187,14 @@ try {
         assert.equal(await board.locator('.turn-energy b').innerText(), '0')
         assert.equal(await board.locator('[data-slot="5"] [data-card-id="ant_soldier"]').count(), 1)
         await button('经典').click()
-        await button('刚上场的蚂蚁').click()
+        await button('准备中的蚂蚁').click()
         await page.getByRole('status').filter({ hasText: '下次轮到你' }).waitFor()
         await button('浅色水彩').click()
         assert.equal(await board.getAttribute('data-tutorial-step'), step)
         assert.equal(await board.locator('[data-side=enemy] [data-lesson-action]').count(), 0)
       }
       if (step === 'your_attack' && !selected) await board.getByText('可以出击', { exact: true }).waitFor()
-      if (output && ['meet_captains', 'play_card_1', 'try_expensive', 'play_second', 'energy_to_attack', 'rest_after_dummy', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
+      if (output && ['meet_captains', 'play_card_1', 'try_expensive', 'play_second', 'energy_to_attack', 'rest_after_dummy', 'enemy_turn_2', 'attack_enemies', 'victory_2', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
         await board.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())))
         await page.screenshot({ path: join(output, step + (selected ? '-target' : wait === 'place_card' ? '-place' : '') + '.png') })
       }
@@ -169,7 +210,15 @@ try {
         continue
       }
       let action = wait === 'place_card' && level.id === 1 ? guided.last() : guided.first()
+      if (step === 'enemy_turn_2' && wait !== 'place_card' && process.env.QA_PLAY_MORE && await board.locator('[data-hand-card]').count()) {
+        action = board.locator('[data-hand-card] [data-lesson-action]').first()
+      }
       if (step === 'try_expensive' && wait !== 'place_card' && process.env.QA_EXPENSIVE) action = guided.filter({ hasText: /出牌/ }).last()
+      if (step === 'attack_enemies' || (step === 'try_expensive' && wait === 'play_card')) {
+        await tapPicture(action, step === 'attack_enemies')
+        await page.waitForTimeout(60)
+        continue
+      }
       // The floating label is part of the real button. A clipped or intercepted label fails this click.
       const tab = action.locator('.lesson-action-tab')
       await (await tab.count() ? tab : action).click()

@@ -633,6 +633,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const selectedHand = playerHand.hand[selectedHandIdx]
   const previewCost = isMainPhase ? selectedHand?.cost : undefined
   const firstCampaign = !remoteEnemy && campaignConfig?.stageId === 'stage_2_1'
+  // 首战第二回合才介绍蓄能槽。若有额外储能，始终保留可用操作。
+  const showBank = !firstCampaign || battle.turn >= 2 || battle.playerPowerBank?.stored > 0 || battle.enemyPowerBank?.stored > 0
   // Remember the top card before the normal draw, then name it only if it reached the hand.
   // A skill can also change the hand size or add energy at the start of the turn.
   const [openingUid, setOpeningUid] = useState(null)
@@ -685,12 +687,12 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   useEffect(() => {
     if (battle.turn <= hintTurnRef.current) return
     hintTurnRef.current = battle.turn
-    // 第一次看到 Power Bank (turn 2+, PB intact)
-    if (battle.turn === 2 && battle.playerPowerBank?.intact) showHint('power_bank')
+    // 首战随第二回合抽牌说明蓄能，不再叠加同一条浮动提示。
+    if (battle.turn === 2 && !firstCampaign && battle.playerPowerBank?.intact) showHint('power_bank')
     // 第一次手牌有锁定的 SSR
     const hasLockedSSR = playerHand.hand.some(c => c.rarity === 'SSR' && !canPlayWithMarkers(c, battle.playerDiscard))
     if (hasLockedSSR) showHint('ssr_locked')
-  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint])
+  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint, firstCampaign])
 
   useEffect(() => {
     // 第一次遇到守护卡
@@ -776,7 +778,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             whileTap={{ scale: 0.9 }}
             onClick={releaseBank}
           >
-            {t('battle.pb.break')}
+            {t('battle.pb.break')} +{stored}
           </motion.button>
         )}
       </div>
@@ -1073,7 +1075,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       />
 
       {/* 敌方 Power Bank */}
-      {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={battle.enemyPowerBank} /> : (
+      {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={showBank && battle.enemyPowerBank} /> : showBank && (
         <div className="flex-none py-1"><PowerBankBar powerBank={battle.enemyPowerBank} side="enemy" canBreak={false} /></div>
       )}
 
@@ -1096,11 +1098,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             onClick={() => {
               if (!card || card.currentHp <= 0) return
               if (isTargeting && isValid) handleSelectTarget(i)
-              else if (layout && !isTargeting) setDetailCard(card)
             }}
           >
-            {layout && card?.currentHp > 0 && (!isTargeting || isValid) &&
-              <button type="button" data-face-action aria-label={`${isTargeting ? t('battle.selectTarget') : t('common.details')} · ${cardName(card)} · ${i + 1}`}/>}
+            {isTargeting && isValid && card?.currentHp > 0 &&
+              <button type="button" className="absolute inset-0" data-face-action aria-label={`${t('battle.selectTarget')} · ${cardName(card)} · ${i + 1}`}/>}
             {card && card.currentHp > 0 ? (
               <>
                 <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={false} isActive={false} />
@@ -1167,12 +1168,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 handlePlayCard(i)
               } else if (isBattlePhase && (!layout || canAtk)) {
                 handleSelectAttacker(i)
-              } else if (layout && card?.currentHp > 0) {
-                setDetailCard(card)
               }
             }}
           >
-            {((layout && card?.currentHp > 0) || placingUnit) &&
+            {((isBattlePhase && canAtk) || placingUnit) &&
               <button type="button" className="absolute inset-0" data-face-action aria-label={`${card?.currentHp > 0 ? cardName(card) : t('battle.empty')} · ${i + 1}`}/>}
             {/* ATK 标签（选中攻击者时） */}
             {isAttacker && (
@@ -1209,7 +1208,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {/* 玩家 Power Bank */}
-      {!layout && playerBank}
+      {!layout && showBank && playerBank}
 
       {/* 弃牌堆阵营标记 */}
       {(() => {
@@ -1228,7 +1227,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       })()}
 
       {layout && <layout.Resources side="player" energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost}
-        bank={battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
+        bank={showBank && battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
       {/* 玩家主人面板 */}
       {!layout && playerLeader}
 
@@ -1242,7 +1241,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 手牌区 */}
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
-        {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
+        {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}
+          {openingDraw && battle.playerPowerBank?.intact && <> {t('battle.openingBank')}</>}
+        </p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
           endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard} attacker={selectedAttacker}/>}
         <div className="flex flex-wrap items-center gap-1 sm:gap-2 px-1">
@@ -1339,14 +1340,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   setSelectedHandIdx(selectedHandIdx === i ? null : i)
                 }}
               >
-                {layout && <button type="button" data-face-action
+                {isMainPhase && <button type="button" className="absolute inset-0" data-face-action
                   aria-label={`${t('battle.hand')} · ${cardName(card)} · ${card.cost}`}
                   aria-description={isMainPhase && !canAfford ? t('battle.lockNeedEnergy', { cost: card.cost, current: battle.playerEnergy }) : undefined} aria-pressed={selectedHandIdx === i}/>}
                 <BattleCard battleFace={layout && 'hand'} energyGap={isMainPhase ? Math.max(0, card.cost - battle.playerEnergy) : 0} card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
                 {!layout && isMainPhase && !canAfford && <span className="absolute bottom-0 inset-x-0 bg-gray-900 text-center text-xs text-yellow-200">
                   {t('battle.shortBy', { n: card.cost - battle.playerEnergy })}
                 </span>}
-                <BattleCardInfo card={card} onInspect={setDetailCard} hand />
+                <BattleCardInfo card={card} onInspect={setDetailCard} />
                 {card.factionRequirement && !canPlayWithMarkers(card, battle.playerDiscard) && (() => {
                   const f = FACTIONS[card.factionRequirement.faction]
                   const have = getFactionMarkers(battle.playerDiscard)[card.factionRequirement.faction] || 0

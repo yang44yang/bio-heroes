@@ -9,7 +9,7 @@
 // ⚠️ 相对 import 必须带 .js：Vite 两种写法都认，Node ESM 只认显式扩展名 ——
 //    漏了就等于把本文件锁在 npm test 之外（scripts/test-tutorial-solvable.mjs 要 import 它）。
 import cards from './cards.js'
-import { MAX_FIELD_SLOTS } from './deckRules.js'
+import { ENERGY_CAP, MAX_FIELD_SLOTS } from './deckRules.js'
 import eventCards from './eventCards.js'
 import spCards from './spCards.js'
 
@@ -18,7 +18,7 @@ const cardById = (id) => {
     || eventCards.find(c => c.id === id)
     || spCards.find(c => c.id === id)
   if (!c) throw new Error(`Tutorial card not found: ${id}`)
-  return { ...c, currentHp: c.hp, maxHp: c.hp, statuses: [], uid: `tut_${id}_${Math.random().toString(36).slice(2, 6)}` }
+  return { ...c, baseAtk: c.atk, currentHp: c.hp, maxHp: c.hp, statuses: [], uid: `tut_${id}_${Math.random().toString(36).slice(2, 6)}` }
 }
 
 // 生成一张基于真实卡牌但覆盖部分属性的教学用卡（保留外观/技能，降低伤害）
@@ -79,11 +79,11 @@ export const LEVEL_1 = {
   category: 'basic',
   intro: [
     '欢迎来到《生物英雄传》！',
-    '你是队长，蚂蚁和蜜蜂是你的伙伴。打败对方队长就赢了！',
+    '你是队长，蚂蚁是你的伙伴。打败对方队长就赢了！',
   ],
   introEn: [
     'Welcome to Bio Heroes!',
-    'Lead your teammates Ant and Bee. Defeat the opposing captain to win!',
+    'Lead your partner Ant. Defeat the opposing captain to win!',
   ],
   summary: '选伙伴，点空格。下一回合进入攻击，把对方队长的生命打到 0！',
   summaryEn: 'Choose a partner, then an empty space. Attack on a later turn to bring the opposing captain’s health to 0.',
@@ -92,7 +92,6 @@ export const LEVEL_1 = {
   enemyLeaderHp: cards.find(card => card.id === 'ant_soldier').atk,
   getPlayerHand: () => [
     cardById('ant_soldier'),  // 1费
-    cardById('bee_worker'),   // 1费
   ],
   getEnemyField: () => {
     const field = Array(MAX_FIELD_SLOTS).fill(null)
@@ -106,8 +105,8 @@ export const LEVEL_1 = {
     {
       id: 'meet_captains',
       highlight: 'enemy_leader',
-      text: '下面是你，上面是对方队长。把对方队长的生命打到 0，你就赢了！',
-      textEn: 'You are below. Bring the other captain’s health bar at the top down to 0 to win!',
+      text: '下方是你，上方是对方队长。练习时对方生命少，方便你试招。打到 0 就赢！',
+      textEn: 'You are below. The other captain starts with less health for practice. Bring it to 0 to win!',
       waitFor: 'acknowledge',
     },
     {
@@ -127,15 +126,15 @@ export const LEVEL_1 = {
     {
       id: 'ant_rest',
       highlight: 'end_turn_btn',
-      text: '蚂蚁刚上场，要准备一下。结束回合，下次轮到你就能出击。',
+      text: '蚂蚁还在准备中。点「结束回合」，下回合它就能出击。',
       textEn: 'Ant needs to rest this turn. End your turn to let Ant attack next time.',
       waitFor: 'end_turn',
     },
     {
       id: 'ant_ready',
       highlight: 'end_turn_btn',
-      text: '又轮到你了。先不出新牌，点「进入攻击」。',
-      textEn: 'Your turn again. Skip playing new cards and enter attack.',
+      text: `每回合开始多 1 点能量，最多 ${ENERGY_CAP} 点。这次从 1 变成 2。点「进入攻击」。`,
+      textEn: `Each turn starts with 1 more energy, up to ${ENERGY_CAP}. You went from 1 to 2. Tap Attack.`,
       waitFor: 'enter_attack',
     },
     {
@@ -148,15 +147,15 @@ export const LEVEL_1 = {
     {
       id: 'rest_after_dummy',
       highlight: 'end_turn_btn',
-      text: "爱心是剩下的生命。每位伙伴一回合只能出击一次。",
-      textEn: "The heart shows remaining health. Each partner attacks once a turn.",
+      text: "假人也会还手。爱心是剩下的生命。每位伙伴每回合只能出击一次。",
+      textEn: "The dummy hits back. The heart shows health. Each partner can attack once per turn.",
       waitFor: 'end_turn',
     },
     {
       id: 'ant_finish',
       highlight: 'end_turn_btn',
-      text: '这次要打对方队长。先进入攻击。',
-      textEn: 'Enter attack to take on the opposing captain.',
+      text: '现在有 3 点能量了。蚂蚁又能出击了！点「进入攻击」。',
+      textEn: 'You now have 3 energy. Ant can attack again! Tap Attack.',
       waitFor: 'enter_attack',
     },
     {
@@ -210,7 +209,7 @@ export const LEVEL_2 = {
     {
       id: 'try_expensive',
       highlight: 'hand',
-      text: "这次练习有 2 点能量。可以派一个花 2 点的伙伴，或两个各花 1 点的。先选谁？",
+      text: "这次练习有 2 点能量。选一位花 2 点的伙伴，或两位各花 1 点的伙伴。",
       textEn: "You have 2 practice energy. Play one partner that costs 2 or two that cost 1 each. Pick one.",
       waitFor: 'play_card',
     },
@@ -231,22 +230,23 @@ export const LEVEL_2 = {
     {
       id: 'end_turn_2',
       highlight: 'end_turn_btn',
-      text: '刚上场的伙伴要准备。结束回合，再看看能量变成几点。',
+      text: '新伙伴还在准备中。结束回合，看看下回合有几点能量。',
       textEn: 'Your new partners need to rest. End your turn and check the energy counter.',
       waitFor: 'end_turn',
     },
     {
       id: 'enemy_turn_2',
       highlight: 'end_turn_btn',
-      text: '这次有 3 点能量！先不出牌，进入攻击。',
-      textEn: 'Now you have 3 energy. Enter attack without playing another card.',
+      optionalPlay: true,
+      text: '2 点变成了 3 点！可以再出牌，也可以直接进入攻击。只有上回合的伙伴能出击。',
+      textEn: 'You went from 2 to 3 energy! Play more cards or tap Attack. Only last turn’s partners can attack now.',
       waitFor: 'enter_attack',
     },
     {
       id: 'attack_enemies',
       highlight: 'player_field',
-      text: '选一位伙伴，再点一个敌人。',
-      textEn: 'Your energy increased! Attack the enemies!',
+      text: '选一位伙伴，再点一个病原兵。它也会还手。',
+      textEn: 'Choose a partner and tap a pathogen. It will hit back too.',
       waitFor: 'attack',
     },
     {
@@ -299,8 +299,8 @@ export const LEVEL_3 = {
     {
       id: 'show_guard',
       highlight: 'enemy_slot_1',
-      text: "盾牌表示守护。守卫兵会挡住攻击，要先打倒它。",
-      textEn: "The shield means Guard. Defeat the guard before attacking anyone else.",
+      text: "技能是伙伴的特别本领。盾牌代表「守护」，它能替队友挡住攻击。要先打倒守卫兵。",
+      textEn: "Skills are special abilities. The shield means Guard. It blocks attacks on teammates. Defeat the guard first.",
       waitFor: 'acknowledge',
     },
     {
@@ -334,8 +334,8 @@ export const LEVEL_3 = {
     {
       id: 'enemy_turn_3',
       highlight: 'end_turn_btn',
-      text: '这回合要先打守卫兵。点「进入攻击」。',
-      textEn: 'Enter attack to hit the Guard first.',
+      text: '两位伙伴都准备好了。这次先留着手牌，练习打守卫。点「进入攻击」。',
+      textEn: 'Both partners are ready. Save your hand while you practice attacking the Guard. Tap Attack.',
       waitFor: 'enter_attack',
     },
     {
@@ -480,15 +480,15 @@ export const LEVEL_4 = {
     {
       id: 'break_pb',
       highlight: 'power_bank_break',
-      text: '能量攒够了！点「破槽取能」，把存好的能量拿出来。',
-      textEn: 'Enough energy saved! Tap 💥 to break the Power Bank!',
+      text: '点「用掉存的能量」，一次取出全部。用过后，修好蓄能槽才能再存。',
+      textEn: 'Tap “Use saved energy” to take it all out. The bank needs repair before it can save again.',
       waitFor: 'break_power_bank',
     },
     {
       id: 'pb_broken',
       highlight: 'energy_display',
-      text: '存好的能量都取出来了！现在可以用它们出牌了。',
-      textEn: 'BOOM! All stored energy released! You have plenty of energy now!',
+      text: '存的能量都加到了本回合。现在可以用它们出牌了！',
+      textEn: 'Your saved energy is available this turn. Use it to play your cards!',
       waitFor: 'acknowledge',
     },
     {

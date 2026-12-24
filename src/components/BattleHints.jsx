@@ -21,8 +21,8 @@ function saveHintSeen(hintId) {
 // 提示定义
 const HINTS = {
   power_bank: {
-    zh: '🔋 回合结束时，剩余能量存入完好的蓄能槽。破槽可一次取出全部蓄能。',
-    en: '💡 Unused energy goes to the Power Bank! Save up and break it to release all at once',
+    zh: '🔋 回合结束时，没花完的能量会存起来。点「用掉存的能量」一次取出，修好蓄能槽才能再存。',
+    en: '🔋 Leftover energy is saved each turn. Tap “Use saved energy” to take it all. Repair the bank to save again.',
     once: true,
   },
   sp_card: {

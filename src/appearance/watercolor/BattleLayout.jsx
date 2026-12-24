@@ -46,16 +46,16 @@ function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, 
 }
 
 function Resources({ side, energy, capacity, cost, bank, onRelease }) {
-  const { lang } = useLanguage()
+  const { lang, t } = useLanguage()
   const en = lang === 'en'
   return <div className="field-resources" data-resources={side}>
     <TurnEnergy enemy={side === 'enemy'} energy={energy} capacity={capacity} cost={cost}/>
-    <span className="stored-energy" data-bank-state={!bank.intact ? 'broken' : bank.stored ? 'stored' : 'empty'}>
-      <i aria-hidden="true">🔋</i>{en ? 'Stored' : '蓄能槽'} <b>{bank.intact ? bank.stored : (en ? 'Broken' : '已破')}</b>
-    </span>
-    {onRelease && bank.intact && bank.stored > 0 && <button type="button" onClick={onRelease}
-      title={en ? 'Break the bank and add its charge to available energy' : '打破蓄能槽，将储存点数转为本回合可用能量'}>
-      {en ? 'Break bank' : '破槽取能'} +{bank.stored}
+    {bank && <span className="stored-energy" data-bank-state={!bank.intact ? 'broken' : bank.stored ? 'stored' : 'empty'}>
+      <i aria-hidden="true">🔋</i>{en ? 'Stored' : '蓄能槽'} <b>{bank.intact ? bank.stored : t('battle.pb.broken')}</b>
+    </span>}
+    {onRelease && bank?.intact && bank.stored > 0 && <button type="button" onClick={onRelease}
+      title={en ? 'Use all stored energy this turn. Repair the bank to save again.' : '本回合用掉全部存下的能量，修好蓄能槽才能再存。'}>
+      {t('battle.pb.break')} +{bank.stored}
     </button>}
   </div>
 }
@@ -82,7 +82,7 @@ function Actions({ firstTurnRest, fullField, phase, endPlayLabel, selectedHand, 
       hint = messages[guardTargeting][en ? 1 : 0]
     } else if (selectedAttacker) hint = en ? 'Choose an enemy target.' : '点选敌方攻击目标。'
     else if (canAttack) hint = en ? 'Choose an ally to attack.' : '点一张己方卡发起攻击。'
-    else if (firstTurnRest) hint = en ? 'New partners rest. End your turn to let them attack next time.' : '刚上场要准备。结束回合，下回合再出击。'
+    else if (firstTurnRest) hint = en ? 'New partners rest. End your turn to let them attack next time.' : '新伙伴还在准备中。结束回合，下回合再出击。'
     else hint = en ? 'No attacks left this turn.' : '本回合没有可攻击的卡。'
   } else return null
   return <div className="field-actions"><span role="status">{hint}</span>
