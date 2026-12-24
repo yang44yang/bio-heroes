@@ -248,8 +248,8 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
            「基因突变」溢出 77px（文字压到卡外、盖住底部状态栏）。
            字号与行数封顶都交给 index.css 的 [data-cq-card] 作用域（跟卡高走），
            完整文案点 ⓘ 看详情。⚠️ 这里的 min-h 会被那边的 min-height:0 覆盖，别当它还管用。 */
-        <div data-cq="eventdesc" className="mt-1 mb-0.5 sm:mt-1.5 sm:mb-1 text-[7px] sm:text-[9px] text-emerald-200 text-center leading-tight px-0.5 sm:px-1 min-h-[16px] sm:min-h-[24px]">
-          {gameText(card.effectDescription)}
+        <div data-cq="eventdesc" data-shortfall={face === 'hand' && energyGap || undefined} className="mt-1 mb-0.5 sm:mt-1.5 sm:mb-1 text-[7px] sm:text-[9px] text-emerald-200 text-center leading-tight px-0.5 sm:px-1 min-h-[16px] sm:min-h-[24px]">
+          {face === 'hand' && energyGap ? t('battle.shortBy', { n: energyGap }) : gameText(card.effectDescription)}
         </div>
       ) : face ? (
         <>
@@ -258,7 +258,7 @@ const BattleCard = forwardRef(({ card, hp, maxHp, isPlayer, isActive, onClick, b
             <span aria-label={`${lang === 'en' ? 'HP' : '生命'} ${hp}/${maxHp}`} title={`${hp}/${maxHp}`}>♡ {hp}</span>
           </div>
           {face === 'hand' && <div className="field-card-skill" data-shortfall={energyGap || undefined}>
-            {energyGap ? (lang === 'en' ? `Need ${energyGap} more` : `差 ${energyGap} 能量`) : card.skills?.length ? skillName(card.skills[0]) : null}
+            {energyGap ? t('battle.shortBy', { n: energyGap }) : card.skills?.length ? skillName(card.skills[0]) : null}
           </div>}
         </>
       ) : (

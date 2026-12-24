@@ -1,5 +1,4 @@
 // Walk each lesson by clicking only the actions visibly marked on the board.
-import { walkFirstBattleGuide } from './walk-first-battle-guide.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdir } from 'node:fs/promises'
@@ -24,8 +23,7 @@ try {
   await page.goto(url)
   await button('和蚂蚁一起出发').click()
   for (const level of TUTORIAL_LEVELS) {
-    if (level.id === 1) await walkFirstBattleGuide(page)
-    else await button('开始！').click()
+    if (level.id > 3) await button('开始！').click()
     await board.waitFor()
     const seen = new Set()
     for (let n = 0; n < 60 && await board.count(); n++) {
@@ -36,6 +34,12 @@ try {
       assert(await guided.count(), 'No guided action: ' + step)
       assert.equal(await board.locator('[data-lesson-action]:disabled, [data-lesson-action][data-card-info]').count(), 0)
 
+      assert(await board.locator('.lesson-spotlight mask rect[fill=black]').count() > 1)
+      const slots = board.locator('[data-slot]')
+      const widths = await slots.evaluateAll(items => items.map(item => item.getBoundingClientRect().width))
+      assert.equal(widths.length, 12)
+      assert(Math.max(...widths) - Math.min(...widths) < 1, 'Equal slots before and after placing')
+      assert.equal(await slots.locator('.lesson-position').count(), 0)
       const selected = await board.locator('[data-attacker=true]').count() > 0
       if (wait === 'acknowledge' || wait === 'enter_attack' || wait === 'end_turn') {
         assert.equal(await guided.count(), 1)
@@ -47,9 +51,28 @@ try {
           return tab.getBoundingClientRect().top >= 0 && button.getBoundingClientRect().bottom <= innerHeight + 1
         })), 'Next action is outside the viewport: ' + step)
       }
+      if (step === 'try_expensive' && wait !== 'place_card') {
+        const focus = await board.evaluate(root => {
+          const mask = root.querySelector('.lesson-spotlight')
+          const origin = mask.getBoundingClientRect()
+          const holes = [...mask.querySelectorAll('mask rect[fill=black]')].map(rect => rect.getBBox())
+          function lit(el) {
+            const r = el.getBoundingClientRect()
+            const x = r.left - origin.left + r.width / 2, y = r.top - origin.top + r.height / 2
+            return holes.some(h => x >= h.x && x <= h.x + h.width && y >= h.y && y <= h.y + h.height)
+          }
+          const energy = root.querySelector('.turn-energy')
+          const costs = [...root.querySelectorAll('[data-hand-card] [data-cq=cost]')]
+          return {
+            energy: lit(energy), enemy: lit(root.querySelector('[data-side=enemy] [data-slot]')),
+            prices: costs.filter(c => lit(c) && getComputedStyle(c).backgroundColor === getComputedStyle(energy).backgroundColor).length,
+          }
+        })
+        assert.deepEqual(focus, { energy: true, enemy: false, prices: 3 })
+      }
       if (step === 'event_effect') assert.match(await board.locator('[data-observe]').innerText(), /自然系标记 ×1/)
-      if (step === 'energy_used') {
-        const left = process.env.QA_EXPENSIVE ? '0' : '1'
+      if (wait !== 'place_card' && ['play_second', 'energy_to_attack'].includes(step)) {
+        const left = step === 'play_second' ? '1' : '0'
         assert.equal(await board.locator('.turn-energy b').innerText(), left)
         assert((await board.locator('#lesson-instruction').innerText()).includes(left))
       }
@@ -90,8 +113,10 @@ try {
       if (wait === 'place_card') {
         const slots = board.locator('[data-side=player] button.lesson-slot')
         assert.equal(await slots.count(), await guided.count())
+        assert.equal(await slots.first().innerText(), '＋')
+        assert.match(await board.locator('.energy-preview').innerText(), /花.*剩/)
         assert.equal(await board.locator('[data-hand-card] [aria-pressed=true]').count(), 1)
-        assert.match(await board.locator('#lesson-instruction').innerText(), /空格/)
+        assert.match(await board.locator('#lesson-instruction').innerText(), /「＋」/)
         if (step === 'play_card_1') {
           const energy = board.locator('.turn-energy b')
           assert.equal(await energy.innerText(), '1')
@@ -128,8 +153,9 @@ try {
         assert.equal(await board.locator('[data-side=enemy] [data-lesson-action]').count(), 0)
       }
       if (step === 'your_attack' && !selected) await board.getByText('可以出击', { exact: true }).waitFor()
-      if (output && ['play_card_1', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
-        await page.screenshot({ path: join(output, step + (selected ? '-target' : '') + '.png') })
+      if (output && ['meet_captains', 'play_card_1', 'try_expensive', 'play_second', 'energy_to_attack', 'rest_after_dummy', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
+        await board.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())))
+        await page.screenshot({ path: join(output, step + (selected ? '-target' : wait === 'place_card' ? '-place' : '') + '.png') })
       }
       if (step === 'must_attack_guard' && selected && process.env.QA_EXPENSIVE) {
         await button('经典').click()

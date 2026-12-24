@@ -1,3 +1,5 @@
+import OpeningHand from './OpeningHand'
+import TurnEnergy from './TurnEnergy'
 import FeedbackButton from './FeedbackButton'
 import { rallyCandidates } from '../engine/skillTemplates.js'
 import ExpeditionBrief from './ExpeditionBrief'
@@ -6,7 +8,7 @@ import { damageTargetSlot } from '../utils/damage.js'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 import CardPortrait from '../appearance/CardPortrait'
 import { SlotFeedback, useBattleFeedback } from '../appearance/BattleFeedback'
-import React, { useCallback, useState, useRef, useEffect } from 'react'
+import React, { useCallback, useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
@@ -21,7 +23,7 @@ import { cardHasGuard, fieldHasGuard, attackTargetBlocker } from '../utils/guard
 // MAX_FIELD_SLOTS 曾在此 import 但全文未使用（死 import）。删掉不是洁癖：
 // 它是**伪装色** —— 任何按「有没有 import 常量」判断安全的审计都会把本文件误判为已覆盖，
 // 而它恰恰是战场位写死值的重灾区（槽宽 calc + `|| 5` 兜底）。
-import { FACTIONS, LEADER_HP } from '../data/deckRules'
+import { FACTIONS, LEADER_HP, STARTING_HAND, DRAW_PER_TURN } from '../data/deckRules'
 import { canPlayWithMarkers, getFactionMarkers } from '../utils/factionMarkers'
 import { playSound, toggleMute, isMuted, initAudio } from '../audio/soundManager'
 import { playerTestSpDeck, enemyTestSpDeck } from '../data/testDecks'
@@ -595,9 +597,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     })
   }, [])
 
-  const confirmMulligan = useCallback(() => {
+  const confirmMulligan = useCallback((skip = false) => {
     ensureAudio()
-    const uids = Array.from(mulliganSelected)
+    const uids = skip ? [] : Array.from(mulliganSelected)
     if (uids.length > 0) {
       const drawn = playerHand.mulligan(uids)
       battle.addLog(`🔄 换卡：换掉 ${uids.length} 张，重新抽了 ${drawn.length} 张`)
@@ -629,6 +631,22 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }
 
   const selectedHand = playerHand.hand[selectedHandIdx]
+  const previewCost = isMainPhase ? selectedHand?.cost : undefined
+  const firstCampaign = !remoteEnemy && campaignConfig?.stageId === 'stage_2_1'
+  // Remember the top card before the normal draw, then name it only if it reached the hand.
+  // A skill can also change the hand size or add energy at the start of the turn.
+  const [openingUid, setOpeningUid] = useState(null)
+  useEffect(() => {
+    if (firstCampaign && battle.turn === 1 && battle.phase === 'enemyTurn') {
+      setOpeningUid(playerHand.drawPile[0]?.uid)
+    }
+  }, [firstCampaign, battle.turn, battle.phase, playerHand.drawPile])
+  const openingDraw = firstCampaign && isMainPhase && battle.turn === 2 && !selectedHand
+    && playerHand.hand.find(card => card.uid === openingUid)
+  const openingHelp = openingDraw
+    ? t('battle.nextDraw', { name: cardName(openingDraw), count: playerHand.hand.length, energy: battle.playerEnergy })
+    : firstCampaign && isMainPhase && battle.turn === 1 && !selectedHand && !battle.playerField.some(Boolean)
+      ? t('battle.firstDraw', { hand: STARTING_HAND, draw: DRAW_PER_TURN }) : null
   const confirmingSkip = Boolean(isMainPhase && selectedHand && pendingSkip
     && pendingSkip.uid === selectedHand.uid && pendingSkip.turn === battle.turn)
   const skipDialog = useDialogFocus(confirmingSkip, () => setPendingSkip(null))
@@ -650,7 +668,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }
 
   // A column has one width for both sides. Selection never changes its width.
-  const columns = layout?.fieldColumns(battle.playerField, battle.enemyField)
+  const columns = layout?.fieldColumns()
   const fullField = battle.playerField.every(c => c?.currentHp > 0)
   const companions = isMainPhase && selectedHand?.skills?.some(s => s.nameEn === 'Pheromone Rally')
     && !fullField ? rallyCandidates(playerHand.hand, selectedHand) : []
@@ -691,6 +709,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const validEnemyTargets = aiming
     ? battle.enemyField.flatMap((_, i) => legalTarget(i) ? [i] : [])
     : []
+
+  // On short screens the opening hand can otherwise be entirely below the fold.
+  const boardRef = useRef(null)
+  useLayoutEffect(() => {
+    if (!firstCampaign || battle.turn > 2 || (!isMainPhase && !isBattlePhase)) return
+    const reveal = selector => boardRef.current?.querySelector(selector)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    if (openingDraw) reveal('[data-opening-draw]')
+    if (layout) reveal(aiming ? '[data-attack-target]' : '.field-actions')
+  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming])
 
   const releaseBank = () => {
     const released = battle.breakPowerBank('player')
@@ -851,7 +879,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   )
 
   return (
-    <div className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true" data-board-layout={layout?.id}
+    <div ref={boardRef} className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true" data-board-layout={layout?.id}
       style={layout ? { '--field-columns': columns } : undefined}>
 
       {/* Sprint 27 / 28: 揭示手牌浮窗 — 玩家触发需点击确认，AI 触发 3 秒自动消失 */}
@@ -964,7 +992,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           </button>
         </div>
         <div className="flex gap-1.5 sm:gap-3 text-[10px] sm:text-sm items-center">
-          <span className="text-blue-400">⚡{battle.playerEnergy}</span>
           {battle.quizStreak > 0 && (
             <span className="text-yellow-300 font-bold">🧠×{battle.quizStreak}</span>
           )}
@@ -1079,9 +1106,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <BattleCard battleFace={layout && 'field'} card={card} hp={card.currentHp} maxHp={card.maxHp} isPlayer={false} isActive={false} />
                 <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
-            ) : (
-              <span className="text-gray-700 text-[9px] sm:text-xs">{layout ? i + 1 : t('battle.empty')}</span>
-            )}
+            ) : null}
             {layout && <SlotFeedback cues={feedback.visible} side="enemy" slot={i} lang={lang}/>}
             <AnimatePresence>
               {floatingDmgs.filter(f => f.side === 'enemy' && f.slot === i).map(f => (
@@ -1106,7 +1131,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       <div className="flex-none text-center text-sm sm:text-2xl font-black text-red-500 py-1.5" data-vs-divider="true">⚔️</div>
 
       {layout && playerLeader}
-      {layout && <layout.Resources side="player" energy={battle.playerEnergy} bank={battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
       {/* 玩家战场 */}
       <div className="flex-1 min-h-0 max-h-[25vh] flex items-start justify-center gap-1 sm:gap-2 px-1 py-2" data-field-area="true" data-side="player">
         {battle.playerField.map((card, i) => {
@@ -1148,8 +1172,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               }
             }}
           >
-            {layout && (placingUnit || card?.currentHp > 0) &&
-              <button type="button" data-face-action aria-label={`${card?.currentHp > 0 ? cardName(card) : t('battle.empty')} · ${i + 1}`}/>}
+            {((layout && card?.currentHp > 0) || placingUnit) &&
+              <button type="button" className="absolute inset-0" data-face-action aria-label={`${card?.currentHp > 0 ? cardName(card) : t('battle.empty')} · ${i + 1}`}/>}
             {/* ATK 标签（选中攻击者时） */}
             {isAttacker && (
               <span data-attack-marker className="absolute -top-2 -right-1 z-10 text-[9px] sm:text-[10px] font-bold bg-yellow-500 text-gray-900 px-1.5 py-0.5 rounded-full leading-none">
@@ -1162,7 +1186,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
-              <span className="text-gray-700 text-[9px] sm:text-xs">{placingUnit ? `＋ ${i + 1}` : i + 1}</span>
+              placingUnit && <span aria-hidden="true" className="text-xl font-bold">＋</span>
             )}
             {layout && <SlotFeedback cues={feedback.visible} side="player" slot={i} lang={lang}/>}
             <AnimatePresence>
@@ -1203,6 +1227,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         )
       })()}
 
+      {layout && <layout.Resources side="player" energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost}
+        bank={battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
       {/* 玩家主人面板 */}
       {!layout && playerLeader}
 
@@ -1215,10 +1241,12 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 手牌区 */}
-      <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true">
+      <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
+        {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
           endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard} attacker={selectedAttacker}/>}
-        <div className="flex items-center gap-1 sm:gap-2 px-1">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-2 px-1">
+          {!layout && <TurnEnergy energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost}/>}
           <span className="text-[10px] sm:text-xs text-gray-400">{t('battle.hand')}({playerHand.hand.length})</span>
           <span className="text-[10px] sm:text-xs text-gray-600">{t('battle.deckPile')}{playerHand.drawPileCount}</span>
           {isMainPhase && selectedHandIdx !== null && playerHand.hand[selectedHandIdx]?.type === 'event' && (
@@ -1284,6 +1312,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               <div
                 key={card.uid}
                 data-hand-card="true"
+                data-opening-draw={openingDraw === card || undefined}
                 data-cq-card="true"
                 className={`relative flex-none w-[22%] sm:w-[15%] lg:w-[13%] aspect-[5/7] max-h-[110px] cursor-pointer transition-transform snap-start ${
                   selectedHandIdx === i ? 'scale-105 ring-2 ring-green-400 rounded-lg sm:rounded-xl' : ''
@@ -1314,6 +1343,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   aria-label={`${t('battle.hand')} · ${cardName(card)} · ${card.cost}`}
                   aria-description={isMainPhase && !canAfford ? t('battle.lockNeedEnergy', { cost: card.cost, current: battle.playerEnergy }) : undefined} aria-pressed={selectedHandIdx === i}/>}
                 <BattleCard battleFace={layout && 'hand'} energyGap={isMainPhase ? Math.max(0, card.cost - battle.playerEnergy) : 0} card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
+                {!layout && isMainPhase && !canAfford && <span className="absolute bottom-0 inset-x-0 bg-gray-900 text-center text-xs text-yellow-200">
+                  {t('battle.shortBy', { n: card.cost - battle.playerEnergy })}
+                </span>}
                 <BattleCardInfo card={card} onInspect={setDetailCard} hand />
                 {card.factionRequirement && !canPlayWithMarkers(card, battle.playerDiscard) && (() => {
                   const f = FACTIONS[card.factionRequirement.faction]
@@ -1463,95 +1495,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 换卡界面 */}
       {isMulliganPhase && !conundrumPending && !currentDialogues?.length && createPortal(
-        <motion.div
-          className="fixed inset-0 z-[150] flex items-center justify-center bg-black/85"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          <motion.div
-            className="opening-modal bg-gray-900 rounded-2xl p-6 mx-4 max-w-lg w-full border border-gray-700"
-            initial={{ scale: 0.8, y: 40 }}
-            animate={{ scale: 1, y: 0 }}
-            transition={{ type: 'spring', damping: 15 }}
-          >
-            <h2 className="text-xl font-bold text-yellow-400 text-center mb-2">{t('mulligan.title')}</h2>
-            <p className="text-gray-400 text-sm text-center mb-4">
-              {t('mulligan.desc')}
-            </p>
-
-            {/* 手牌展示 */}
-            <div className="flex gap-2 justify-center flex-wrap mb-5">
-              {playerHand.hand.map((card) => {
-                const isSelected = mulliganSelected.has(card.uid)
-                return (
-                  <motion.button
-                    key={card.uid}
-                    type="button" aria-label={cardName(card)} aria-pressed={isSelected}
-                    data-cq-card="true"
-                    /* ☠️ 这里原本**没有任何尺寸约束** —— 卡有多大全看内容，于是事件卡被长文案
-                       撑成 251×105（比例 2.39 的横条），而生物卡是 81×96。每局开场第一屏就不统一。
-                       现在和手牌卡同一个 5:7 定尺寸框 + 同一套 cqh 卡内排版。 */
-                    className={`relative cursor-pointer transition-all rounded-xl w-[84px] sm:w-[92px] aspect-[5/7] shrink-0 ${
-                      isSelected
-                        ? 'ring-3 ring-red-500 opacity-60 scale-95'
-                        : 'ring-2 ring-transparent hover:ring-blue-400'
-                    }`}
-                    whileHover={{ scale: isSelected ? 0.95 : 1.05 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => toggleMulliganCard(card.uid)}
-                  >
-                    <BattleCard catalogFace="mini" card={card} hp={card.hp} maxHp={card.hp} isPlayer={true} isActive={false} />
-                    {isSelected && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-red-900/40 rounded-xl">
-                        <span className="text-2xl">❌</span>
-                      </div>
-                    )}
-                    {card.cost > 2 && !isSelected && (
-                      <div className="mulligan-expensive absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                        {t('mulligan.expensive')}
-                      </div>
-                    )}
-                  </motion.button>
-                )
-              })}
-            </div>
-
-            <div className="text-center text-xs text-gray-500 mb-4">
-              {t('mulligan.selected', { n: mulliganSelected.size })}
-            </div>
-
-            {/* 按钮 */}
-            <div className="flex gap-3 justify-center">
-              <motion.button
-                className="px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-bold text-sm"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  ensureAudio()
-                  battle.addLog('🔄 不换卡，直接开始')
-                  setMulliganSelected(new Set())
-                  battle.endMulligan()
-                  playSound('mulligan')
-                  setTimeout(() => playSound('turnStart'), 300)
-                }}
-              >
-                {t('mulligan.skip')}
-              </motion.button>
-              <motion.button
-                className={`px-6 py-2 rounded-xl font-bold text-sm text-white ${
-                  mulliganSelected.size > 0
-                    ? 'bg-blue-600 hover:bg-blue-500'
-                    : 'bg-gray-600 cursor-not-allowed opacity-50'
-                }`}
-                whileHover={mulliganSelected.size > 0 ? { scale: 1.05 } : {}}
-                whileTap={mulliganSelected.size > 0 ? { scale: 0.95 } : {}}
-                onClick={() => mulliganSelected.size > 0 && confirmMulligan()}
-              >
-                {t('mulligan.confirm', { n: mulliganSelected.size })}
-              </motion.button>
-            </div>
-          </motion.div>
-        </motion.div>,
+        <OpeningHand hand={playerHand.hand} deckCount={playerHand.drawPileCount + playerHand.hand.length}
+          energy={battle.playerEnergy} discard={battle.playerDiscard} selected={mulliganSelected}
+          onToggle={toggleMulliganCard} onSkip={() => confirmMulligan(true)} onConfirm={() => confirmMulligan()}/>,
         document.body
       )}
 

@@ -73,7 +73,7 @@ function buildEnemyDeck(deckIds) {
   }).filter(Boolean)
 }
 
-// Both invitation actions acknowledge this edition of the first battle guide.
+// Keep existing acknowledgments when updating the in-battle lesson.
 const TUTORIAL_INVITATION_VERSION = 'first-battle-guide-v2'
 
 export default function App() {

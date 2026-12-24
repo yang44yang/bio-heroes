@@ -38,7 +38,7 @@ App.jsx  (screen state + 全局经济/存档/成就编排)
 
 迁移界面框架时，`src/data/` 的卡牌 ID、`src/engine/` 的纯规则与联机消息格式可独立复用。回合编排、选择 SP 与结算后的死亡清理还有一部分在 `useBattle` 内，替换组件前要覆盖这些时序。用同一份旧存档、同一局技能触发与未触发的场面、同一组联机双方可见信息比较迁移前后的结果。
 
-经典教学在 `TutorialScreen` 内渲染迷你卡。浅色水彩主题通过 `src/appearance/themes.js` 注册组件，实战采用 `watercolor/BattleLayout.jsx`，教学采用 `watercolor/LessonBoard.jsx`。两处共用 `BattleCardInfo` 详情纸签及守护反馈。改卡面时从教学、实战与抽卡分别进入验收。
+经典教学在 `TutorialScreen` 内渲染迷你卡。浅色水彩主题通过 `src/appearance/themes.js` 注册组件，实战采用 `watercolor/BattleLayout.jsx`，教学采用 `watercolor/LessonBoard.jsx`。两处共用 `BattleCardInfo` 详情纸签及守护反馈。两套主题都用 `LessonSpotlight` 在教学战场上标出当前目标，`TurnEnergy` 只显示能量和费用预览。实战的 `OpeningHand` 读取本方手牌、可用能量和阵营标记，换牌仍由原有的手牌逻辑处理。改卡面时从教学、实战与抽卡分别进入验收。
 
 ---
 

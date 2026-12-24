@@ -97,9 +97,6 @@
   background: var(--panel); border: 1px solid var(--line);
 }
 [data-ui-theme=watercolor] .opening-modal [data-cq-card] { text-align: start; }
-[data-ui-theme=watercolor] .opening-modal .mulligan-expensive {
-  top: auto; bottom: 34%; right: 2px; font-size: 9px; width: auto; min-width: 17px; height: 16px;
-}
 [data-ui-theme=watercolor] :is(.encounter-scrim, .fixed.bg-black\/85) { background-color: #283c33b8; }
 [data-ui-theme=watercolor] .encounter-scrim [role=dialog],
 [data-ui-theme=watercolor] [data-dialogue-speaker] { background: var(--panel); border-color: var(--line); }

@@ -1,5 +1,7 @@
 import React from 'react'
 import { useLanguage } from '../../i18n/LanguageContext'
+import TurnEnergy from '../../components/TurnEnergy'
+import { MAX_FIELD_SLOTS } from '../../data/deckRules'
 import LessonBoard, { LessonIllustration } from './LessonBoard'
 import './battle-layout.css'
 
@@ -26,11 +28,11 @@ function Toolbar({ reportButton, turn, phase, streak, enemyHand, muted, onSound,
   </div>
 }
 
-function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, guideId }) {
+function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, guideId, focus }) {
   const { lang, t } = useLanguage()
   const en = lang === 'en'
   const side = t(isEnemy ? 'battle.enemy' : 'battle.you')
-  return <div className="field-leader" data-side={isEnemy ? 'enemy' : 'player'}>
+  return <div className="field-leader" data-focus-lesson={focus || undefined} data-side={isEnemy ? 'enemy' : 'player'}>
     <div className="leader-heading"><strong>{side}{title && ' · ' + title}</strong>
       {shieldLabel}
       {targetable && <button data-lesson-action={guideId ? true : undefined} aria-describedby={guideId}
@@ -43,11 +45,11 @@ function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, 
   </div>
 }
 
-function Resources({ side, energy, bank, onRelease }) {
+function Resources({ side, energy, capacity, cost, bank, onRelease }) {
   const { lang } = useLanguage()
   const en = lang === 'en'
   return <div className="field-resources" data-resources={side}>
-    <span className="turn-energy"><i aria-hidden="true">⚡</i>{en ? 'Available' : '可用能量'} <b>{energy}</b></span>
+    <TurnEnergy enemy={side === 'enemy'} energy={energy} capacity={capacity} cost={cost}/>
     <span className="stored-energy" data-bank-state={!bank.intact ? 'broken' : bank.stored ? 'stored' : 'empty'}>
       <i aria-hidden="true">🔋</i>{en ? 'Stored' : '蓄能槽'} <b>{bank.intact ? bank.stored : (en ? 'Broken' : '已破')}</b>
     </span>
@@ -88,9 +90,8 @@ function Actions({ firstTurnRest, fullField, phase, endPlayLabel, selectedHand, 
   </div>
 }
 
-function fieldColumns(player, enemy) {
-  return player.map((unit, i) => unit?.currentHp > 0 || enemy[i]?.currentHp > 0
-    ? 'minmax(44px, 1.7fr)' : 'minmax(44px, .8fr)').join(' ')
+function fieldColumns() {
+  return `repeat(${MAX_FIELD_SLOTS}, minmax(0, 1fr))`
 }
 
 export const fieldGuideLayout = { id: 'field-guide', rarityTags: true, Toolbar, Leader, Resources, Actions, LessonBoard, LessonIllustration, fieldColumns }

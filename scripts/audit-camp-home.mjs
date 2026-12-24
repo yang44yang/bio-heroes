@@ -53,7 +53,6 @@ async function newPlayer() {
   assert.deepEqual((await stored(page, 'campaign')).homeResume, { id: 'stage_1_1', finished: true })
   await page.reload()
   await button(page, '继续探险').click()
-  await button(page, '开始！').click()
   await page.locator('[data-tutorial-board="2"]').waitFor()
   await page.reload()
   await button(page, '继续探险').click()
@@ -63,14 +62,14 @@ async function newPlayer() {
 }
 
 async function firstCampaign() {
-  const page = await open(360, 720, [], true)
+  const [width, height] = (process.env.QA_SIZE || '360x720').split('x').map(Number)
+  const page = await open(width, height, [], true)
   const click = name => button(page, name).click()
   await click('和蚂蚁一起出发')
   await walkFirstBattleGuide(page)
   for (const id of [1, 2, 3]) {
     if (id > 1) {
       await click(/下一关/)
-      await click('开始！')
     }
     const board = page.locator('[data-tutorial-board="' + id + '"]')
     await board.waitFor()
@@ -93,7 +92,7 @@ async function firstCampaign() {
   const hand = page.locator('[data-hand-card]')
   const unit = hand.filter({ has: page.locator('[data-card-id]:not([data-card-id^="event_"])') })
     .getByRole('button', { name: /^手牌 · .+ · 1$/ }).first()
-  async function selectPartner() {
+  async function selectPartner(swap = false) {
     // Reproducible starter deck and opening hand, without editing the player's save.
     await page.evaluate(() => {
       let n = 42
@@ -102,9 +101,41 @@ async function firstCampaign() {
     await click(/开始战斗/)
     await click(/一键组卡|出战/)
     await click(/跳过对话/)
-    await click(/不换了/)
+    const opening = page.locator('.opening-modal')
+    await opening.waitFor()
+    assert.match(await opening.innerText(), /25 张牌里抽了 5 张.*1 点能量/)
+    const affordable = opening.locator('.opening-cards [data-ready]')
+    assert(await affordable.count())
+    await button(page, /跳过对话/).waitFor({ state: 'detached' })
+    const rows = await opening.locator('.opening-cards button').evaluateAll(cards =>
+      new Set(cards.map(card => card.getBoundingClientRect().y)).size)
+    assert.equal(rows, width <= 510 ? 2 : 1)
+    assert(await opening.evaluate(el => el.scrollWidth <= el.clientWidth))
+    if (process.env.QA_OUT) {
+      await page.waitForTimeout(450)
+      await page.screenshot({ path: join(process.env.QA_OUT, '开局换牌.png') })
+    }
+    for (const card of await affordable.all()) await card.click()
+    await opening.locator('[data-warning]').waitFor()
+    await affordable.first().click()
+    assert.equal(await opening.locator('[data-warning]').count(), 0)
+    if (swap) {
+      for (const card of (await affordable.all()).slice(1)) await card.click()
+      const costly = opening.locator('.opening-cards button:not([data-ready])').first()
+      assert.match(await costly.innerText(), /还差 [1-9] 点/)
+      await costly.click()
+      await click('换 1 张，抽 1 张')
+    } else {
+      await click(/不换了/)
+    }
+    assert.equal(await hand.count(), 5)
+    await page.locator('[data-opening-help="1"]').waitFor()
     await button(page, /进入攻击/).waitFor()
+    const firstCard = await hand.first().boundingBox()
+    assert(firstCard.y >= 0 && firstCard.y + firstCard.height <= height + 1, 'The opening hand must be in view')
+    if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第一回合.png') })
     await unit.click()
+    await page.locator('[data-resources=player] .energy-preview').waitFor()
     return hand.count()
   }
   const count = await selectPartner()
@@ -126,11 +157,23 @@ async function firstCampaign() {
   await button(page, /结束回合/).waitFor()
   assert.equal(await confirm.count(), 0)
   await page.locator('.field-actions').getByText(/下回合再出击/).waitFor()
+  await click(/结束回合/)
+  const second = page.locator('[data-opening-help="2"]')
+  await second.waitFor({ timeout: 16000 })
+  const drawn = hand.and(page.locator('[data-opening-draw]'))
+  assert.equal(await drawn.count(), 1)
+  const drawBox = await drawn.boundingBox()
+  assert(drawBox.x >= 0 && drawBox.x + drawBox.width <= width + 1, 'New card visible without horizontal scrolling')
+  assert(drawBox.y >= 0 && drawBox.y + drawBox.height <= height + 1, 'New card in view')
+  assert.equal(await hand.count(), count)
+  assert((await second.innerText()).includes((await drawn.locator('[data-cq=name]').innerText()).trim()))
+  assert.match(await second.innerText(), /手牌共 5 张，可用能量 2 点/)
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第二回合.png') })
   // Revisiting the first battle should allow an intentional pass, including in classic mode.
   await page.reload()
   await click('继续探险')
   await page.getByRole('dialog', { name: '蛀牙军团' }).waitFor()
-  const held = await selectPartner()
+  const held = await selectPartner(true)
   await click(/^经典$/)
   await click(/进入攻击/)
   await confirm.waitFor()
@@ -247,7 +290,7 @@ async function returningInvitation() {
   const legacy = await open(1024, 768, skipped, true)
   await legacy.goto(new URL('?home=legacy', url).href)
   await button(legacy, /开始教学/).click()
-  await legacy.locator('[data-guide-step="1"]').waitFor()
+  await legacy.locator('[data-tutorial-step="meet_captains"]').waitFor()
   await legacy.reload()
   await button(legacy, /闯关战役/).click()
   await screen(legacy, 'campaign').waitFor()
@@ -368,7 +411,8 @@ async function returningPlayer() {
     const snapshot = () => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), SAVE_KEYS)
     const before = await snapshot()
     await page.route(pattern, oldSite)
-    await page.reload()
+    // Both pre-camp archives and newer builds support this entry point.
+    await page.goto(new URL('?home=legacy', url).href)
     await page.locator('.home-menu').waitFor()
     await button(page, /闯关战役/).click()
     await screen(page, 'campaign').waitFor()
@@ -376,7 +420,7 @@ async function returningPlayer() {
     assert.deepEqual(await stored(page, 'economy'), wallet)
     assert.deepEqual(await snapshot(), before, 'Archived build can read all current save keys')
     await page.unroute(pattern, oldSite)
-    await page.reload()
+    await page.goto(url.href)
     await page.locator('.camp-page').waitFor()
     await button(page, '继续探险').click()
     await page.getByRole('dialog', { name: '电鳗风暴' }).waitFor()

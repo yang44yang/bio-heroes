@@ -50,8 +50,8 @@ ok('② ★ 存在统一标记 data-cq-card（手牌与换卡弹窗共用同一�
 ok('② ★ data-cq-card 是**命名 size 容器**（cqh 才有意义）',
   /\[data-cq-card\][^{]*\{[^}]*container:\s*[a-z-]+\s*\/\s*size/.test(css))
 ok('② ★ 手牌卡带 data-cq-card', /data-cq-card="true"/.test(battle) && /data-hand-card="true"/.test(battle))
-const mulliganIdx = battle.indexOf('mulligan.title')
-const mulliganBlock = mulliganIdx >= 0 ? battle.slice(mulliganIdx, mulliganIdx + 2000) : ''
+const mulliganBlock = read('src/components/OpeningHand.jsx')
+ok('② 换卡阶段挂载起手牌面板', /isMulliganPhase[^]*<OpeningHand /.test(battle))
 ok('② ★ 换卡弹窗里的卡也带 data-cq-card（它是每局开场第一屏）',
   /data-cq-card="true"/.test(mulliganBlock))
 ok('② ★ 换卡弹窗的卡有**定尺寸的 5:7 框**（原来完全由内容决定，事件卡被撑成 2.39 的横条）',

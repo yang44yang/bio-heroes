@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict'
 
-// Walk the four guide pages through the same controls a first-time player sees.
+// The captains and first playable card must be on the same battle board.
 export async function walkFirstBattleGuide(page) {
-  for (let n = 1; n <= 4; n++) {
-    const guide = page.locator('[data-guide-step="' + n + '"]')
-    await guide.waitFor()
-    const next = guide.locator('.guide-next')
-    assert(await next.isDisabled())
-    await guide.locator('.guide-leader, .guide-spot').click()
-    assert(await next.isEnabled())
-    await next.click()
-  }
+  const board = page.locator('[data-tutorial-step="meet_captains"]')
+  await board.waitFor()
+  const root = await board.elementHandle()
+  assert.equal(await page.locator('[data-guide-step]').count(), 0)
+  await board.locator('.lesson-coach button, [data-lesson-hint] button').first().click()
+  await page.locator('[data-tutorial-step="play_card_1"]').waitFor()
+  assert.equal(await root.getAttribute('data-tutorial-step'), 'play_card_1')
 }

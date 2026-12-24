@@ -117,7 +117,7 @@ button[aria-disabled='true']:active,
    ⚠️ 只在有足够空间时扩（min-height:600px）：手机横屏紧凑模式下卡本来就挤，
    相邻卡槽的热区会互相重叠、点哪张都不确定。 */
 @media (min-height: 600px) {
-  [data-battle-container] button[aria-label]::before {
+  [data-battle-container] button[data-card-info]::before {
     content: '';
     position: absolute;
     inset: -10px;

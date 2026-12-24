@@ -31,8 +31,6 @@
 .feedback-done { display: grid; gap: 14px; text-align: center; padding-top: 12px; }
 .feedback-done strong { font-size: 21px; }
 .feedback-done b { font: bold 16px monospace; }
-/* The 44px card-info hit target must not extend across the board from a toolbar button. */
-[data-battle-container] button.feedback-open[aria-label]::before { content: none; }
 .feedback-classic { min-height: 40px; padding: 0 5px; color: #dbeafe; font-size: 12px; }
 .feedback-lesson { min-height: 30px; position: absolute; z-index: 50; left: 5px; top: 2px; }
 .feedback-error { width: 100%; margin-bottom: 12px; padding: 10px; color: white; border: 1px solid #93c5fd; border-radius: 10px; }

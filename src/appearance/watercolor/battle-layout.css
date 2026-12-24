@@ -1,4 +1,4 @@
-/* Both field rows use the track list computed from their combined occupancy. */
+/* Both field rows use the track list for all six positions, occupied or empty. */
 [data-ui-theme] [data-battle-container][data-board-layout=field-guide] {
   --page: #f8f7ef; --ink: #253e36; --muted-ink: #53685c;
   --green: #365e4e; --foe: #f3e8df; --own: #e8efe4;
@@ -38,17 +38,17 @@
 .field-leader progress::-webkit-progress-value { background: var(--vital); }
 .field-leader progress::-moz-progress-bar { background: var(--vital); }
 .field-leader button { color: #783f30; font-size: 12px; padding: 3px 7px; background: #fff7eb; border: 1px solid #bb8c79; border-radius: 5px; }
+.field-resources[data-resources=player] { margin-top: -3px; border-radius: 0 0 10px 10px; padding-bottom: 6px; }
 .field-resources {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 5px 9px 2px;
   font-size: 12px; font-variant-numeric: tabular-nums;
 }
-:is(.field-resources,.lesson-resources) :is(.turn-energy,.stored-energy) {
+:is(.field-resources,.lesson-resources) .stored-energy {
   display: inline-flex; align-items: center; gap: 4px; line-height: 1.35; padding: 2px 6px;
   border-radius: 5px; border: 1px solid #c3cebd; color: #315d59; background: #eff5ec;
 }
-:is(.field-resources,.lesson-resources) .turn-energy { color: #745720; border-color: #d6c9a9; background: #faf2db; }
 :is(.field-resources,.lesson-resources) [data-bank-state=broken] { color: #59655e; border-style: dashed; background: transparent; }
-:is(.field-resources,.lesson-resources) :is(.turn-energy,.stored-energy) b { font-weight: 500; }
+:is(.field-resources,.lesson-resources) .stored-energy b { font-weight: 500; }
 :is(.field-resources,.lesson-resources) i,.guard-seal i { font-style: normal; }
 .field-resources button { margin-left: auto; min-height: 28px; padding: 2px 7px; border: 1px solid #809c89; border-radius: 5px; background: #fafbf1; color: #355544; }
 [data-battle-container][data-board-layout=field-guide] [data-vs-divider] { display: none; }
@@ -64,7 +64,6 @@
   border: 1px solid #87988455; border-radius: 7px; transition: none;
 }
 [data-battle-container][data-board-layout=field-guide] [data-field-area] > div:has([data-card-id]) { border-color: transparent; }
-[data-battle-container][data-board-layout=field-guide] [data-field-area] > div > span.text-gray-700 { color: #576855; font-size: 11px; }
 [data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-placeable=true] { border: 1px dashed #5b8266; background: #f7faed; }
 [data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-attacker=true],
 [data-battle-container][data-board-layout=field-guide] [data-hand-card].ring-green-400 { outline: 2px solid #36694e; outline-offset: -1px; }
@@ -79,6 +78,9 @@
 [data-battle-container][data-board-layout=field-guide] [data-hand-area] [data-hand-card] {
   width: max(72px,calc((100% - 15px)/4)) !important; height: clamp(129px,23vw,167px) !important;
   max-height: none; aspect-ratio: auto; transform: none; box-shadow: none;
+}
+[data-battle-container][data-board-layout=field-guide] [data-hand-area][data-first-hand] [data-hand-card] {
+  width: max(55px,calc((100% - 20px)/5)) !important;
 }
 [data-battle-container][data-board-layout=field-guide] [data-hand-card].opacity-50 { opacity: 1; }
 [data-battle-container][data-board-layout=field-guide] [data-hand-card]:has([data-shortfall]) [data-cq=icon] { filter: saturate(.65); }
@@ -102,7 +104,6 @@
 .field-card-skill { min-height: 15px; border-top: 1px solid #d4dacb; padding: 2px 4px 0; color: #4c6753; font-size: clamp(11px,1.3vw,13px); line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field-card-skill[data-shortfall] { color: #785635; }
 [data-battle-container][data-board-layout=field-guide] [data-face-action] { position: absolute; inset: 0; z-index: 5; background: transparent; border-radius: 7px; }
-[data-battle-container][data-board-layout=field-guide] [data-face-action]::before { display: none; }
 .battle-paper-tag {
   position: absolute; top: 0; right: 0; z-index: 30;
   width: min(44px,100%); height: min(44px,44%); padding: 0; border: 0; background: transparent;
@@ -242,6 +243,10 @@
   .guard-seal + .field-shield-value > span { display: none; }
 }
 @container bh-slot (max-width: 54px) {
+  [data-battle-container][data-board-layout=field-guide] [data-field-area] [data-battle-face] [data-cq=name] {
+    padding-inline: 2px; font-size: 11px !important;
+  }
+  .field-card-numbers { padding-inline: 2px; font-size: 10px; }
   .field-defenses:has(.field-shield-value) .guard-seal > span { display: none; }
   .field-defenses:has(.field-shield-value) .guard-seal abbr { display: inline; }
 }

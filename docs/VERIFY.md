@@ -60,6 +60,8 @@ fi
   注入 `*{opacity:1 !important}` 破掉 framer 冻在 `initial:{opacity:0}` 的元素，再用 JS `.click()` 驱动（React 合成事件收得到）。
 - 量布局别信截图，读 `getBoundingClientRect()`：一次 JS 调用就能把容器/卡槽/比例/溢出/滚动条全测完。
 - 走查教学和战斗时，从游戏入口开始，按屏幕上的按钮名称、对话框或已有的格位标记定位。打开详情再关闭，确认教学仍在原步骤、原选靶仍可继续。这样更换渲染框架后，同一套操作仍能验收。
+- `node scripts/audit-watercolor-lessons.mjs http://127.0.0.1:4174/` 走完五课，检查同一块战场上的亮区、能量预览、六格宽度和毕业奖励。另跑一次 `QA_SIZE=320x568 QA_EXPENSIVE=1` 验证第二课先出白细胞。
+- `QA_URL=http://127.0.0.1:4174/ QA_CASE=firstCampaign node scripts/audit-camp-home.mjs` 从新档走到 2-1 第二回合，再重玩验证换牌。用 `QA_SIZE=320x568` 和 `QA_SIZE=1024x768` 复查换牌布局和首战手牌可见性。去掉 `QA_CASE` 可检查完整流程，联机部分需要本机中继。浏览器走查脚本可用 `PLAYWRIGHT_MODULE` 和 `BROWSER_CHANNEL` 指定本机 Playwright 与浏览器。
 - 教学的 hook（`bubbleRef`/`arrow`/`useLayoutEffect`）必须在所有早期 return 之前，放错是 React #310，只有 preview 走查能发现。
 - 验「随视口重排」的东西（教学气泡跟着高亮目标走）：Browser 面板的 `resize_window` 改视口**不派发 `resize` / `orientationchange`**，
   靠它们重量的逻辑会看起来"没动"（气泡改横屏后压住手牌就是这样，不是接线错）。先 `window.dispatchEvent(new Event('resize'))` 再量；

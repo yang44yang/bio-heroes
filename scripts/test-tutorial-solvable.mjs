@@ -591,8 +591,8 @@ ok('③-13 ★ 箭头按搬过去之后的横向矩形算（预测 rect: right =
   /right: left \+ b0\.width/.test(tutCode))
 ok('③-13 ★ 量到位置后不再 left-1/2 居中（inline left 与 translate(-50%) 叠加会偏半个气泡）',
   /bubblePos \? '' : 'left-1\/2 -translate-x-1\/2'/.test(tutCode))
-ok('③-13 ★ 气泡宽度与 left 解耦（max-content + min(20rem, 50vw)），贴边时不被挤窄、预测矩形不失真',
-  /width: 'max-content'/.test(tutCode) && /maxWidth: 'min\(20rem, 50vw\)'/.test(tutCode))
+ok('③-13 ★ 气泡宽度与 left 解耦（max-content + min(20rem, 78vw)），贴边时不被挤窄、预测矩形不失真',
+  /width: 'max-content'/.test(tutCode) && /maxWidth: 'min\(20rem, 78vw\)'/.test(tutCode))
 
 console.log(`\n${fail === 0 ? '✅' : '⚠️'} test-tutorial-solvable: 通过 ${pass} / ${pass + fail}`)
 process.exit(fail === 0 ? 0 : 1)
