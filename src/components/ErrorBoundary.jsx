@@ -1,3 +1,4 @@
+import FeedbackButton from './FeedbackButton'
 import React from 'react'
 import { exportSave, resetSave } from '../utils/saveManager'
 
@@ -59,6 +60,7 @@ export default class ErrorBoundary extends React.Component {
             {this.state.exported ? '✓ 已备份（可再存一份）' : '① 先备份我的存档'}
           </button>
 
+          <FeedbackButton screen="error" className="feedback-error"/>
           <button
             onClick={() => window.location.reload()}
             className="w-full mb-3 px-4 py-3 rounded-xl bg-gray-700 hover:bg-gray-600 font-bold transition-colors"

@@ -393,16 +393,30 @@ async function familyBattle() {
     await button(page, /和家人玩/).click()
     await screen(page, 'pvp').waitFor()
   }
+  if (process.env.QA_REPORT) {
+    await button(guest, '反馈问题').click()
+    assert.match(await guest.locator('.feedback-info').innerText(), /联机大厅/)
+    await button(guest, '关闭反馈').click()
+  }
   await button(host, /创建房间/).click()
   const code = host.locator('.text-5xl').filter({ hasText: /[A-Z0-9]{4}/ })
   await code.waitFor()
-  await guest.getByPlaceholder('房间码').fill((await code.textContent()).trim())
+  const codeBeforeStart = (await code.textContent()).trim()
+  await guest.getByPlaceholder('房间码').fill(codeBeforeStart)
   await button(guest, '加入').click()
   for (const page of [host, guest]) await button(page, /队$/).click()
   await button(host, /开始对战/).click()
   for (const page of [host, guest]) await button(page, /不换了/).click()
+  if (process.env.QA_REPORT) {
+    await guest.locator('summary[aria-label="战斗菜单"]').click()
+    await button(guest, '反馈问题').click()
+    const form = guest.locator('.feedback-dialog')
+    assert.match(await form.innerText(), /联机对局还在继续/)
+    assert(!(await form.innerText()).includes(codeBeforeStart))
+  }
   await button(host, /进入攻击/).click()
   await button(host, /结束回合/).click()
+  if (process.env.QA_REPORT) await button(guest, '关闭反馈').click()
   await button(guest, /进入攻击/).waitFor()
   console.log('PASS two independent family players joined a real room and exchanged turns')
   await Promise.all([host.context().close(), guest.context().close()])

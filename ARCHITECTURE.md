@@ -164,6 +164,8 @@ Framer Motion 处理页面转场、卡牌翻面和交互动画。水彩战斗反
 
 ## 8. PvP（哑中继 + host 权威）
 
+玩家反馈使用同进程的独立 HTTP 路径。`src/components/FeedbackButton.jsx` 和 `src/utils/feedback.js` 只提交经确认的场景摘要和选填文字。两端复用 `relay/lib/feedbackSchema.js`。`relay/feedback.js` 保存独立文件并返回编号，`relay/feedbackChannels.js` 负责可选通知。见[收件与提醒](docs/feedback.md)。
+
 设计取舍与三条不变量在 `DEPLOY.md` §4、中继自身在 `relay/README.md`；这里只画地图。
 
 ```

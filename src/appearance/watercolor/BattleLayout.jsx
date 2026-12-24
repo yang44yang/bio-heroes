@@ -3,7 +3,7 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import LessonBoard, { LessonIllustration } from './LessonBoard'
 import './battle-layout.css'
 
-function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRestart, onExit }) {
+function Toolbar({ reportButton, turn, phase, streak, enemyHand, muted, onSound, onLog, onRestart, onExit }) {
   const { lang, t } = useLanguage()
   const en = lang === 'en'
   const phases = { main: en ? 'Play' : '出牌阶段', battle: en ? 'Attack' : '攻击阶段',
@@ -17,6 +17,7 @@ function Toolbar({ turn, phase, streak, enemyHand, muted, onSound, onLog, onRest
       <div onClick={e => { e.currentTarget.parentElement.open = false }}>
         <small>{t('battle.enemyHand')} {enemyHand}</small>
         <button onClick={onLog}>{t('battle.viewLog')}</button>
+        {reportButton}
         <button onClick={onSound}>{muted ? (en ? 'Sound on' : '开启声音') : (en ? 'Mute' : '静音')}</button>
         {onRestart && <button onClick={onRestart}>{t('battle.restart.confirm')}</button>}
         <button onClick={onExit}>{en ? 'Leave battle' : '退出战斗'}</button>

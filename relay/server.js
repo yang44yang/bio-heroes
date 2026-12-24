@@ -27,6 +27,8 @@ import {
 } from './lib/rooms.js'
 import { peersFor } from './lib/routing.js'
 import { parseHandshake } from './lib/control.js'
+import { createInbox, feedbackHandler } from './feedback.js'
+import { feedbackChannels } from './feedbackChannels.js'
 
 // ---------- 配置 ----------
 const PORT = Number(process.env.RELAY_PORT || 3002)
@@ -73,10 +75,22 @@ function reject(ws, reason) {
   try { ws.close(1008, reason) } catch { /* 已关 */ }
 }
 
+// ---------- 玩家反馈（仅 HTTP，不读房间状态）----------
+const inbox = createInbox({ channels: feedbackChannels() })
+const receive = feedbackHandler(inbox)
+const cleanInbox = () => inbox.expire().catch(() => console.error('[feedback] maintenance failed'))
+cleanInbox()
+setInterval(cleanInbox, 86400000).unref()
+setInterval(() => inbox.deliver().catch(() => console.error('[feedback] queue unavailable')), 2000).unref()
+
 // ---------- HTTP（健康检查 + 升级门控）----------
 const server = http.createServer((req, res) => {
   // 顶层兜底：任何未预期异常都不该拖垮常驻服务（照 counter/server.ts）。
   try {
+    if (req.url === '/api/feedback') {
+      receive(req, res).catch(() => res.destroy())
+      return
+    }
     if (req.method === 'GET' && req.url === '/api/health') {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       res.end(JSON.stringify({ ok: true, rooms: reg.rooms.size, conns: sockets.size }))

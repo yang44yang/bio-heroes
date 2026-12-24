@@ -1,0 +1,47 @@
+.feedback-dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0; width: min(410px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line, #48566c); border-radius: 20px;
+  background: var(--panel, #1e293b); color: var(--ink, #f8fafc); box-shadow: 0 14px 55px #14292144;
+  font: 500 15px/1.5 system-ui, sans-serif;
+}
+.feedback-dialog::backdrop { background: #10251fd1; }
+.feedback-dialog form { padding: 12px 18px 18px; display: grid; gap: 12px; }
+.feedback-dialog header, .feedback-draft { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.feedback-dialog h2 { font-size: 20px; font-weight: 750; }
+.feedback-dialog header button { width: 42px; height: 42px; font-size: 25px; }
+.feedback-dialog legend { font-weight: 650; }
+.feedback-options { margin: 8px 0 12px; display: flex; gap: 7px; flex-wrap: wrap; }
+.feedback-options label {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 11px; cursor: pointer;
+  border: 1px solid var(--line, #64748b); border-radius: 11px;
+}
+.feedback-options label:has(:checked) { background: var(--action, #23694e); color: white; }
+.feedback-options input { accent-color: var(--action, #23694e); }
+.feedback-dialog textarea {
+  display: block; width: 100%; font: inherit; font-size: 16px; resize: vertical; margin-top: 5px;
+  padding: 9px 11px; border: 1px solid var(--line, #79849a); border-radius: 10px; background: var(--paper, #101827);
+}
+.feedback-dialog p, .feedback-draft { font-size: 13px; color: var(--muted, #cbd5e1); }
+.feedback-info { border-left: 3px solid var(--accent, #83c5ae); padding-left: 9px; overflow-wrap: anywhere; }
+.feedback-draft button { min-height: 40px; text-decoration: underline; }
+.feedback-dialog [role=alert] { background: #fff0ce; color: #613e0f; padding: 9px; border-radius: 8px; }
+.feedback-dialog .feedback-send { min-height: 48px; width: 100%; font-weight: 700; border-radius: 12px; color: white; background: var(--action, #23694e); }
+.feedback-send:disabled { opacity: .55; }
+.feedback-done { display: grid; gap: 14px; text-align: center; padding-top: 12px; }
+.feedback-done strong { font-size: 21px; }
+.feedback-done b { font: bold 16px monospace; }
+/* The 44px card-info hit target must not extend across the board from a toolbar button. */
+[data-battle-container] button.feedback-open[aria-label]::before { content: none; }
+.feedback-classic { min-height: 40px; padding: 0 5px; color: #dbeafe; font-size: 12px; }
+.feedback-lesson { min-height: 30px; position: absolute; z-index: 50; left: 5px; top: 2px; }
+.feedback-error { width: 100%; margin-bottom: 12px; padding: 10px; color: white; border: 1px solid #93c5fd; border-radius: 10px; }
+@media (max-width: 450px) {
+  .lesson-heading:has(.feedback-open) { gap: 3px; }
+  .lesson-heading:has(.feedback-open) button { padding-inline: 4px; }
+}
+@media (max-height: 620px) {
+  .feedback-dialog form { gap: 8px; padding-top: 5px; }
+  .feedback-options label { min-height: 40px; padding: 6px 8px; }
+  .feedback-options { margin-block: 5px 7px; gap: 5px; }
+}

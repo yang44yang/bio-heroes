@@ -43,6 +43,7 @@ export const SAVE_KEYS = [
  * 否则 A 的存档导入 B 之后 B 就变成了 A，两台设备抢同一个账号互相覆盖。
  */
 export const NON_SAVE_KEYS = [
+  'bio-heroes-feedback-draft', // 待确认的反馈只在本设备重试，绝不导出。
   'bio-heroes-cloud',
   // PvP 对局快照（host 自恢复 / 4g 场景）。**绝不进存档**，三条理由各自足够：
   //   ① 它是短命数据（6 小时 TTL），换设备时早就过期了；

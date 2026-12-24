@@ -6,6 +6,9 @@
 // ☠️ 核心断言：guest 发一个**故意非法 JSON 的探针帧**，host 必须收到**逐字节一致**的字节。
 //    这正是「哑中继盲转、不理解内容」的可执行证据 —— 若中继偷偷 JSON.parse 了，非法帧就转不过去。
 
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -14,6 +17,7 @@ import { WebSocket } from 'ws'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const RELAY_DIR = join(HERE, '..')
 const PORT = Number(process.env.SMOKE_PORT || 3999)
+const inbox = await mkdtemp(join(tmpdir(), 'relay-smoke-'))
 const BASE = `ws://127.0.0.1:${PORT}/api/relay`
 
 let pass = 0
@@ -36,7 +40,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 function startServer() {
   const srv = spawn('node', ['server.js'], {
     cwd: RELAY_DIR,
-    env: { ...process.env, RELAY_PORT: String(PORT) },
+    env: { PATH: process.env.PATH, RELAY_PORT: String(PORT), BIO_FEEDBACK_DIR: inbox },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   srv.stderr.on('data', (d) => process.stderr.write(`[srv] ${d}`))
@@ -106,6 +110,18 @@ try {
   const health = await fetch(`http://127.0.0.1:${PORT}/api/health`).then((r) => r.json())
   ok(health.ok === true, `health 端点 ok（rooms=${health.rooms}）`)
 
+  // 同时接收反馈，但不走房间消息，不读取用户的通知配置。
+  const endpoint = 'http://127.0.0.1:' + PORT + '/api/feedback'
+  const submit = {
+    method: 'POST', headers: { Origin: 'http://127.0.0.1:' + PORT, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: randomUUID(), category: 'connection', message: '', screen: 'online',
+      turn: 1, phase: 'waiting', stage: '', theme: 'classic', version: 'local', device: 'phone' }),
+  }
+  const receipts = await Promise.all([0, 1].map(() => fetch(endpoint, submit).then(r => r.json())))
+  ok(receipts[0].ok && receipts[0].ticket === receipts[1].ticket && (await readdir(inbox)).length === 1,
+    '联机中重复提交同一反馈只保存一次')
+  ok((await fetch(endpoint)).status === 405, '外部不能读取收件箱')
+
   host.close(); guest.close(); third.close(); lost.close(); bad.close()
   await wait(100)
 } catch (err) {
@@ -116,6 +132,7 @@ try {
 }
 
 await wait(200)
+await rm(inbox, { recursive: true, force: true })
 if (fails.length) {
   console.error(`\n❌ 冒烟失败 ${fails.length} 条：`)
   for (const f of fails) console.error('   · ' + f)

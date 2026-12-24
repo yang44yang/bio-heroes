@@ -1,3 +1,4 @@
+import FeedbackButton from './FeedbackButton'
 import React, { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -162,6 +163,7 @@ export default function MoreMenu({ camp = false, onOpenInvitation, onSwitchHome,
             ) : <>
             {/* ——— 孩子也会用的 ——— */}
             <div className="space-y-2">
+              <FeedbackButton screen="home" lang={lang} icon={<MenuIcon name="feedback" size={20}/>} className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-white`}/>
               {onOpenInvitation && <button className={`${rowCls} bg-gray-700 hover:bg-gray-600 text-white`} onClick={onOpenInvitation}>
                 <MenuIcon name="leaflet" size={20} /> {t('invite.menu')}
               </button>}

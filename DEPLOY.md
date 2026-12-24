@@ -27,6 +27,8 @@ Vercel(bio-heroes.vercel.app):保留作海外镜像/预览,git push 仍自动部
 - `npm run deploy` 使用 `rsync --delete`，会删除构建清单外的文件。要保留旧脚本时不要直接运行。中继、共享 Caddy 和主站另行管理，见 §3 和 §4.3。
 - 两个游戏域名只需发布一次。发布后按 [VERIFY 第 3 节](docs/VERIFY.md) 分别对比首页与全部构建文件。验证已打开的旧页面、联网刷新及再次离线打开。记录实际部署的游戏版本，另列 GitHub 后续交接提交。
 
+发布含「反馈问题」的版本时，先按[收件与提醒](docs/feedback.md)配置中继可写目录并验收收件，再发布前端。中继与静态站的发布、回退分开执行，保留收件文件。通知密钥只在服务端设置。
+
 ## 3. Caddy 配置归属
 
 现行配置以 VPS `/etc/caddy/Caddyfile` 为准；网站项目中的 `deploy/Caddyfile` 是旧模板，不能直接覆盖线上。

@@ -1,3 +1,4 @@
+import FeedbackButton from './FeedbackButton'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import antArt from '../appearance/watercolor/art/ant_soldier.webp'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -32,6 +33,7 @@ export default function FirstBattleGuide({ ant, energy, leaderHp, incomingAttack
   }, [index])
   return <main className="guide-page"><div className="guide-inner">
     <header className="guide-mast"><span className="guide-brand"><i aria-hidden="true"/>{t('guide.name')}</span>
+      <FeedbackButton lang={lang} screen="tutorial" stage="1-1" phase="guide" compact/>
       <button type="button" onClick={onExit}>{t('tutorial.leaveLesson')}</button></header>
     <article aria-labelledby="guide-title" data-guide-step={index + 1}>
       <header className="guide-heading">

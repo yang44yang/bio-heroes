@@ -1,3 +1,4 @@
+import FeedbackButton from './FeedbackButton'
 import React, { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
@@ -776,6 +777,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
           </motion.button>
         </motion.div>
 
+        <FeedbackButton lang={lang} screen="tutorial" stage={'1-' + level.id} phase="intro" className="mt-4 text-sm"/>
         <button
           className="mt-8 text-gray-600 text-xs hover:text-gray-400"
           onClick={exitBack}
@@ -840,6 +842,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
               {fromCampaign ? t('tutorial.back') : t('tutorial.backToSelect')}
             </button>
           </div>
+          <FeedbackButton lang={lang} screen="tutorial" stage={'1-' + level.id} turn={turn} phase="result" className="mt-4 text-sm"/>
         </motion.div>
       </div>
     )
@@ -850,6 +853,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   // ================================================================
 
   // 判断某个区域是否被高亮
+  const reportProps = { lang, screen: 'tutorial', stage: '1-' + level.id, turn,
+    phase: placing ? 'place' : selectedAtkSlot !== null ? 'target' : 'play' }
   const firstLesson = level.id === 1
   const firstAttack = currentStep?.id === 'your_attack'
   const choosingAnt = firstLesson && ['attack', 'direct_attack'].includes(currentStep.waitFor) && selectedAtkSlot === null
@@ -957,12 +962,14 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
       discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
       selected={selectedAtkSlot} placing={placing} canStrike={canStrike} summoned={summonedThisTurn} attacked={attackedThisTurn}
       isClickable={isClickable} leaderTargetable={leaderTargetable} onSkip={exitBack}
+      reportButton={<FeedbackButton {...reportProps} compact/>}
       onPlay={handleHandCardClick} onField={handleFieldCardClick} onLeader={() => handleLeaderClick('enemy')}
       onEndTurn={handleEndTurn} onContinue={handleAcknowledge} onBreak={handleBreakPowerBank} onSummon={handleSummonSp} />
   }
 
   return (
     <div data-classic-lesson={level.id} data-tutorial-step={currentStep?.id} className="h-screen-d max-w-3xl mx-auto bg-gray-900 flex flex-col relative overflow-hidden">
+      <FeedbackButton {...reportProps} compact className="feedback-classic feedback-lesson"/>
       {/* 跳过教学按钮 */}
       <button
         className="absolute top-2 right-2 z-50 text-gray-600 text-xs hover:text-gray-400 bg-gray-800/80 px-2 py-1 rounded"

@@ -1,3 +1,4 @@
+import FeedbackButton from './FeedbackButton'
 import { rallyCandidates } from '../engine/skillTemplates.js'
 import ExpeditionBrief from './ExpeditionBrief'
 import { expeditionVictoryNote } from '../data/oceanObservations'
@@ -654,6 +655,12 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const companions = isMainPhase && selectedHand?.skills?.some(s => s.nameEn === 'Pheromone Rally')
     && !fullField ? rallyCandidates(playerHand.hand, selectedHand) : []
   const placingUnit = isMainPhase && selectedHand && selectedHand.type !== 'event'
+  const reportProps = {
+    lang, screen: remoteEnemy ? 'online' : 'battle', turn: battle.turn,
+    stage: campaignConfig?.stageId?.match(/^stage_(\d+)_(\d+)$/)?.slice(1).join('-') || '',
+    phase: battle.winner ? 'result' : selectedAtkSlot !== null ? 'target' : placingUnit ? 'place'
+      : isMainPhase ? 'main' : isBattlePhase ? 'attack' : battle.phase === 'mulligan' ? 'mulligan' : 'waiting',
+  }
 
   // === 即时提示触发（Sprint 21）===
   const hintTurnRef = useRef(0)
@@ -916,6 +923,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 回合 & 能量 — 顶部信息栏 */}
       {layout ? <layout.Toolbar turn={battle.turn} phase={battle.phase} streak={battle.quizStreak}
+        reportButton={<FeedbackButton {...reportProps}/>}
         enemyHand={enemyHandCount} muted={soundMuted} onSound={toggleSound} onLog={() => setShowBattleLog(true)}
         onRestart={remoteEnemy ? null : () => setShowRestartConfirm(true)} onExit={() => setShowExitConfirm(true)}/> :
       <div className="flex-none flex items-center justify-between py-1 sm:py-1.5" data-top-bar="true">
@@ -947,6 +955,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           >
             📜
           </button>
+          <FeedbackButton {...reportProps} compact className="feedback-classic"/>
           <button
             className="text-[10px] sm:text-base px-1.5 sm:px-2 py-0.5 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded inline-flex items-center justify-center min-h-[28px] [@media(min-height:600px)]:min-h-[44px] [@media(min-height:600px)]:min-w-[44px]"
             onClick={() => setShowExitConfirm(true)}
@@ -1645,6 +1654,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
               {/* Buttons */}
               <div className="flex flex-wrap gap-2 justify-center">
+                <FeedbackButton {...reportProps} phase="result" className="px-2 text-sm"/>
                 {won && oceanReceipt && onNextStage && <button className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold"
                   onClick={onNextStage}>{lang === 'en' ? 'Next stage →' : '下一关 →'}</button>}
                 {!remoteEnemy && <motion.button

@@ -7,6 +7,7 @@
 //
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import FeedbackButton from './FeedbackButton'
 import { useLanguage } from '../i18n/LanguageContext'
 import { createRelayClient, STATUS } from '../net/relayClient'
 import { encodeDeckFrame, decodeDeckFrame } from '../net/lobbyProtocol'
@@ -25,7 +26,7 @@ function relayUrl() {
 }
 
 export default function PvpLobby({ onExit }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const [mode, setMode] = useState('choose')   // choose | host | guest
   const [status, setStatus] = useState(STATUS.CLOSED)
   const [roomCode, setRoomCode] = useState('')
@@ -326,6 +327,7 @@ export default function PvpLobby({ onExit }) {
           <button onClick={backToChoose} className="mt-2 text-gray-400 hover:text-white">{t('room.back')}</button>
         </div>
       )}
+      <FeedbackButton screen="lobby" lang={lang} className="min-h-10 text-sm"/>
     </div>
   )
 }

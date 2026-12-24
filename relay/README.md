@@ -3,6 +3,8 @@
 host↔guest 之间**盲转字节**的 WebSocket 中继。零游戏逻辑：它不懂卡、回合、side，只知道
 `{host, guest}` 两个槽位 + 把一方的帧原样转给另一方。见 `DEPLOY.md §4`。
 
+同一进程还处理独立的 `POST /api/feedback`，与 WebSocket 房间无关。收件目录、管理员实时查看、Notion 与手机推送配置见[收件与提醒](../docs/feedback.md)。下面的盲转约束仅针对联机帧。
+
 ## 架构（为什么这么哑）
 
 - **host 权威**：只有 host 的浏览器跑引擎（`useBattle`）。中继不跑引擎、不持游戏状态。

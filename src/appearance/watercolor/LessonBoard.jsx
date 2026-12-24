@@ -57,7 +57,7 @@ function LessonField({ side, units, placing, prompt, actionAt, actionLabel, stat
 export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, enemyField, playerField,
   hand, energy, enemyHp, playerHp, bank, spCount, discard, markers, floating, selected, placing, canStrike, summoned, attacked,
   antState, antSpot, endSpot, reminded, onCheckAnt,
-  isClickable, leaderTargetable, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
+  isClickable, leaderTargetable, reportButton, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
   const { t, lang, cardName, localName } = useLanguage()
   const [detailCard, setDetailCard] = useState(null)
   const boardRef = useRef(null)
@@ -107,6 +107,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
     <header className="lesson-heading">
       <div><small>{en ? 'Lesson' : '教学'} {level.id} / 5</small><h2>{title}</h2></div>
       <span>{en ? `Round ${turn}` : `第 ${turn} 回合`}</span>
+      {reportButton}
       <button type="button" onClick={onSkip}>{t('tutorial.leaveLesson')}</button>
     </header>
 
