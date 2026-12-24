@@ -62,6 +62,86 @@ async function newPlayer() {
   await page.context().close()
 }
 
+async function firstCampaign() {
+  const page = await open(360, 720, [], true)
+  const click = name => button(page, name).click()
+  await click('和蚂蚁一起出发')
+  await walkFirstBattleGuide(page)
+  for (const id of [1, 2, 3]) {
+    if (id > 1) {
+      await click(/下一关/)
+      await click('开始！')
+    }
+    const board = page.locator('[data-tutorial-board="' + id + '"]')
+    await board.waitFor()
+    for (let i = 0; i < 32 && await board.count(); i++) {
+      const action = board.locator('button[data-lesson-action]').last()
+      await action.click()
+    }
+    assert.equal(await board.count(), 0)
+  }
+  await button(page, /选修/).waitFor()
+  assert.deepEqual((await stored(page, 'campaign')).homeResume, { id: 'stage_1_3', finished: true })
+  if (process.env.QA_OUT) {
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: join(process.env.QA_OUT, '基础课完成.png') })
+  }
+  await click(/去打蛀牙军团/)
+  await page.getByRole('dialog', { name: '蛀牙军团' }).waitFor()
+  assert.deepEqual((await stored(page, 'tutorial')).completedLevels, [1, 2, 3])
+  assert(!await stored(page, 'tutorial-reward-claimed'))
+  const hand = page.locator('[data-hand-card]')
+  const unit = hand.filter({ has: page.locator('[data-card-id]:not([data-card-id^="event_"])') })
+    .getByRole('button', { name: /^手牌 · .+ · 1$/ }).first()
+  async function selectPartner() {
+    // Reproducible starter deck and opening hand, without editing the player's save.
+    await page.evaluate(() => {
+      let n = 42
+      Math.random = () => (n = n * 16807 % 2147483647) / 2147483647
+    })
+    await click(/开始战斗/)
+    await click(/一键组卡|出战/)
+    await click(/跳过对话/)
+    await click(/不换了/)
+    await button(page, /进入攻击/).waitFor()
+    await unit.click()
+    return hand.count()
+  }
+  const count = await selectPartner()
+  const confirm = page.getByRole('dialog', { name: '还没打出这张牌' })
+  for (const escape of [true, false]) {
+    await click(/进入攻击/)
+    await confirm.waitFor()
+    if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '确认出牌.png') })
+    if (escape) await page.keyboard.press('Escape')
+    else await click('继续出牌')
+    await confirm.waitFor({ state: 'detached' })
+    assert.equal(await unit.getAttribute('aria-pressed'), 'true')
+    assert.equal(await hand.count(), count)
+  }
+  await click('空 · 4')
+  await page.locator('[data-side=player] > div:nth-child(4) [data-card-id]').first().waitFor()
+  assert.equal(await hand.count(), count - 1)
+  await click(/进入攻击/)
+  await button(page, /结束回合/).waitFor()
+  assert.equal(await confirm.count(), 0)
+  await page.locator('.field-actions').getByText(/下回合再出击/).waitFor()
+  // Revisiting the first battle should allow an intentional pass, including in classic mode.
+  await page.reload()
+  await click('继续探险')
+  await page.getByRole('dialog', { name: '蛀牙军团' }).waitFor()
+  const held = await selectPartner()
+  await click(/^经典$/)
+  await click(/进入攻击/)
+  await confirm.waitFor()
+  await click('先不出这张，进入攻击')
+  await button(page, /结束回合/).waitFor()
+  assert.equal(await hand.count(), held)
+  assert.equal(await confirm.count(), 0)
+  await page.context().close()
+  console.log('PASS first three lessons to 2-1, recover selection, place partner and deliberately pass in classic')
+}
+
 async function invitation() {
   const page = await open(390, 844, [], true)
   const cover = page.locator('.camp-invitation')
@@ -105,8 +185,11 @@ async function invitation() {
   assert(await english.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth))
   await button(english, 'Set off with Ant').click()
   await walkFirstBattleGuide(english)
-  await english.getByText(/Tap this Ant card/).waitFor()
-  await english.locator('[data-tut-lit="true"]').first().waitFor()
+  await english.locator('[data-ant-hand][role=button]').click()
+  await button(english, 'Empty · 5').click()
+  await button(english, /Attack →/).click()
+  await button(english, /End Turn/).click()
+  await button(english, /Attack →/).waitFor()
   await english.context().close()
   const veteran = await open(390, 844, [{ name: 'bio-heroes-campaign', value: '{"stageStars":{"stage_4_8":1},"claimedRewards":{}}' }], true)
   await button(veteran, '和蚂蚁一起出发').waitFor()
@@ -326,7 +409,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, returningInvitation, newPlayer, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

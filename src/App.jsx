@@ -10,7 +10,7 @@ import { playerTestDeck, playerTestSpDeck, enemyTestDeck } from './data/testDeck
 import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
 import { claimGraduationReward } from './data/tutorialData'
-import { loadCampaignProgress } from './data/campaignData'
+import { campaignData, loadCampaignProgress } from './data/campaignData'
 import { oceanChapter } from './data/oceanExpedition'
 import cards from './data/cards'
 import eventCards from './data/eventCards'
@@ -418,6 +418,11 @@ export default function App() {
           <TutorialScreen
             onExit={() => { setTutorialStartLevel(null); setScreen('title') }}
             onExitToCampaign={tutorialOrigin.current === 'campaign' ? () => { setTutorialStartLevel(null); setScreen('campaign') } : undefined}
+            onFirstBattle={() => {
+              setTutorialStartLevel(null)
+              const chapterIndex = campaignData.chapters.findIndex(chapter => chapter.id === 'ch2')
+              enterJourney({ chapterIndex, stage: campaignData.chapters[chapterIndex].stages[0] })
+            }}
             initialLevel={tutorialStartLevel}
             onRememberStage={tutorialOrigin.current === 'invitation' ? rememberInvitedLesson : rememberStage}
             onGraduate={handleTutorialGraduate}

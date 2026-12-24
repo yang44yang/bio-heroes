@@ -3,6 +3,7 @@
 .ant-turn-badge[data-ant-state=ready] { background: #e3f5d7; border-color: #6c8f60; color: #27482f; }
 .ant-check { position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: transparent; cursor: help; }
 .ant-reminder { position: absolute; z-index: 35; top: calc(100% + 5px); left: 0; width: max-content; max-width: min(200px,65vw); border-radius: 6px; background: #334939; color: white; padding: 5px 9px; pointer-events: none; font: 550 14px/1.45 system-ui,sans-serif; }
+[data-first-ant]:nth-child(n+4) :is(.ant-turn-badge, .ant-reminder) { left: auto; right: 0; }
 [data-ant-spot] { position: relative; z-index: 12; isolation: isolate; }
 [data-ant-spot]::after { content: ''; position: absolute; z-index: 7; inset: -2px; border-radius: 7px; pointer-events: none; border: 2px solid #ffc757; box-shadow: 0 0 0 3px #96651ccc, 0 0 0 150vmax #17271d45; }
 [data-ant-spot]::before { content: '▼'; position: absolute; right: 2px; top: -19px; z-index: 8; color: #ffce62; font: 800 17px/1 system-ui; text-shadow: 0 1px 2px #503918; pointer-events: none; animation: ant-point 1s ease-in-out infinite; }
@@ -16,4 +17,9 @@
   [data-ant-spot=ready], [data-ant-spot]::before { animation: none; }
 }
 
-[data-classic-lesson="1"] [data-ant-spot=end] { animation: none; }
+.lesson-slot { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px dashed currentColor; border-radius: 7px; font-size: 14px; font-weight: 600; }
+[data-classic-lesson] .lesson-slot { color: #fde68a; background: #25443b; }
+.lesson-board .lesson-slot { background: #f5faee; color: #27523d; }
+.lesson-board [data-hand-card]:has([aria-pressed=true]) { outline: 3px solid #326145; border-radius: 7px; }
+.lesson-bridge { display: grid; gap: 12px; margin-bottom: 12px; font-size: 15px; }
+.lesson-bridge button { border-radius: 12px; background: #216046; color: white; padding: 14px; font-weight: 700; font-size: 18px; }

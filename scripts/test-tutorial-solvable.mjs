@@ -26,13 +26,13 @@
 // ☠️ 复刻的规则（改了 TutorialScreen 对应逻辑就要同步改这里，否则守卫会说谎）：
 //   出牌 handlePlayCard:185-239（cost<=energy、生物要空位、factionRequirement 查弃牌堆标记、
 //     play_all 不推进）· 攻击 handleAttack:243-289（!summoned && !attacked、克制 ×1.2、互扣、
-//     clear_field 不推进）· 直攻 handleDirectAttack:293-304（只查 summoned，**不查 attacked**）
+//     clear_field 不推进）· 直攻 handleDirectAttack:293-304（与攻击生物共用出击次数）
 //   · 结束回合 handleEndTurn:307-322（余能进 bank、maxEnergy+1 上限 10、清两个 Set）
 //   · 破罐 handleBreakPowerBank:325-331（intact && stored>0 → energy += stored）
 //   · SP handleSummonSp:333-363（spDeck 非空 + 有空位；sp_trex 全场 -3000）
 //   · 逃生阀 :437-442（**仅 play_card**）· play_all/clear_field 由 :427-431/:444-449 达成推进
 //   · 胜利兜底 :451-458（enemyLeaderHp<=0 且非 acknowledge → 跳末步）
-//   · 守护强制 :404-405（有存活守护卡时只能打它）· autoAction :127-153（enemy_attack 单向不反伤）
+//   · 守护强制 :404-405（有存活守护卡时只能打它）· 直击检查守护和出击次数
 //
 // ⚠️ 诚实声明：这是**规则复刻**，不是跑真组件。它能证明「按我复刻的规则，数据是可解的」，
 //    证明不了 React 那边的实现与我复刻的一致 —— 后者靠末尾 grep 锚点 + preview 手动走查。
@@ -40,6 +40,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { canCardAttack } from '../src/engine/combat.js'
+import { cardHasGuard } from '../src/utils/guardSkill.js'
 import { TUTORIAL_LEVELS } from '../src/data/tutorialData.js'
 import { MAX_FIELD_SLOTS, FACTION_ADVANTAGE, FACTION_ADVANTAGE_BONUS } from '../src/data/deckRules.js'
 
@@ -51,18 +53,13 @@ const ok = (name, cond) => { if (cond) pass++; else { fail++; console.error(`❌
 
 const NODE_CAP = 400_000   // 状态爆炸保险丝：宁可报错，也不要静默跑不完就说「没找到死锁」
 
-/** 只保留模拟需要的字段；id 用数组下标（cardById 的 uid 带 Math.random，不能依赖） */
+/** 复用真实卡的数据，让每份手牌和觉醒卡的 uid 在模拟中保持稳定。 */
 const initState = (level) => {
-  const hand = level.getPlayerHand().map((c, i) => ({
-    k: `h${i}`, cost: c.cost, atk: c.atk, hp: c.hp, faction: c.faction,
-    type: c.type, factionRequirement: c.factionRequirement || null,
-  }))
-  const enemies = level.getEnemyField().map((c) => c
-    ? { atk: c.atk, hp: c.currentHp ?? c.hp, faction: c.faction, guard: !!(c.skills || []).some(s => s.type === 'guard') }
+  const hand = level.getPlayerHand().map((c, i) => ({ ...c, uid: `h${i}` }))
+  const enemies = level.getEnemyField().map(c => c
+    ? { atk: c.atk, hp: c.currentHp ?? c.hp, faction: c.faction, guard: cardHasGuard(c) }
     : null)
-  const sp = (level.getPlayerSpDeck ? level.getPlayerSpDeck() : []).map((c, i) => ({
-    k: `s${i}`, id: c.id, cost: c.cost, atk: c.atk, hp: c.hp, faction: c.faction, type: c.type,
-  }))
+  const sp = (level.getPlayerSpDeck?.() || []).map((c, i) => ({ ...c, uid: `s${i}` }))
   return {
     stepIdx: 0,
     energy: level.playerEnergy,
@@ -73,7 +70,7 @@ const initState = (level) => {
     sp,
     discard: [],                       // 只用来数阵营标记
     bank: { stored: 0, intact: true },
-    summoned: [],                      // uid 列表（用 k）
+    summoned: [],                      // uid 列表
     attacked: [],
     enemyLeaderHp: level.enemyLeaderHp,
   }
@@ -96,32 +93,18 @@ const clone = (s) => ({
  * ☠️ 必须做**槽位无关化**，否则 L4 会状态爆炸（5 张手牌的出牌顺序 × 3 个沙袋的攻击顺序
  *    = 数十万个语义等价、只是卡在不同槽位的状态；实测 400k 上限跑不完 → 守卫只能报
  *    「没跑完」而不能说「没死锁」）。把战场/敌方按元组排序即可把「同一批卡换个槽位」合并。
- *
- * ⚠️ 但这个合并**只在没有 enemy_attack 自动动作时才成立**：enemy_attack 打的是
- *    `field.findIndex(c => c)`（第一个非空槽）和 `enemies.find(e => e)`（第一个存活敌人），
- *    也就是**依赖槽位顺序**。若某关同时有 enemy_attack 且双方卡的属性不一致，合并会把
- *    「被打的是谁」这个区别抹掉 → 可能漏报死锁。故由 canonical(level) 逐关判定，
- *    不满足条件就退回精确指纹（宁可慢，不可说谎）。
+ *    教学中所有空格等价。如果加入与站位相关的技能，需要保留场上卡牌的顺序。
  */
-const canonical = (level) => {
-  const hasEnemyAttack = level.steps.some(st => st.autoAction === 'enemy_attack'
-    || st.autoAction === 'enemy_kill_cards')
-  if (!hasEnemyAttack) return true
-  const foeAtks = new Set(level.getEnemyField().filter(Boolean).map(e => e.atk))
-  const mineAtks = new Set(level.getPlayerHand().filter(c => c.type !== 'event').map(c => c.hp))
-  return foeAtks.size <= 1 && mineAtks.size <= 1
-}
-
-const makeKey = (canon) => (s) => {
-  const field = s.field.map(c => c && [c.k, c.hp])
+const key = (s) => {
+  const field = s.field.map(c => c && [c.uid, c.hp])
   const enemies = s.enemies.map(e => e && [e.atk, e.hp, e.guard])
   const srt = (arr) => arr.map(x => JSON.stringify(x)).sort()
   return JSON.stringify([
     s.stepIdx, s.energy, s.maxEnergy,
-    s.hand.map(c => c.k).sort(),
-    canon ? srt(field) : field,
-    canon ? srt(enemies) : enemies,
-    s.sp.map(c => c.k), s.bank.stored, s.bank.intact,
+    s.hand.map(c => c.uid).sort(),
+    srt(field),
+    srt(enemies),
+    s.sp.map(c => c.uid), s.bank.stored, s.bank.intact,
     s.summoned.slice().sort(), s.attacked.slice().sort(), s.enemyLeaderHp,
     s.discard.map(c => c.faction).sort(),   // 只有阵营标记的**计数**被读到，顺序无关
   ])
@@ -152,14 +135,9 @@ const hasEmptySlot = (field) => field.some(s => s === null)
 const livingEnemies = (s) => s.enemies.map((e, i) => e && e.hp > 0 ? i : -1).filter(i => i >= 0)
 const guardIdx = (s) => s.enemies.findIndex(e => e && e.hp > 0 && e.guard)
 
-/** 可发起攻击的战场卡（attack / clear_field 用：既未召唤疲劳也未攻击过） */
+/** 攻击生物和直击队长共用实战的出击判定。 */
 const attackers = (s) => s.field
-  .map((c, i) => c && !s.summoned.includes(c.k) && !s.attacked.includes(c.k) ? i : -1)
-  .filter(i => i >= 0)
-
-/** 直攻主人可用的卡（handleDirectAttack **不查 attacked**，只查召唤疲劳） */
-const directAttackers = (s) => s.field
-  .map((c, i) => c && !s.summoned.includes(c.k) ? i : -1)
+  .map((c, i) => c && canCardAttack(c, { summonedThisTurn: s.summoned, attackedThisTurn: s.attacked }).ok ? i : -1)
   .filter(i => i >= 0)
 
 /** 出牌：返回新状态（不推进步骤 —— 推进交给调用方，因为 play_all 不推进） */
@@ -173,8 +151,8 @@ function applyPlay(s0, handIdx) {
     s.discard.push(card)
   } else {
     const slot = s.field.findIndex(x => x === null)
-    s.field[slot] = { k: card.k, atk: card.atk, hp: card.hp, faction: card.faction }
-    s.summoned.push(card.k)
+    s.field[slot] = card
+    s.summoned.push(card.uid)
   }
   return s
 }
@@ -189,7 +167,7 @@ function applyAttack(s0, atkSlot, defIdx) {
   const back = Math.max(0, a.hp - d.atk)
   if (back <= 0) { s.discard.push({ faction: a.faction }); s.field[atkSlot] = null }
   else s.field[atkSlot] = { ...a, hp: back }
-  s.attacked.push(a.k)
+  s.attacked.push(a.uid)
   return s
 }
 
@@ -203,26 +181,9 @@ function applyEndTurn(s0) {
   return s
 }
 
-/** advanceStep + autoAction（:119-122 推进后若新步有 autoAction 则执行） */
-function advance(s0, level, n = 1) {
-  let s = clone(s0)
-  s.stepIdx += n
-  const step = level.steps[s.stepIdx]
-  if (step?.autoAction === 'enemy_attack') {
-    const atk = s.enemies.find(e => e && e.hp > 0)
-    const defIdx = s.field.findIndex(c => c)
-    if (atk && defIdx >= 0) {
-      const d = s.field[defIdx]
-      const hp = Math.max(0, d.hp - atk.atk)          // 单向：敌方不吃反伤（:150 注释）
-      if (hp <= 0) { s.discard.push({ faction: d.faction }); s.field[defIdx] = null }
-      else s.field[defIdx] = { ...d, hp }
-    }
-  } else if (step?.autoAction === 'enemy_kill_cards') {
-    let killed = 0
-    for (let i = 0; i < s.field.length && killed < 2; i++) {
-      if (s.field[i]) { s.discard.push({ faction: s.field[i].faction }); s.field[i] = null; killed++ }
-    }
-  }
+function advance(s0, level) {
+  const s = clone(s0)
+  s.stepIdx++
   // 胜利兜底 :451-458 —— 主人已死且当前步不是 acknowledge → 直接跳末步
   if (s.enemyLeaderHp <= 0 && s.stepIdx < level.steps.length
       && level.steps[s.stepIdx]?.waitFor !== 'acknowledge') {
@@ -241,7 +202,7 @@ function successors(s, level) {
   const w = step.waitFor
   const out = []
 
-  if (w === 'acknowledge') return { next: [advance(s, level)] }
+  if (w === 'acknowledge' || w === 'enter_attack') return { next: [advance(s, level)] }
 
   if (w === 'end_turn') return { next: [advance(applyEndTurn(s), level)] }
 
@@ -304,10 +265,13 @@ function successors(s, level) {
   }
 
   if (w === 'direct_attack') {
-    for (const a of directAttackers(s)) {
+    if (guardIdx(s) >= 0) return { next: [], reason: '守护还在场，不能直击队长' }
+    for (const a of attackers(s)) {
+      if (step.attackerId && s.field[a].id !== step.attackerId) continue
       const s2 = clone(s)
       s2.enemyLeaderHp = Math.max(0, s2.enemyLeaderHp - s2.field[a].atk)
-      s2.attacked.push(s2.field[a].k)
+      if (s2.enemyLeaderHp > 0) return { next: [], reason: '最后一次攻击后对方队长仍有生命' }
+      s2.attacked.push(s2.field[a].uid)
       out.push(advance(s2, level))
     }
     if (out.length === 0) return { next: [], reason: `direct_attack 步场上没有可用卡（${s.field.filter(Boolean).length} 张，召唤疲劳 ${s.summoned.length}）` }
@@ -331,15 +295,14 @@ function successors(s, level) {
     const s2 = clone(s)
     const spCard = s2.sp.shift()
     const slot = s2.field.findIndex(x => x === null)
-    s2.field[slot] = { k: spCard.k, atk: spCard.atk, hp: spCard.hp, faction: spCard.faction }
-    s2.summoned.push(spCard.k)
-    if (spCard.id === 'sp_trex') {                    // 登场 -3000 全场 + 主人
+    s2.field[slot] = spCard
+    s2.summoned.push(spCard.uid)
+    if (spCard.id === 'sp_trex') {                    // 登场只影响敌方生物
       s2.enemies = s2.enemies.map(e => {
         if (!e) return null
         const hp = Math.max(0, e.hp - 3000)
         return hp <= 0 ? null : { ...e, hp }
       })
-      s2.enemyLeaderHp = Math.max(0, s2.enemyLeaderHp - 3000)
     }
     return { next: [advance(s2, level)] }
   }
@@ -350,7 +313,6 @@ function successors(s, level) {
 /** DFS 穷举所有可达状态，返回第一条死锁路径（null = 怎么点都能通关） */
 function findDeadlock(level) {
   const seen = new Set()
-  const key = makeKey(canonical(level))
   let nodes = 0
   const stack = [{ s: initState(level), path: [] }]
   while (stack.length) {
@@ -373,6 +335,14 @@ function findDeadlock(level) {
 // ============ ① 可解性：每一关「怎么点都走得下去」 ============
 
 for (const level of TUTORIAL_LEVELS) {
+  let attacking = false
+  for (const { id, waitFor } of level.steps) {
+    if (waitFor === 'acknowledge') continue
+    const needsAttack = ['attack', 'direct_attack', 'clear_field', 'end_turn'].includes(waitFor)
+    ok(`第 ${level.id} 课 ${id} 符合出牌与攻击的顺序`, attacking === needsAttack)
+    if (waitFor === 'enter_attack') attacking = true
+    if (waitFor === 'end_turn') attacking = false
+  }
   const dl = findDeadlock(level)
   if (dl?.overflow) {
     ok(`① 关卡${level.id} 状态数超过 ${NODE_CAP} —— 模拟没跑完，不能宣称无死锁（请缩小状态或提高上限）`, false)
@@ -475,7 +445,7 @@ if (valve.length > 200) {
 // ③-4 数据里出现的每一种 waitFor 都必须在 successors() 的已知集合里 ——
 //      新加一种却没接线 = 必然卡死，而且上面的 DFS 只能在跑到那一步时才发现
 const KNOWN = ['acknowledge', 'play_card', 'play_event', 'play_all', 'attack', 'clear_field',
-  'direct_attack', 'end_turn', 'break_power_bank', 'summon_sp']
+  'direct_attack', 'enter_attack', 'end_turn', 'break_power_bank', 'summon_sp']
 const used = [...new Set([...data.matchAll(/waitFor:\s*'([a-z_]+)'/g)].map(m => m[1]))]
 for (const w of used) {
   ok(`③-4 waitFor '${w}' 在本守卫与 TutorialScreen 里都已登记（新增一种就必须两边都接线）`,

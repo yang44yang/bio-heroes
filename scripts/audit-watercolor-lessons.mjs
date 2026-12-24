@@ -37,7 +37,7 @@ try {
       assert.equal(await board.locator('[data-lesson-action]:disabled, [data-lesson-action][data-card-info]').count(), 0)
 
       const selected = await board.locator('[data-attacker=true]').count() > 0
-      if (wait === 'acknowledge' || wait === 'end_turn') {
+      if (wait === 'acknowledge' || wait === 'enter_attack' || wait === 'end_turn') {
         assert.equal(await guided.count(), 1)
         assert.equal(await board.locator('.lesson-coach [data-lesson-action]').count(), 1)
       }
@@ -87,18 +87,39 @@ try {
           assert.equal(await defender.locator('[data-shield-value]').count(), 0)
         }
       }
-      if (step === 'play_creature_2' || step === 'play_event') {
+      if (wait === 'place_card') {
+        const slots = board.locator('[data-side=player] button.lesson-slot')
+        assert.equal(await slots.count(), await guided.count())
+        assert.equal(await board.locator('[data-hand-card] [aria-pressed=true]').count(), 1)
+        assert.match(await board.locator('#lesson-instruction').innerText(), /空格/)
+        if (step === 'play_card_1') {
+          const energy = board.locator('.turn-energy b')
+          assert.equal(await energy.innerText(), '1')
+          await board.locator('[data-hand-card] [aria-pressed=true]').click()
+          assert.equal(await slots.count(), 0)
+          assert.equal(await energy.innerText(), '1')
+          await guided.first().click()
+          assert.equal(await slots.count(), 6)
+        }
+      }
+      if (wait !== 'place_card' && (step === 'play_creature_2' || step === 'play_event')) {
         assert.equal(await guided.count(), 1)
         assert.match(await guided.getAttribute('aria-label'), step === 'play_event' ? /食物链/ : /蜜蜂/)
       }
-      if (step === 'play_card_1') {
+      if (step === 'play_card_1' && wait !== 'place_card') {
         const ant = board.locator('[data-hand-card]:has([data-lesson-action])')
         await ant.locator('[data-card-info]').click()
         await page.getByRole('dialog').waitFor()
         await button('关闭卡牌详情').click()
         assert.equal(await board.getAttribute('data-tutorial-step'), step)
       }
+      if (step === 'direct_attack_3' && !selected) {
+        assert.equal(await guided.count(), 1, 'The attacker who defeated the guard must rest')
+        assert.equal(await board.locator('[data-side=enemy] [data-card-id]').count(), 2)
+      }
       if (step === 'explain_turn') {
+        assert.equal(await board.locator('.turn-energy b').innerText(), '0')
+        assert.equal(await board.locator('[data-slot="5"] [data-card-id="ant_soldier"]').count(), 1)
         await button('经典').click()
         await button('刚上场的蚂蚁').click()
         await page.getByRole('status').filter({ hasText: '下次轮到你' }).waitFor()
@@ -110,8 +131,19 @@ try {
       if (output && ['play_card_1', 'must_attack_guard', 'break_pb', 'summon_sp'].includes(step)) {
         await page.screenshot({ path: join(output, step + (selected ? '-target' : '') + '.png') })
       }
-      let action = guided.first()
-      if (step === 'try_expensive' && process.env.QA_EXPENSIVE) action = guided.filter({ hasText: /出牌/ }).last()
+      if (step === 'must_attack_guard' && selected && process.env.QA_EXPENSIVE) {
+        await button('经典').click()
+        const guard = page.getByRole('button', { name: '守卫兵', exact: true })
+        await guard.waitFor()
+        const [guardBox, hint] = await Promise.all([guard.boundingBox(), page.locator('[data-lesson-hint]').boundingBox()])
+        assert(hint.y >= guardBox.y + guardBox.height || hint.y + hint.height <= guardBox.y, 'The hint must leave the guard visible')
+        await guard.click()
+        await button('浅色水彩').click()
+        await board.waitFor()
+        continue
+      }
+      let action = wait === 'place_card' && level.id === 1 ? guided.last() : guided.first()
+      if (step === 'try_expensive' && wait !== 'place_card' && process.env.QA_EXPENSIVE) action = guided.filter({ hasText: /出牌/ }).last()
       // The floating label is part of the real button. A clipped or intercepted label fails this click.
       const tab = action.locator('.lesson-action-tab')
       await (await tab.count() ? tab : action).click()
@@ -119,8 +151,8 @@ try {
     }
     const expected = level.steps.filter(s => !(process.env.QA_EXPENSIVE && s.id === 'play_second'))
     assert.deepEqual([...seen], expected.map(s => s.id))
-    await page.getByText(/^恭喜！你学会了/).waitFor()
-    await button(level.id === 5 ? '查看毕业奖励' : /下一关/).click()
+    await page.getByRole('heading', { name: `第 ${level.id} 课完成！` }).waitFor()
+    await button(level.id === 5 ? '查看毕业奖励' : level.id === 3 ? /选修/ : /下一关/).click()
     console.log('Lesson', level.id, seen.size, 'steps')
   }
   await page.getByRole('heading', { name: '恭喜毕业！' }).waitFor()

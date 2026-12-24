@@ -85,9 +85,9 @@ export const LEVEL_1 = {
     'Welcome to Bio Heroes!',
     'Lead your teammates Ant and Bee. Defeat the opposing captain to win!',
   ],
-  summary: '🎓 你学会了：打出伙伴牌，击败对方队长',
-  summaryEn: '🎓 You learned: playing cards, attacking enemies, defeating the opposing captain to win',
-  playerEnergy: 3,
+  summary: '选伙伴，点空格。下一回合进入攻击，把对方队长的生命打到 0！',
+  summaryEn: 'Choose a partner, then an empty space. Attack on a later turn to bring the opposing captain’s health to 0.',
+  playerEnergy: 1,
   playerLeaderHp: 30000,
   enemyLeaderHp: cards.find(card => card.id === 'ant_soldier').atk,
   getPlayerHand: () => [
@@ -96,8 +96,6 @@ export const LEVEL_1 = {
   ],
   getEnemyField: () => {
     const field = Array(MAX_FIELD_SLOTS).fill(null)
-    // ATK 300（原 500 是 bug）：蚂蚁 1000HP 先挨 enemy_attack 一次，再和它互扣一次，
-    // 两次都是这个 ATK。500 → 1000-500-500=0 蚂蚁死光、无卡打主人卡死。300 → 剩 400 存活。
     field[2] = weakCard('训练假人', 300, 1000, 'pathogen', 'Training Dummy')
     return field
   },
@@ -108,41 +106,57 @@ export const LEVEL_1 = {
     {
       id: 'play_card_1',
       highlight: 'hand_card_0',
-      text: '点击这张蚂蚁卡，把它放上战场！',
-      textEn: 'Tap this Ant card to play it onto the field!',
-      // 「点名哪一张」只由上面的 highlight: 'hand_card_N' 表达 —— 组件按它收紧可点范围。
-      // ☠️ 这里原本还有一个死字段（三个步骤共 3 处），组件**0 处引用**：写的人以为钉住了
-      //    出牌顺序，实际点哪张都过。别再加这类「看起来管用」的字段 ——
-      //    守卫 ③-7 会把任何没人消费的步骤字段直接判红。
+      text: '先点手里的蚂蚁，再点自己这边的空格。',
+      textEn: 'Tap Ant in your hand, then an empty space on your side.',
       waitFor: 'play_card',
     },
     {
       id: 'explain_turn',
       highlight: 'end_turn_btn',
-      text: '蚂蚁刚上场，这回合不能攻击。点「结束回合」，下次轮到你就能出击。',
-      textEn: 'Ant just joined and cannot attack this turn. Tap End Turn. Ant can attack on your next turn.',
+      text: '蚂蚁上场了！出完牌，点「进入攻击」。',
+      textEn: 'Ant is on the field. Tap Attack when you finish playing cards.',
+      waitFor: 'enter_attack',
+    },
+    {
+      id: 'ant_rest',
+      highlight: 'end_turn_btn',
+      text: '蚂蚁刚上场，要准备一下。结束回合，下次轮到你就能出击。',
+      textEn: 'Ant needs to rest this turn. End your turn to let Ant attack next time.',
       waitFor: 'end_turn',
+    },
+    {
+      id: 'ant_ready',
+      highlight: 'end_turn_btn',
+      text: '又轮到你了。先不出新牌，点「进入攻击」。',
+      textEn: 'Your turn again. Skip playing new cards and enter attack.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'your_attack',
       highlight: 'player_field',
-      text: '又轮到你了！蚂蚁可以出击了。先点蚂蚁，再点训练假人。',
-      textEn: 'Your turn again! Ant is ready. Tap Ant, then tap the training dummy.',
-      autoAction: 'enemy_attack',
+      text: '蚂蚁可以出击了。先点蚂蚁，再点训练假人。',
+      textEn: 'Ant is ready. Tap Ant, then tap the training dummy.',
       waitFor: 'attack',
     },
     {
       id: 'rest_after_dummy',
       highlight: 'end_turn_btn',
-      text: '假人退场了。蚂蚁这回合已经攻击过，点「结束回合」让它下回合再出击。',
-      textEn: 'The dummy is gone. Ant has attacked this turn. Tap End Turn to let Ant attack again next turn.',
+      text: '双方都受伤了！每个伙伴一回合只能出击一次。点「结束回合」。',
+      textEn: 'Both took damage! Each partner attacks once per turn. Tap End Turn.',
       waitFor: 'end_turn',
+    },
+    {
+      id: 'ant_finish',
+      highlight: 'end_turn_btn',
+      text: '这次要打对方队长。先进入攻击。',
+      textEn: 'Enter attack to take on the opposing captain.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'enemy_defeated',
       highlight: 'enemy_leader',
-      text: '敌人被打倒了！点你的卡 → 点上方的对方队长，直接攻击！',
-      textEn: 'Enemy defeated! Tap your card → tap the opposing captain to attack directly!',
+      text: '先点蚂蚁，再点对方队长。',
+      textEn: 'Tap Ant, then the opposing captain.',
       waitFor: 'direct_attack',
     },
     {
@@ -164,16 +178,10 @@ export const LEVEL_2 = {
   titleEn: 'Energy Management',
   icon: '⚡',
   category: 'basic',
-  intro: [
-    '每张卡都需要消耗能量才能出场！',
-    '每回合你会获得更多能量。合理安排出牌顺序！',
-  ],
-  introEn: [
-    'Each card costs energy to play!',
-    'You get more energy each turn. Choose wisely!',
-  ],
-  summary: '🎓 你学会了：能量费用、便宜的卡能更早上场、贵的卡更强但需要更多回合',
-  summaryEn: '🎓 You learned: energy costs, cheap cards come early, expensive cards are stronger but need more turns',
+  intro: ['这次练习用完 2 点能量，再出击一次。', '可以选一个花 2 点的伙伴，也可以选两个各花 1 点的伙伴。'],
+  introEn: ['Spend 2 energy, then attack once.', 'Try one partner that costs 2 or two partners that cost 1 each.'],
+  summary: '2 点能量，能让一个花 2 点的伙伴上场，也能让两个花 1 点的伙伴上场。',
+  summaryEn: 'With 2 energy, you can play one 2-cost partner or two 1-cost partners.',
   playerEnergy: 2,
   playerLeaderHp: 30000,
   enemyLeaderHp: 8000,
@@ -221,39 +229,38 @@ export const LEVEL_2 = {
       waitFor: 'play_card',
     },
     {
+      id: 'energy_to_attack',
+      highlight: 'end_turn_btn',
+      text: '2 点能量用完了。点「进入攻击」。',
+      textEn: 'All 2 energy spent. Enter attack.',
+      waitFor: 'enter_attack',
+    },
+    {
       id: 'end_turn_2',
       highlight: 'end_turn_btn',
-      text: '结束回合！下回合你会得到更多能量（回合数 = 能量上限）',
-      textEn: 'End your turn! Next turn you get more energy (turn number = energy cap)',
+      text: '刚上场的伙伴要准备。结束回合，再看看能量变成几点。',
+      textEn: 'Your new partners need to rest. End your turn and check the energy counter.',
       waitFor: 'end_turn',
     },
     {
       id: 'enemy_turn_2',
-      highlight: 'none',
-      text: '对手回合结束',
-      textEn: "Opponent's turn is over",
-      waitFor: 'acknowledge',
-      autoAction: 'enemy_pass',
+      highlight: 'end_turn_btn',
+      text: '这次有 3 点能量！先不出牌，进入攻击。',
+      textEn: 'Now you have 3 energy. Enter attack without playing another card.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'attack_enemies',
       highlight: 'player_field',
-      text: '你的能量增加了！先攻击敌人吧！',
+      text: '选一位伙伴，再点一个敌人。',
       textEn: 'Your energy increased! Attack the enemies!',
       waitFor: 'attack',
     },
     {
-      id: 'finish',
-      highlight: 'enemy_leader',
-      text: '用你的卡消灭敌人，击败对方队长就赢了！',
-      textEn: 'Destroy all enemies and attack the captain to win!',
-      waitFor: 'direct_attack',
-    },
-    {
       id: 'victory_2',
       highlight: 'none',
-      text: '你学会了能量管理！便宜的卡能更早上场，贵的卡要等能量够了再出 🎉',
-      textEn: 'You learned energy management! Cheap cards come early, expensive ones need more turns 🎉',
+      text: '练习完成！你用完了 2 点能量，又让伙伴出击了一次。',
+      textEn: 'Practice complete! You spent 2 energy and attacked once.',
       waitFor: 'acknowledge',
     },
   ],
@@ -268,30 +275,17 @@ export const LEVEL_3 = {
   titleEn: 'Skills Introduction',
   icon: '🛡️',
   category: 'basic',
-  intro: [
-    '卡牌有特殊技能！',
-    '守护（Guard）会迫使敌人只能攻击它，穿透（Pierce）能打穿守护！',
-    '每张卡都是独一无二的！',
-  ],
-  introEn: [
-    'Cards have special skills!',
-    'Guard forces enemies to attack it, Pierce punches through!',
-    'Each card is unique!',
-  ],
-  summary: '🎓 你学会了：守护卡能挡住攻击、技能自动触发、每张卡都有独特能力',
-  summaryEn: '🎓 You learned: Guard blocks attacks, skills trigger automatically, each card is unique',
-  // ☠️ 能量 7 不是随手写的：本关 step7 free_attack 要求「再攻击一次」，而每张卡每回合只能攻击一次
-  //    （handleAttack 查 attackedThisTurn，中间又没有 end_turn 重置）→ **场上必须有 2 张卡**。
-  //    手牌 cost 是 4/3/2，最贵的两张 = 4+3 = 7，所以只有 ≥7 才能保证**不论孩子先点哪张**都出得起两张。
-  //    原值 4（最便宜两张 = 5 > 4）→ 场上永远只有 1 张 → step7 选不出攻击者、该步无逃生阀、
-  //    结束回合按钮又只在 end_turn 步可点 → **100% 硬卡死**，只能「跳过教学」。
-  //    （由 scripts/test-tutorial-solvable.mjs 的对抗式穷举钉死；改小会立刻变红。）
+  intro: ['带盾牌的守卫兵会挡住攻击。', '派两个伙伴上场。一个打倒守卫兵，另一个就能攻击队长！'],
+  introEn: ['Guard protects the opposing captain.', 'Play two partners. Use one to defeat the guard and the other to hit the captain!'],
+  summary: '没有守护时，就算还有普通敌人，也能直接攻击队长。',
+  summaryEn: 'With no Guard in the way, you can hit the captain even if other enemies remain.',
+  // 任意两张都付得起，才能让两位不同的伙伴在同一回合分别打守卫和队长。
   playerEnergy: 7,
   playerLeaderHp: 30000,
-  enemyLeaderHp: 10000,
+  enemyLeaderHp: 1500,
   getPlayerHand: () => [
     cardById('skeleton_frame'),     // 4费 有守护
-    cardById('neuron_messenger'),   // 3费 有迅击
+    cardById('neuron_messenger'),   // 3费 突触传递
     cardById('white_blood_cell'),   // 2费 有技能
   ],
   getEnemyField: () => {
@@ -319,31 +313,37 @@ export const LEVEL_3 = {
     {
       id: 'play_cards',
       highlight: 'hand',
-      text: '先出卡上场！',
+      text: '选一个伙伴，点空格让它上场。',
       textEn: 'Play your cards onto the field!',
       waitFor: 'play_card',
     },
     {
       id: 'play_more',
       highlight: 'hand',
-      text: '再出一张！',
+      text: '再让另一位伙伴上场。',
       textEn: 'Play another one!',
       waitFor: 'play_card',
     },
     {
+      id: 'guard_to_attack',
+      highlight: 'end_turn_btn',
+      text: '两位伙伴都上场了。现在进入攻击。',
+      textEn: 'Both partners are in place. Enter attack.',
+      waitFor: 'enter_attack',
+    },
+    {
       id: 'end_turn_3',
       highlight: 'end_turn_btn',
-      text: '结束回合',
-      textEn: 'End your turn',
+      text: '结束回合，让两位伙伴准备好。',
+      textEn: 'End your turn to get both partners ready.',
       waitFor: 'end_turn',
     },
     {
       id: 'enemy_turn_3',
-      highlight: 'none',
-      text: '对手回合结束',
-      textEn: "Opponent's turn is over",
-      waitFor: 'acknowledge',
-      autoAction: 'enemy_pass',
+      highlight: 'end_turn_btn',
+      text: '这回合要先打守卫兵。点「进入攻击」。',
+      textEn: 'Enter attack to hit the Guard first.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'must_attack_guard',
@@ -354,30 +354,23 @@ export const LEVEL_3 = {
     },
     {
       id: 'guard_down',
-      highlight: 'enemy_field',
-      text: '守护卡被打倒了！现在可以攻击其他敌人！',
-      textEn: 'The Guard card is down! Now you can attack other enemies!',
+      highlight: 'enemy_leader',
+      text: '守卫兵退场了！普通兵挡不住你，另一位伙伴可以直接打队长。',
+      textEn: 'Guard is gone! The other partner can hit the captain past the ordinary soldiers.',
       waitFor: 'acknowledge',
-    },
-    {
-      id: 'free_attack',
-      highlight: 'player_field',
-      text: '自由攻击！消灭所有敌人！',
-      textEn: 'Free attack! Destroy all enemies!',
-      waitFor: 'attack',
     },
     {
       id: 'direct_attack_3',
       highlight: 'enemy_leader',
-      text: '攻击对方队长！',
-      textEn: 'Attack the captain!',
+      text: '点还没出击的伙伴，再点对方队长。',
+      textEn: 'Choose the partner who has not attacked yet, then hit the captain.',
       waitFor: 'direct_attack',
     },
     {
       id: 'victory_3',
       highlight: 'none',
-      text: '你掌握了基础！可以开始闯关了！🎉',
-      textEn: "You've mastered the basics! Ready for campaign mode! 🎉",
+      text: '队长的生命变成 0，你赢了！三堂基础课都完成了。',
+      textEn: 'The captain has 0 health. You won and completed all three basic lessons!',
       waitFor: 'acknowledge',
     },
   ],
@@ -450,6 +443,13 @@ export const LEVEL_4 = {
       waitFor: 'play_card',
     },
     {
+      id: 'end_turn_3a_enter',
+      highlight: 'end_turn_btn',
+      text: '这回合不再出牌，先进入攻击。',
+      textEn: 'Done playing cards this turn. Enter attack.',
+      waitFor: 'enter_attack',
+    },
+    {
       id: 'end_turn_3a',
       highlight: 'end_turn_btn',
       text: '点「结束回合」，把剩下的能量存进蓄能槽。',
@@ -462,7 +462,13 @@ export const LEVEL_4 = {
       text: '对手回合结束。继续攒能量！',
       textEn: "Opponent's turn is over. Keep saving energy!",
       waitFor: 'acknowledge',
-      autoAction: 'enemy_pass',
+    },
+    {
+      id: 'end_turn_3b_enter',
+      highlight: 'end_turn_btn',
+      text: '这回合不再出牌，先进入攻击。',
+      textEn: 'Done playing cards this turn. Enter attack.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'end_turn_3b',
@@ -477,7 +483,6 @@ export const LEVEL_4 = {
       text: '蓄能槽里存的能量更多了。',
       textEn: 'The Power Bank is filling up…',
       waitFor: 'acknowledge',
-      autoAction: 'enemy_pass',
     },
     {
       id: 'break_pb',
@@ -501,6 +506,13 @@ export const LEVEL_4 = {
       waitFor: 'play_all',
     },
     {
+      id: 'end_and_attack_enter',
+      highlight: 'end_turn_btn',
+      text: '这回合不再出牌，先进入攻击。',
+      textEn: 'Done playing cards this turn. Enter attack.',
+      waitFor: 'enter_attack',
+    },
+    {
       id: 'end_and_attack',
       highlight: 'end_turn_btn',
       text: '结束回合，下回合用强力卡碾压对手！',
@@ -509,11 +521,10 @@ export const LEVEL_4 = {
     },
     {
       id: 'enemy_turn_3c',
-      highlight: 'none',
-      text: '对手回合结束。全力进攻！',
-      textEn: "Opponent's turn is over. Go all out!",
-      waitFor: 'acknowledge',
-      autoAction: 'enemy_pass',
+      highlight: 'end_turn_btn',
+      text: '沙袋还在。进入攻击，试试清空所有沙袋。',
+      textEn: 'Enter attack and knock out all the training bags.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'crush_enemies',
@@ -523,16 +534,9 @@ export const LEVEL_4 = {
       waitFor: 'clear_field',
     },
     {
-      id: 'direct_finish',
-      highlight: 'enemy_leader',
-      text: '场上清空了！点你的卡 → 点上方的对方队长，直接攻击！',
-      textEn: 'Field is clear! Tap your card → tap the opposing captain panel to attack directly!',
-      waitFor: 'direct_attack',
-    },
-    {
       id: 'victory_3',
       highlight: 'none',
-      text: '你用攒下的能量，在同一回合打出了好几张牌！🎉',
+      text: '练习完成！你用攒下的能量让伙伴一起上场，打倒了所有沙袋。',
       textEn: 'Perfect! The Power Bank lets you burst in a single turn! 🎉',
       waitFor: 'acknowledge',
     },
@@ -550,16 +554,16 @@ export const LEVEL_5 = {
   category: 'advanced',
   intro: [
     '📜 事件卡打出后效果立刻生效，还能触发觉醒卡召唤！',
-    '🌟觉醒卡是超强的王牌，只能通过事件卡触发！',
+    '🌟 这次用事件卡请出霸王龙！',
     '准备好见证最强生物的登场了吗？',
   ],
   introEn: [
     '📜 Event cards activate instantly and can trigger SP Awakening summons!',
-    '🌟 SP Awakening cards are your ultimate trump cards — only summoned through event cards!',
+    '🌟 Use an event card to summon T-Rex!',
     'Ready to witness the mightiest creature enter the field?',
   ],
-  summary: '🎓 你学会了：事件卡立即生效进弃牌堆、觉醒卡只能通过事件卡召唤、觉醒卡免费上场且有超强登场效果',
-  summaryEn: '🎓 You learned: event cards take effect instantly and go to discard, SP cards can only be summoned via event cards, SP cards enter for free with powerful entrance effects',
+  summary: '事件卡会立刻生效。有些事件卡还能请出觉醒伙伴，比如霸王龙！',
+  summaryEn: 'Events take effect immediately. Some can even summon an SP partner like T-Rex!',
   // ☠️ 能量 6 = 手牌总费 1+1+4，一分不多一分不少：step3/step4/step5 三步**各强制打出一张**，
   //    而三步之间没有 end_turn 回能 → 三张必须用同一池能量全部打出，不论孩子按什么顺序点。
   //    原值 5 → 任何顺序都会剩一张出不起，而 play_event **没有**「出不起就放行」的逃生阀
@@ -568,7 +572,7 @@ export const LEVEL_5 = {
   //    （scripts/test-tutorial-solvable.mjs 同时钉死能量预算和「注释费用 == 真实费用」。）
   playerEnergy: 6,
   playerLeaderHp: 30000,
-  enemyLeaderHp: 12000,
+  enemyLeaderHp: spCards.find(card => card.id === 'sp_trex').atk,
   getPlayerHand: () => [
     cardById('ant_soldier'),            // 1费 自然系
     cardById('bee_worker'),             // 1费 自然系
@@ -603,8 +607,8 @@ export const LEVEL_5 = {
     {
       id: 'explain_sp_trigger',
       highlight: 'hand_card_2',
-      text: '觉醒卡只能通过特定事件卡触发！这张"食物链爆发"可以召唤自然系觉醒卡！',
-      textEn: 'SP cards can only be triggered by specific event cards! This "Food Chain Burst" can summon a Nature SP!',
+      text: '这次用「食物链爆发」召唤自然系觉醒卡！',
+      textEn: 'This time, Food Chain Burst can summon a Nature SP card.',
       waitFor: 'acknowledge',
     },
     {
@@ -650,6 +654,13 @@ export const LEVEL_5 = {
       waitFor: 'acknowledge',
     },
     {
+      id: 'end_turn_sp_enter',
+      highlight: 'end_turn_btn',
+      text: '这回合不再出牌，先进入攻击。',
+      textEn: 'Done playing cards this turn. Enter attack.',
+      waitFor: 'enter_attack',
+    },
+    {
       id: 'end_turn_sp',
       highlight: 'end_turn_btn',
       text: '结束回合，下回合用觉醒卡碾压对手！',
@@ -658,17 +669,17 @@ export const LEVEL_5 = {
     },
     {
       id: 'enemy_turn_4',
-      highlight: 'none',
-      text: '对手回合结束。用霸王龙终结战斗吧！',
-      textEn: "Opponent's turn is over. Finish the battle with T-Rex!",
-      waitFor: 'acknowledge',
-      autoAction: 'enemy_pass',
+      highlight: 'end_turn_btn',
+      text: '进入攻击，让霸王龙给队长最后一击。',
+      textEn: 'Enter attack and let T-Rex finish the battle.',
+      waitFor: 'enter_attack',
     },
     {
       id: 'direct_sp',
+      attackerId: 'sp_trex',
       highlight: 'enemy_leader',
-      text: '霸王龙的登场效果清空了敌方！点你的卡 → 点上方的对方队长，直接攻击！',
-      textEn: "T-Rex's entrance effect wiped out all enemies! Tap your card → tap the opposing captain to attack directly!",
+      text: '点霸王龙，再点对方队长。',
+      textEn: "Tap T-Rex, then the opposing captain.",
       waitFor: 'direct_attack',
     },
     {

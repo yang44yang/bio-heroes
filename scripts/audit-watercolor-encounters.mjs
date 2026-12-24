@@ -22,7 +22,6 @@ try {
     const prefix = location.protocol === 'file:' ? 'bio-heroes-full-preview/' : ''
     if (localStorage.getItem(prefix + 'encounter-fixture')) return
     localStorage.setItem(prefix + 'encounter-fixture', '1')
-    localStorage.setItem(prefix + 'bio-heroes-intro-seen', '1')
     localStorage.setItem(prefix + 'bio-heroes-tutorial', JSON.stringify({ completedLevels: [1, 2, 3], graduated: true }))
     localStorage.setItem(prefix + 'bio-heroes-campaign', JSON.stringify({ stageStars: stars, claimedRewards: {} }))
   }, stars)
@@ -37,7 +36,9 @@ try {
     }
   }
   await page.goto(url)
-  await click(/闯关战役/)
+  await page.locator('.camp-page').waitFor()
+  if (await button('先逛逛营地').isVisible()) await click('先逛逛营地')
+  await click('选择关卡')
   const chapterSources = new Set()
   let stages = 0
   for (const ch of campaignData.chapters) {
@@ -62,12 +63,13 @@ try {
   await page.locator('[data-stage-id="' + lastChapter.stages.at(-1).id + '"]').click()
   await page.getByRole('dialog').getByRole('button').last().click()
   await click(/返回/)
+  await page.getByRole('dialog').getByRole('button', { name: '返回', exact: true }).click()
   assert.equal(await page.locator('[data-chapter-id][aria-pressed=true]').getAttribute('data-chapter-id'), lastChapter.id)
   await click(/返回/)
   const seen = new Set()
   for (let day = 1; day <= THEMES.length; day++) {
     await page.clock.setFixedTime(new Date(2026, 10, day, 12))
-    await click(/今日挑战/)
+    await click(/每日挑战/)
     const topic = page.locator('.daily-feature')
     await topic.waitFor()
     const id = await topic.locator('img').getAttribute('data-daily-art')
@@ -91,10 +93,11 @@ try {
       const choices = stage.conundrum?.choices.length || 1
       for (let index = 0; index < choices; index++) {
         await page.goto(url)
-        await click(/闯关战役/)
+        await click('选择关卡')
         await page.locator('[data-chapter-id="' + chapter.id + '"]').click()
         await page.locator('[data-stage-id="' + stage.id + '"]').click()
         await page.getByRole('dialog').getByRole('button').last().click()
+        if (chapter.id === 'ch5') await click('用我的卡组')
         await click(/一键组卡|出战/)
         if (stage.conundrum) {
           const sheet = page.locator('.encounter-scrim [role=dialog]')

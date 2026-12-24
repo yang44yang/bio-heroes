@@ -22,8 +22,8 @@ function Damage({ events, side, slot }) {
     <span key={f.id} className="lesson-damage">{f.text}</span>)
 }
 
-function LessonField({ side, units, prompt, actionAt, actionLabel, statusAt, selected, onField, onInspect, floating, antState, antSpot, reminded, onCheckAnt, firstTarget }) {
-  const { cardName, lang } = useLanguage()
+function LessonField({ side, units, placing, prompt, actionAt, actionLabel, statusAt, selected, onField, onInspect, floating, antState, antSpot, reminded, onCheckAnt, firstTarget }) {
+  const { cardName, lang, t } = useLanguage()
   const cues = floating.filter(f => f.cue).map(f => ({ ...f, name: f.cue }))
   return <div data-field-area="true" data-side={side} className="lesson-row" data-observe={prompt === side + '_field' || undefined}>
     {units.map((card, i) => {
@@ -44,7 +44,9 @@ function LessonField({ side, units, prompt, actionAt, actionLabel, statusAt, sel
             aria-describedby="lesson-instruction" onClick={() => onField(side, i)}>
             {guided && !showAntBadge && <span className="lesson-action-tab" aria-hidden="true">{actionLabel}</span>}
           </button>}
-        </> : <span className="lesson-position" aria-hidden="true">{i + 1}</span>}
+        </> : placing ? <button type="button" data-lesson-action className="lesson-slot"
+          aria-label={t('battle.empty') + ' · ' + (i + 1)} aria-describedby="lesson-instruction"
+          onClick={() => onField(side, i)}>＋ {i + 1}</button> : <span className="lesson-position" aria-hidden="true">{i + 1}</span>}
         <SlotFeedback cues={cues} side={side} slot={i} lang={lang}/>
         <Damage events={floating} side={side} slot={i}/>
       </div>
@@ -53,7 +55,7 @@ function LessonField({ side, units, prompt, actionAt, actionLabel, statusAt, sel
 }
 
 export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, enemyField, playerField,
-  hand, energy, enemyHp, playerHp, bank, spCount, discard, markers, floating, selected, summoned, attacked,
+  hand, energy, enemyHp, playerHp, bank, spCount, discard, markers, floating, selected, placing, canStrike, summoned, attacked,
   antState, antSpot, endSpot, reminded, onCheckAnt,
   isClickable, leaderTargetable, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
   const { t, lang, cardName, localName } = useLanguage()
@@ -63,10 +65,10 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
   const highlight = step?.highlight
   const attackStep = isClickable('player_field')
   const guardSlot = enemyField.findIndex(card => card && card.currentHp > 0 && cardHasGuard(card))
-  const canSelect = i => isClickable('player_field') && !summoned.has(playerField[i].uid)
-    && (!attacked.has(playerField[i].uid) || step.waitFor === 'direct_attack')
+  const canSelect = i => attackStep && canStrike(playerField[i])
   const canTarget = i => isClickable('enemy_field') && selected !== null && (guardSlot < 0 || i === guardSlot)
-  const endTurn = isClickable('end_turn_btn')
+  const phaseButton = isClickable('end_turn_btn')
+  const enteringAttack = step?.waitFor === 'enter_attack'
   const acknowledge = step?.waitFor === 'acknowledge'
   const observing = acknowledge && highlight
   const choosing = attackStep && selected === null
@@ -85,25 +87,22 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
       return tab.getBoundingClientRect().top >= 0 && button.getBoundingClientRect().bottom <= window.innerHeight
     })
     if (!visible) actions[0]?.scrollIntoView({ block: 'center', behavior: 'instant' })
-  }, [step?.id, selected, hand.length, acknowledge, antSpot])
+  }, [step?.id, selected, placing, hand.length, acknowledge, antSpot])
   let message = instruction
-  if (choosing && step?.id !== 'your_attack') message = en ? 'Tap one of your marked cards to attack.' : '先点我方标着「出击」的卡。'
+  if (choosing && !['your_attack', 'direct_attack_3', 'direct_sp'].includes(step?.id)) message = en ? 'Tap one of your marked cards to attack.' : '先点我方标着「出击」的卡。'
   if (aiming) {
     if (leaderTargetable) message = en ? 'Now tap “Target captain” above the enemy field.' : '现在点对方队长旁的「攻击队长」。'
     else if (guardSlot >= 0) message = en ? 'Now tap the enemy Guard. It protects the other cards.' : '现在点敌方的守护卡。它挡在其他敌人前面。'
     else if (step?.id === 'your_attack') message = instruction
     else message = en ? 'Now tap a marked enemy to hit it.' : '现在点敌方标着「攻击」的卡。'
   }
-  if (step?.id === 'energy_used') message = energy > 0
-    ? (en ? `You have ${energy} energy left. Compare it with the costs on your cards.` : `你还剩 ${energy} 点能量，看看哪些手牌还付得起。`)
-    : (en ? 'You have 0 energy left. Next, end your turn to refill it.' : '可用能量已经是 0。点继续，下一步结束回合补充能量。')
   if (breaking) message = en ? `Tap “Break bank” to add ${bank.stored} energy this turn.` : `点「破槽取能」，把存好的 ${bank.stored} 点加入本回合。`
   if (step?.id === 'pb_broken') message = en ? `You now have ${energy} energy to play cards. The bank is broken.` : `现在有 ${energy} 点可用能量，可以出高费卡了。蓄能槽已破。`
   const guidanceTitle = attackStep
     ? (choosing ? (en ? '1/2 · Choose attacker' : '第 1 步 · 选出击卡') : (en ? '2/2 · Choose target' : '第 2 步 · 选攻击目标'))
     : (acknowledge ? (en ? 'Take a look' : '看一看') : (en ? 'Your move' : '动手试试'))
   return <div ref={boardRef} className="lesson-board mx-auto" data-battle-container data-board-layout={layout.id}
-    data-tutorial-board={level.id} data-tutorial-step={step?.id} data-wait-for={step?.waitFor}
+    data-tutorial-board={level.id} data-tutorial-step={step?.id} data-wait-for={placing ? 'place_card' : step?.waitFor}
     style={{ '--field-columns': layout.fieldColumns(playerField, enemyField) }}>
     <header className="lesson-heading">
       <div><small>{en ? 'Lesson' : '教学'} {level.id} / 5</small><h2>{title}</h2></div>
@@ -120,9 +119,9 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
       onField={onField} onInspect={setDetailCard} floating={floating}/>
 
     <layout.Leader hp={playerHp} maxHp={level.playerLeaderHp || 30000}/>
-    <LessonField antState={antState} antSpot={antSpot} reminded={reminded} onCheckAnt={onCheckAnt} side="player" units={playerField} prompt={step?.id === 'sp_entrance' ? 'sp_entrance' : observing}
+    <LessonField placing={placing} antState={antState} antSpot={antSpot} reminded={reminded} onCheckAnt={onCheckAnt} side="player" units={playerField} prompt={step?.id === 'sp_entrance' ? 'sp_entrance' : observing}
       selected={selected} actionAt={canSelect} actionLabel={choosing && (en ? 'Attack' : '出击')}
-      statusAt={card => summoned.has(card.uid) ? (en ? 'Fatigued' : '疲劳') : attacked.has(card.uid) && step?.waitFor !== 'direct_attack' ? (en ? 'Acted' : '已攻击') : ''}
+      statusAt={card => summoned.has(card.uid) && !canStrike(card) ? (en ? 'Fatigued' : '疲劳') : attacked.has(card.uid) ? (en ? 'Acted' : '已攻击') : ''}
       onField={onField} onInspect={setDetailCard} floating={floating}/>
 
     <div className="lesson-resources">
@@ -138,16 +137,16 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
     <section className="lesson-hand" data-hand-area data-observe={observing === 'hand' || undefined}>
       <h3>{t('battle.hand')} <span>{hand.length}</span></h3>
       <div className="lesson-cards">
-        {hand.map(({ card, canClick, locked, dimmed, highlighted }, i) =>
+        {hand.map(({ card, canClick, locked, dimmed, highlighted, chosen }, i) =>
           <div key={card.uid} data-cq-card data-hand-card data-ant-hand={step?.id === 'play_card_1' && canClick || undefined}
-            data-ant-spot={step?.id === 'play_card_1' && canClick ? 'hand' : undefined} data-observe={observing && highlighted && highlight !== 'hand' || undefined}
+            data-ant-spot={step?.id === 'play_card_1' && canClick && !placing ? 'hand' : undefined} data-observe={observing && highlighted && highlight !== 'hand' || undefined}
             data-muted={locked || dimmed || (isClickable('hand') && !canClick) || undefined}>
             <BattleCard card={card} hp={card.hp} maxHp={card.hp} isPlayer battleFace="hand" energyGap={Math.max(0, card.cost - energy)} />
             <BattleCardInfo card={card} onInspect={setDetailCard} hand />
             {locked && <span className="lesson-card-state">{en ? 'Locked' : '未解锁'}</span>}
-            {canClick && <button type="button" data-face-action data-lesson-action aria-label={(en ? 'Play ' : '出牌 · ') + cardName(card)}
+            {canClick && <button type="button" data-face-action data-lesson-action={!placing || undefined} aria-pressed={chosen} aria-label={(en ? 'Play ' : '出牌 · ') + cardName(card)}
               aria-describedby="lesson-instruction" onClick={() => onPlay(i)}>
-              <span className="lesson-action-tab" aria-hidden="true">{en ? 'Play' : '出牌'}</span>
+              {!placing && <span className="lesson-action-tab" aria-hidden="true">{en ? 'Play' : '出牌'}</span>}
             </button>}
           </div>)}
         {hand.length === 0 && <span className="lesson-empty">{t('battle.handEmpty')}</span>}
@@ -160,7 +159,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
         <p id="lesson-instruction">{message}</p>
       </div>
       {acknowledge && <button onClick={onContinue} data-lesson-action aria-describedby="lesson-instruction">{t('tutorial.continue')}</button>}
-      {endTurn && <button onClick={onEndTurn} data-ant-spot={endSpot ? 'end' : undefined} data-lesson-action aria-describedby="lesson-instruction">{t('battle.endTurn')}</button>}
+      {phaseButton && <button onClick={enteringAttack ? onContinue : onEndTurn} data-ant-spot={endSpot ? 'end' : undefined} data-lesson-action aria-describedby="lesson-instruction">{t(enteringAttack ? 'battle.enterAttack' : 'battle.endTurn')}</button>}
     </aside>}
     </div>
     {detailCard && createPortal(<CardDetailModal card={detailCard} context="battle"

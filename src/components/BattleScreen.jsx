@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import BattleCard from './Card'
 import BattleCardInfo from './BattleCardInfo'
+import { useDialogFocus } from '../hooks/useDialogFocus'
 import CardDetailModal from './CardDetailModal'
 import QuizModal from './QuizModal'
 // ★ PvP 第 4b 步：useBattle / useHand 上移到 HostBattleScreen wrapper，battle/playerHand/enemyHand
@@ -46,7 +47,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const { t, lang, cardName, localName, gameText, rankName } = useLanguage()
   const { theme } = useAppearance()
   const layout = theme.battleLayout
-  const endPlayLabel = t(layout ? 'battle.enterAttack' : 'battle.endPlay')
+  const endPlayLabel = t('battle.enterAttack')
   const feedback = useBattleFeedback(battle, !!layout, playSound)
   // ★ 4b：battle / playerHand / enemyHand 现从 prop 收（HostBattleScreen 供）。playerDeckCards /
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
@@ -107,6 +108,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // 选中状态
   const [rallyChoice, setRallyChoice] = useState(null)
+  const [pendingSkip, setPendingSkip] = useState(null)
   const [selectedHandIdx, setSelectedHandIdx] = useState(null)  // 手牌中选中的卡
   const [selectedAtkSlot, setSelectedAtkSlot] = useState(null)  // 战场中选中的攻击者
   const [showExitConfirm, setShowExitConfirm] = useState(false)
@@ -366,6 +368,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     attemptRef.current = null
     setReceipt(null)
     setSettlementError(false)
+    setPendingSkip(null)
     setSelectedHandIdx(null)
     setSelectedAtkSlot(null)
     setMulliganSelected(new Set())
@@ -624,8 +627,18 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     setSoundMuted(toggleMute())
   }
 
+  const selectedHand = playerHand.hand[selectedHandIdx]
+  const confirmingSkip = Boolean(isMainPhase && selectedHand && pendingSkip
+    && pendingSkip.uid === selectedHand.uid && pendingSkip.turn === battle.turn)
+  const skipDialog = useDialogFocus(confirmingSkip, () => setPendingSkip(null))
+
   function advancePhase() {
     if (isMainPhase) {
+      if (selectedHand && !confirmingSkip) {
+        setPendingSkip({ uid: selectedHand.uid, turn: battle.turn })
+        return
+      }
+      setPendingSkip(null)
       setSelectedHandIdx(null)
       battle.endMainPhase()
       playSound('phaseChange')
@@ -637,9 +650,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // A column has one width for both sides. Selection never changes its width.
   const columns = layout?.fieldColumns(battle.playerField, battle.enemyField)
-  const selectedHand = playerHand.hand[selectedHandIdx]
+  const fullField = battle.playerField.every(c => c?.currentHp > 0)
   const companions = isMainPhase && selectedHand?.skills?.some(s => s.nameEn === 'Pheromone Rally')
-    && battle.playerField.some(c => !c || c.currentHp <= 0) ? rallyCandidates(playerHand.hand, selectedHand) : []
+    && !fullField ? rallyCandidates(playerHand.hand, selectedHand) : []
   const placingUnit = isMainPhase && selectedHand && selectedHand.type !== 'event'
 
   // === 即时提示触发（Sprint 21）===
@@ -1140,7 +1153,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
-              <span className="text-gray-700 text-[9px] sm:text-xs">{layout && placingUnit ? `＋ ${i + 1}` : i + 1}</span>
+              <span className="text-gray-700 text-[9px] sm:text-xs">{placingUnit ? `＋ ${i + 1}` : i + 1}</span>
             )}
             {layout && <SlotFeedback cues={feedback.visible} side="player" slot={i} lang={lang}/>}
             <AnimatePresence>
@@ -1315,7 +1328,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         </div>
       </div>
 
-      {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand}
+      {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand} fullField={fullField}
+        firstTurnRest={campaignConfig?.stageId === 'stage_2_1' && battle.turn === 1 && battle.playerField.some(c => c?.currentHp > 0)}
         selectedAttacker={selectedAttacker}
         guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
           validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
@@ -1687,6 +1701,23 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             setConundrumPending(null)
           }}
         />
+      )}
+
+      {confirmingSkip && createPortal(
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4">
+          <section {...skipDialog} aria-labelledby="pending-card-title" aria-describedby="pending-card-hint"
+            className="w-full max-w-sm rounded-2xl bg-gray-800 p-5 text-center text-white shadow-2xl">
+            <h2 id="pending-card-title" className="text-lg font-bold">{t('battle.pendingTitle')}</h2>
+            <p id="pending-card-hint" className="my-4">
+              {cardName(selectedHand)} · {t(selectedHand.type === 'event' ? 'battle.pendingEvent' :
+                fullField ? 'battle.pendingFull' : 'battle.pendingUnit')}
+            </p>
+            <button type="button" className="w-full rounded-xl bg-green-700 p-3 font-bold"
+              onClick={() => setPendingSkip(null)}>{t('battle.keepPlaying')}</button>
+            <button type="button" className="mt-2 min-h-[44px] w-full rounded-xl border border-gray-400 p-2"
+              onClick={advancePhase}>{t('battle.skipSelected')}</button>
+          </section>
+        </div>, document.body
       )}
 
       {/* 退出确认弹窗 */}
