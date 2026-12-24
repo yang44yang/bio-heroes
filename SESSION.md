@@ -1,14 +1,15 @@
 # 生物英雄传 · 当前交接
 
-## 2026-12-24 · 基础教学接入首战
+## 2026-12-24 · 基础教学接入首战，双站已上线
 
 - 两套主题都先选伙伴、点「＋」空格、进入攻击。打守护和打队长共用一次出击。第三课后可以直接挑战 2-1「蛀牙军团」，也能继续选修。实战已选牌时误点「进入攻击」可以返回出牌。
 - 本地生产构建通过新档首战、五课、旧档升级和双端联机走查。[验证记录](CHANGELOG.md) · [亲子观察项](docs/PLAYTEST.md)。待真人试玩，关注能否独立放牌、换伙伴出击和找到首战。
-- 本次交付到 GitHub 主线，未部署正式站。正式入口沿用下方版本。
+- 两个正式入口已发布 [7454cad](https://github.com/yang44yang/bio-heroes/commit/7454cad8e16440d4c4f40ed9c38a807ec828bc74)。各自核对首页、204 个构建文件和 19 个旧资源。新档打完 2-1，重载后续到 2-2。旧档 13 项存储数据一致，含 157 种、313 张卡。跨站交接回合通过。回退包与方法见[发布记录](CHANGELOG.md)。
+- 「反馈问题」入口与即时通知目前只讨论方案，本版未接入。
 
 ## 2026-12-14 · 两个正式入口已上线
 
-- [新网址](https://bio.impermanence.cc/)与[原网址](https://bio.socialcontract.capital/)共用游戏文件和联机中继，均可直接进入。游戏版本仍为 [904b872](https://github.com/yang44yang/bio-heroes/commit/904b872a5a3b522fd329a90ce0aede3fa4f4af8b)。本次只新增 DNS 记录和 Caddy 站点名，未重传游戏或重启中继。
+- [新网址](https://bio.impermanence.cc/)与[原网址](https://bio.socialcontract.capital/)共用游戏文件和联机中继，均可直接进入。当时的游戏版本为 [904b872](https://github.com/yang44yang/bio-heroes/commit/904b872a5a3b522fd329a90ce0aede3fa4f4af8b)。本次只新增 DNS 记录和 Caddy 站点名，未重传游戏或重启中继。
 - 两站各核对首页、203 个构建文件和 17 个保留脚本。新站建房、旧站加入并交接回合通过。进度按网址分开，[换站时导出再导入](README.md)。首次导入后先联网刷新一次再离线打开。详见[回验记录](CHANGELOG.md)和[部署说明](DEPLOY.md)。
 
 ## 2026-12-14 · 新卡美术已确认
