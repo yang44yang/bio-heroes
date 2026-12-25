@@ -10,6 +10,7 @@ import CardDetailModal from './CardDetailModal'
 import { useLanguage } from '../i18n/LanguageContext'
 import { loadDecks, saveDecks, DRAFTS_KEY, MAX_SLOTS } from '../utils/decks'
 // 一键推荐是**新玩家做的第一件事**，抽成纯核心才测得到（它曾产出同名 5 张的非法卡组）
+import { starterDeck } from '../utils/starterDeck.js'
 import { generateRecommendedDeck } from '../utils/recommendDeck.js'
 // 体检 + 一键修正：生成器修好了，但**已经存下来的**卡组不会自己变好（齐齐存档里那副还违规着）
 import { findDeckIssues, repairDeck } from '../utils/deckHealth.js'
@@ -46,7 +47,7 @@ function getSkillIcon(skillName) {
   return '🎯' // 专属技能默认图标
 }
 
-export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, collection, highlightCardIds = [], onHighlightExpire, recommendedFactions = null }) {
+export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, collection, highlightCardIds = [], onHighlightExpire, recommendedFactions = null, starterStage = null }) {
   const { t, cardName, lang, localName, rankName } = useLanguage()
   // 如果传入collection，只显示玩家拥有的卡牌；否则显示全部（向后兼容）
   const ownedMainCards = useMemo(() => {
@@ -238,11 +239,12 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     onSelectDeck({ mainCards, spCards: spCardsResolved })
   }, [deckSlots, onSelectDeck])
 
-  // 一键开打 —— ☠️ 这是新玩家的第一道坎：原本点进来是 10 个一模一样的「空卡组 ➕ 新建」，
-  // 唯一能立刻开打的入口是页面最底下 12px 的灰字（手机竖屏还要往下滚 116px 才看得见），
-  // 而一键「推荐」是 10px 的小按钮、藏在「新建」之后。7 岁的玩家过不了这一关。
-  // 做法：用**他自己拥有的卡**组一副合法卡组、存进第一个空槽、直接出战 —— 打完还留着一副能编辑的卡组。
-  // ⚠️ 卡不够凑满 25 时**退回默认卡组**，绝不能让按钮点了没反应（宁可换套牌，不可卡住）。
+  const hasAnyDeck = deckSlots.some(Boolean)
+  const starter = useMemo(() => {
+    if (manageOnly || (starterStage === 'free' && hasAnyDeck)) return null
+    return starterDeck(starterStage, collection)
+  }, [manageOnly, starterStage, hasAnyDeck, collection])
+  // 首次一键组卡存到空槽。已有卡组或借牌时，只把本场用的牌传给战斗。
   const handleQuickStart = useCallback(() => {
     // 从闯关/今日挑战进来时，**先按这一关推荐的阵营组** —— 每关的
     // playerConfig.recommendedFactions 早就写好了（ch3 有 nature/tech、body/nature，
@@ -254,21 +256,25 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
         : []),
       ['body', 'tech'], ['nature', 'pathogen'],
     ]
-    let rec = null
-    for (const [a, b] of combos) {
-      const r = generateRecommendedDeck(a, b, ownedMainCards, ownedSpCards)
-      if (r.main.length === DECK_SIZE) { rec = r; break }
+    let rec = starter
+    if (!rec) {
+      for (const [a, b] of combos) {
+        const r = generateRecommendedDeck(a, b, ownedMainCards, ownedSpCards)
+        if (r.main.length === DECK_SIZE) { rec = r; break }
+      }
     }
     if (!rec) { onSelectDeck(null); return }          // 兜底：用默认卡组，照样能玩
     const idx = deckSlots.findIndex((slot, i) => !slot && !drafts[i])
-    const next = [...deckSlots]
-    if (idx >= 0) next[idx] = { name: t('deck.quickName'), main: rec.main, sp: rec.sp }
-    setDeckSlots(next)
-    saveDecks(next)
+    if (!hasAnyDeck && !rec.borrowed && idx >= 0) {
+      const next = [...deckSlots]
+      next[idx] = { name: t('deck.quickName'), main: rec.main, sp: rec.sp }
+      setDeckSlots(next)
+      saveDecks(next)
+    }
     const mainCards = rec.main.map(id => allMainCards.find(c => c.id === id)).filter(Boolean)
     const spResolved = rec.sp.map(id => allSpCards.find(c => c.id === id)).filter(Boolean)
-    onSelectDeck({ mainCards, spCards: spResolved })
-  }, [ownedMainCards, ownedSpCards, deckSlots, onSelectDeck, t, recommendedFactions, drafts])
+    onSelectDeck({ mainCards, spCards: spResolved, openingIds: rec.openingIds })
+  }, [starter, hasAnyDeck, ownedMainCards, ownedSpCards, deckSlots, onSelectDeck, t, recommendedFactions, drafts])
 
   // 一键修正一副超限的卡组。☠️ 必须落盘 —— 不落盘的话下次打开又是坏的，等于修了个寂寞。
   const handleRepair = useCallback((slotIdx) => {
@@ -289,7 +295,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     const filledIdx = deckSlots.map((sl, i) => (sl || drafts[i] ? i : -1)).filter(i => i >= 0)
     const firstEmptyIdx = deckSlots.findIndex((slot, i) => !slot && !drafts[i])
     const visibleIdx = firstEmptyIdx >= 0 ? [...filledIdx, firstEmptyIdx] : filledIdx
-    const hasAnyDeck = deckSlots.some(Boolean)
+    const temporary = hasAnyDeck || starter?.borrowed || firstEmptyIdx < 0
     return (
       <div className="w-full max-w-2xl mx-auto px-4 py-6 min-h-screen">
         <div className="flex items-center justify-between mb-6">
@@ -308,16 +314,20 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           </button>
         </div>
 
-        {/* 一个卡组都没有时，先给一条「马上能玩」的路 —— 组卡是后面的事 */}
-        {!hasAnyDeck && !manageOnly && (
+        {/* 前五关有存量卡组也可以借队，其余入口只在没有卡组时提供一键组卡。 */}
+        {((!hasAnyDeck && !manageOnly) || starter) && (
           <motion.button
             className="w-full mb-5 py-4 bg-green-600 hover:bg-green-500 rounded-2xl text-white text-lg font-black shadow-lg"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
+            data-starter-deck={starter && starterStage}
             onClick={handleQuickStart}
           >
-            {t('deck.quickStart')}
-            <span className="block text-xs font-normal text-green-100/90 mt-0.5">{t('deck.quickStartHint')}</span>
+            {t(temporary ? 'deck.temporary' : 'deck.quickStart')}
+            {starter?.openingIds && <span className="block text-sm font-semibold mt-1">{t('deck.' + starterStage)}</span>}
+            <span className="block text-xs font-normal text-green-100/90 mt-0.5">
+              {t(temporary ? 'deck.temporaryHint' : 'deck.quickStartHint')}
+            </span>
           </motion.button>
         )}
 
@@ -332,8 +342,8 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
               className={`p-4 rounded-xl border-2 ${slot ? 'border-blue-500/50 bg-gray-800/80' : 'border-gray-700 bg-gray-800/40 border-dashed'}`}
               whileHover={{ scale: 1.01 }}
             >
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 break-words">
                   {slot ? (
                     editingNameIdx === i ? (
                       <input
@@ -346,7 +356,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
                           if (e.key === 'Escape') setEditingNameIdx(null)
                         }}
                         maxLength={20}
-                        className="text-lg font-bold text-white bg-gray-700 px-2 py-0.5 rounded outline-none border border-cyan-400"
+                        className="max-w-full text-lg font-bold text-white bg-gray-700 px-2 py-0.5 rounded outline-none border border-cyan-400"
                       />
                     ) : (
                       <button
@@ -361,14 +371,14 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
                     <span className="text-lg font-bold text-white">{t('deck.slot', { n: i + 1 })}</span>
                   )}
                   {slot ? (
-                    <span className="text-xs text-gray-400 ml-3">
+                    <span className="block text-xs text-gray-400">
                       {t('deck.mainCount', { n: slot.main.length, total: DECK_SIZE })} | {t('deck.spCount', { n: slot.sp.length })}
                     </span>
                   ) : (
                     <span className="text-xs text-gray-500 ml-3">{drafts[i] ? t('deck.draftCount', { n: drafts[i].main.length }) : t('deck.emptySlot')}</span>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 whitespace-nowrap ml-auto [&>button]:min-h-10">
                   <button
                     className="text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold"
                     onClick={() => loadSlot(i)}
@@ -433,7 +443,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
         </div>
 
         {/* Quick start with test deck */}
-        {!manageOnly && <div className="mt-6 text-center">
+        {!manageOnly && !starter?.openingIds && <div className="mt-6 text-center">
           <button
             className="text-xs text-gray-500 hover:text-gray-300"
             onClick={() => {
@@ -451,7 +461,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   return (
     <div className="deck-editor w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-3">
           <button
             className="text-sm px-2 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded"
@@ -461,7 +471,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           </button>
           <h2 className="text-lg font-bold text-white">{t('deck.editing', { n: activeSlot + 1 })}</h2>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
           <span className={`text-sm font-bold ${mainDeck.length === DECK_SIZE ? 'text-green-400' : 'text-yellow-400'}`}>
             {t('deck.mainCards')} {mainDeck.length}/{DECK_SIZE}
           </span>
@@ -469,7 +479,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
             {t('deck.spCards')} {spDeck.length}/{SP_DECK_SIZE}
           </span>
           <button
-            className={`text-sm px-3 py-1 rounded font-bold ${
+            className={`text-sm px-3 min-h-10 py-1 rounded font-bold ${
               deckReady ? 'bg-green-600 hover:bg-green-500 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
             disabled={!deckReady}

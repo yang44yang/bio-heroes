@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { STARTER_COLLECTION, STARTER_EVENT_CARDS } from '../src/data/starterPack.js'
 import { SAVE_KEYS } from '../src/utils/saveManager.js'
 import { ALL_DEX_CARDS } from '../src/data/dexSets.js'
 
@@ -90,7 +91,7 @@ async function firstCampaign() {
   assert.deepEqual((await stored(page, 'tutorial')).completedLevels, [1, 2, 3])
   assert(!await stored(page, 'tutorial-reward-claimed'))
   const hand = page.locator('[data-hand-card]')
-  const unit = hand.filter({ has: page.locator('[data-card-id]:not([data-card-id^="event_"])') })
+  const unit = hand.filter({ has: page.locator('[data-card-id="ant_soldier"]') })
     .getByRole('button', { name: /^手牌 · .+ · 1$/ }).first()
   async function selectPartner(swap = false) {
     // Reproducible starter deck and opening hand, without editing the player's save.
@@ -99,13 +100,18 @@ async function firstCampaign() {
       Math.random = () => (n = n * 16807 % 2147483647) / 2147483647
     })
     await click(/开始战斗/)
-    await click(/一键组卡|出战/)
+    const decks = await stored(page, 'decks')
+    await page.locator('[data-starter-deck="stage_2_1"]').click()
+    const saved = await stored(page, 'decks')
+    if (decks) assert.deepEqual(saved, decks, 'The borrowed team must not overwrite a saved deck')
+    else assert.equal(saved[0].main.filter(id => id === 'ant_soldier').length, 3)
     await click(/跳过对话/)
     const opening = page.locator('.opening-modal')
     await opening.waitFor()
     assert.match(await opening.innerText(), /25 张牌里抽了 5 张.*1 点能量/)
     const affordable = opening.locator('.opening-cards [data-ready]')
     assert(await affordable.count())
+    assert(await opening.getByRole('button', { name: /蚂蚁/ }).count())
     await button(page, /跳过对话/).waitFor({ state: 'detached' })
     const rows = await opening.locator('.opening-cards button').evaluateAll(cards =>
       new Set(cards.map(card => card.getBoundingClientRect().y)).size)
@@ -130,8 +136,8 @@ async function firstCampaign() {
     }
     assert.equal(await hand.count(), 5)
     await page.locator('[data-opening-help="1"]').waitFor()
-    assert.equal(await page.locator('[data-bank-state]').count(), 0, 'Introduce the bank on turn two')
-    await button(page, /进入攻击/).waitFor()
+    assert.equal(await page.locator('[data-bank-state]').count(), 0, 'Bank is introduced in stage 2-3')
+    await button(page, /结束回合/).waitFor()
     const firstCard = await hand.first().boundingBox()
     assert(firstCard.y >= 0 && firstCard.y + firstCard.height <= height + 1, 'The opening hand must be in view')
     if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第一回合.png') })
@@ -142,7 +148,7 @@ async function firstCampaign() {
   const count = await selectPartner()
   const confirm = page.getByRole('dialog', { name: '还没打出这张牌' })
   for (const escape of [true, false]) {
-    await click(/进入攻击/)
+    await click(/结束回合/)
     await confirm.waitFor()
     if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '确认出牌.png') })
     if (escape) await page.keyboard.press('Escape')
@@ -153,24 +159,27 @@ async function firstCampaign() {
   }
   await click('空 · 4')
   await page.locator('[data-side=player] > div:nth-child(4) [data-card-id]').first().waitFor()
-  assert.equal(await hand.count(), count - 1)
-  await click(/进入攻击/)
-  await button(page, /结束回合/).waitFor()
+  // A second Ant in hand can join for free.
+  const placed = await page.locator('[data-side=player] [data-card-id="ant_soldier"]').count()
+  assert.equal(await hand.count(), count - placed)
+  assert.equal(await page.locator('[data-side=enemy] [data-card-id]').count(), 0)
   assert.equal(await confirm.count(), 0)
-  await page.locator('.field-actions').getByText(/下回合再出击/).waitFor()
+  await page.locator('.field-actions').getByText(/下回合就能出击/).waitFor()
   await click(/结束回合/)
   const second = page.locator('[data-opening-help="2"]')
   await second.waitFor({ timeout: 16000 })
-  assert.equal(await page.locator('[data-resources=player] [data-bank-state]').count(), 1)
+  assert.equal(await page.locator('[data-bank-state]').count(), 0)
+  await page.locator('[data-side=enemy] [data-card-id="cavity_bacteria"]').first().waitFor()
+  await button(page, /进入攻击/).waitFor()
   const drawn = hand.and(page.locator('[data-opening-draw]'))
   assert.equal(await drawn.count(), 1)
   const drawBox = await drawn.boundingBox()
   assert(drawBox.x >= 0 && drawBox.x + drawBox.width <= width + 1, 'New card visible without horizontal scrolling')
   assert(drawBox.y >= 0 && drawBox.y + drawBox.height <= height + 1, 'New card in view')
-  assert.equal(await hand.count(), count)
+  assert.equal(await hand.count(), count - placed + 1)
   assert((await second.innerText()).includes((await drawn.locator('[data-cq=name]').innerText()).trim()))
-  assert.match(await second.innerText(), /手牌共 5 张，可用能量 2 点/)
-  assert.match(await second.innerText(), /蓄能槽/)
+  assert.match(await second.innerText(), /手牌共 [45] 张，可用能量 2 点/)
+  assert.doesNotMatch(await second.innerText(), /蓄能槽/)
   if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第二回合.png') })
   // Revisiting the first battle should allow an intentional pass, including in classic mode.
   await page.reload()
@@ -178,14 +187,61 @@ async function firstCampaign() {
   await page.getByRole('dialog', { name: '蛀牙军团' }).waitFor()
   const held = await selectPartner(true)
   await click(/^经典$/)
-  await click(/进入攻击/)
+  await click(/结束回合/)
   await confirm.waitFor()
-  await click('先不出这张，进入攻击')
-  await button(page, /结束回合/).waitFor()
+  await click('先不出这张，结束回合')
+  await confirm.waitFor({ state: 'detached' })
   assert.equal(await hand.count(), held)
   assert.equal(await confirm.count(), 0)
   await page.context().close()
   console.log('PASS first three lessons to 2-1, recover selection, place partner and deliberately pass in classic')
+}
+
+// Use the real campaign entry with a saved deck that deliberately contains no Ant.
+async function starterTeams() {
+  const collection = Object.fromEntries([...STARTER_COLLECTION, ...STARTER_EVENT_CARDS].map(id => [id, 1]))
+  const main = STARTER_COLLECTION.slice(1, 10).flatMap(id => [id, id, id]).slice(0, 25)
+  const personal = { name: '我的伙伴', main, sp: [] }
+  const drafts = [null, { main: ['bee_worker'], sp: [] }]
+  // 0 repeats 2-1 with an old collection that cannot supply the recommended team.
+  for (const n of [1, 2, 3, 4, 5, 0]) {
+    const id = 'stage_2_' + (n || 1)
+    const stageStars = Object.fromEntries(Array.from({ length: Math.max(0, n - 1) }, (_, i) => ['stage_2_' + (i + 1), 3]))
+    const page = await open(320, 568, Object.entries({
+      tutorial: { completedLevels: [1, 2, 3] },
+      campaign: { stageStars, claimedRewards: {}, homeResume: { id, finished: false } },
+      economy: { collection: n === 0 ? { bee_worker: 1 } : collection },
+      decks: n === 0 ? [] : [personal],
+      'deck-drafts': drafts,
+    }).map(([key, data]) => ({ name: 'bio-heroes-' + key, value: JSON.stringify(data) })))
+    const before = await stored(page, 'economy')
+    await button(page, '继续探险').click()
+    await button(page, /开始战斗/).click()
+    const team = page.locator('[data-starter-deck="' + id + '"]')
+    await team.waitFor()
+    assert.match(await team.innerText(), /只用这一场/)
+    if (n === 2 && process.env.QA_OUT) {
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: join(process.env.QA_OUT, '推荐队.png') })
+    }
+    if (n === 1) await page.getByRole('button', { name: /^(⚔️ )?出战$/ }).click()
+    else await team.click()
+    await button(page, /跳过对话/).click()
+    const opening = page.locator('.opening-modal')
+    await opening.waitFor()
+    const has = async name => (await opening.getByRole('button', { name }).count()) > 0
+    assert.equal(await has(/蚂蚁/), n !== 1, 'Personal decks must keep their own cards')
+    if (n === 2) assert(await has(/血小板/))
+    if (n === 4) assert(await has(/显微镜/))
+    await button(page, /不换了/).click()
+    await button(page, /结束回合/).waitFor()
+    assert.equal(await page.locator('[data-bank-state]').count() > 0, n >= 3)
+    assert.deepEqual(await stored(page, 'decks'), n === 0 ? [] : [personal])
+    assert.deepEqual(await stored(page, 'deck-drafts'), drafts)
+    assert.deepEqual((await stored(page, 'economy')).collection, before.collection)
+    await page.context().close()
+  }
+  console.log('PASS stages 2-1 to 2-5, personal deck, borrowed teams, drafts and legacy collection')
 }
 
 async function invitation() {
@@ -233,7 +289,7 @@ async function invitation() {
   await walkFirstBattleGuide(english)
   await english.locator('[data-ant-hand][role=button]').click()
   await button(english, 'Empty · 5').click()
-  await button(english, /Attack →/).click()
+  assert.equal(await button(english, /Attack →/).count(), 0)
   await button(english, /End Turn/).click()
   await button(english, /Attack →/).waitFor()
   await english.context().close()
@@ -348,7 +404,7 @@ async function collectionAndDecks() {
   await button(page, /一键组卡/).click()
   await screen(page, 'battle').waitFor()
   await button(page, /不换了/).click()
-  await button(page, /进入攻击/).waitFor()
+  await button(page, /结束回合/).waitFor()
   console.log('PASS tablet layout, collection, editor, daily, actual draw, recent card and solo battle')
   await page.context().close()
 }
@@ -470,7 +526,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, starterTeams, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

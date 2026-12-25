@@ -119,15 +119,8 @@ export const LEVEL_1 = {
     {
       id: 'explain_turn',
       highlight: 'end_turn_btn',
-      text: "蚂蚁上场，花了 1 点能量。现在点「进入攻击」。",
-      textEn: "Ant joined for 1 energy. Now tap Attack.",
-      waitFor: 'enter_attack',
-    },
-    {
-      id: 'ant_rest',
-      highlight: 'end_turn_btn',
-      text: '蚂蚁还在准备中。点「结束回合」，下回合它就能出击。',
-      textEn: 'Ant needs to rest this turn. End your turn to let Ant attack next time.',
+      text: '蚂蚁上场花了 1 点能量，还在准备中。点「结束回合」，下回合它就能出击。',
+      textEn: 'Ant cost 1 energy and needs to rest. Tap End Turn so Ant can attack next turn.',
       waitFor: 'end_turn',
     },
     {
@@ -223,15 +216,8 @@ export const LEVEL_2 = {
     {
       id: 'energy_to_attack',
       highlight: 'end_turn_btn',
-      text: "还剩 0 点，能量用完了。点「进入攻击」。",
-      textEn: "0 energy left. Tap Attack.",
-      waitFor: 'enter_attack',
-    },
-    {
-      id: 'end_turn_2',
-      highlight: 'end_turn_btn',
-      text: '新伙伴还在准备中。结束回合，看看下回合有几点能量。',
-      textEn: 'Your new partners need to rest. End your turn and check the energy counter.',
+      text: '还剩 0 点能量。新伙伴还在准备中。点「结束回合」，下回合就能出击。',
+      textEn: '0 energy left. New partners need to rest. Tap End Turn so they can attack next turn.',
       waitFor: 'end_turn',
     },
     {
@@ -320,15 +306,8 @@ export const LEVEL_3 = {
     {
       id: 'guard_to_attack',
       highlight: 'end_turn_btn',
-      text: '两位伙伴都上场了。现在进入攻击。',
-      textEn: 'Both partners are in place. Enter attack.',
-      waitFor: 'enter_attack',
-    },
-    {
-      id: 'end_turn_3',
-      highlight: 'end_turn_btn',
-      text: '结束回合，让两位伙伴准备好。',
-      textEn: 'End your turn to get both partners ready.',
+      text: '两位新伙伴都在准备中。点「结束回合」，下回合就能一起出击。',
+      textEn: 'Both new partners need to rest. Tap End Turn so both can attack next turn.',
       waitFor: 'end_turn',
     },
     {
@@ -436,17 +415,10 @@ export const LEVEL_4 = {
       waitFor: 'play_card',
     },
     {
-      id: 'end_turn_3a_enter',
-      highlight: 'end_turn_btn',
-      text: '这回合不再出牌，先进入攻击。',
-      textEn: 'Done playing cards this turn. Enter attack.',
-      waitFor: 'enter_attack',
-    },
-    {
       id: 'end_turn_3a',
       highlight: 'end_turn_btn',
-      text: '点「结束回合」，把剩下的能量存进蓄能槽。',
-      textEn: 'Tap End Turn to save the energy you have left.',
+      text: '蚂蚁还在准备中。点「结束回合」，把剩下的 1 点能量存进蓄能槽。',
+      textEn: 'Ant is resting. Tap End Turn to save your last 1 energy in the bank.',
       waitFor: 'end_turn',
     },
     {
@@ -649,22 +621,8 @@ export const LEVEL_5 = {
     {
       id: 'end_turn_sp_enter',
       highlight: 'end_turn_btn',
-      text: '这回合不再出牌，先进入攻击。',
-      textEn: 'Done playing cards this turn. Enter attack.',
-      waitFor: 'enter_attack',
-    },
-    {
-      id: 'end_turn_sp',
-      highlight: 'end_turn_btn',
-      text: '结束回合，下回合用觉醒卡碾压对手！',
-      textEn: 'End your turn — next turn, crush the opponent with your SP card!',
-      waitFor: 'end_turn',
-    },
-    {
-      id: 'enemy_turn_4',
-      highlight: 'end_turn_btn',
-      text: '进入攻击，让霸王龙给队长最后一击。',
-      textEn: 'Enter attack and let T-Rex finish the battle.',
+      text: '霸王龙有「迅击」，刚上场就能出击！点「进入攻击」。',
+      textEn: 'T-Rex has Swift Attack, so it can attack right away! Tap Attack.',
       waitFor: 'enter_attack',
     },
     {

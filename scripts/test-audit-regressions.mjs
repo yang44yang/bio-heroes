@@ -123,6 +123,25 @@ const start = stage => {
   flushSync(() => screenApi.handleCampaignBattle(config))
   flushSync(() => screenApi.handleSelectDeck(null))
 }
+// 首战星数、到账、徽章和下一关来自同一次结算，下一关不再叠首战徽章弹窗。
+{
+  store.clear()
+  const root = mount()
+  const stage = campaignData.chapters[1].stages[0]
+  start(stage)
+  const first = await finish(win)
+  assert.equal(first.next.stage.id, 'stage_2_2')
+  assert.equal(first.coins, 450)
+  assert(first.badges.some(a => a.id === 'first_victory'))
+  assert.deepEqual(first.badges.map(a => a.id), wallet().unlockedAchievements)
+  assert.deepEqual(screenApi.pendingAchievements, [])
+  start(stage)
+  const replay = await finish(win)
+  assert.deepEqual(replay.badges, [])
+  assert.equal(replay.coins, 0)
+  assert.equal(replay.next.stage.id, 'stage_2_2')
+  root.unmount()
+}
 // 独立对照，每关均为首次解锁，随后在同一存档重打一遍。
 for (const id of ['stage_2_7', 'stage_2_8', 'stage_3_8', 'stage_4_8']) {
   store.clear()
@@ -187,8 +206,10 @@ root.unmount()
 const ui = readFileSync('src/components/BattleScreen.jsx', 'utf8')
 const host = readFileSync('src/hooks/usePvpHost.js', 'utf8')
 const callbacks = ui.slice(ui.indexOf('const handlePlayCard ='), ui.indexOf('const toggleMulliganCard ='))
+const phaseControls = ui.slice(ui.indexOf('const confirmingSkip ='), ui.indexOf('const columns = layout?.fieldColumns()'))
 const battleCode = `
-  import {useCallback, useState, useRef} from 'react'
+  import {useCallback, useState, useRef, useLayoutEffect} from 'react'
+  import {canCardAttack} from './engine/combat.js'
   import {useHand} from './hooks/useHand.js'
   export {default as events} from './data/eventCards.js'
   import {useBattle} from './hooks/useBattle.js'
@@ -198,15 +219,20 @@ const battleCode = `
   export {default as cards} from './data/cards.js'
   const playSound = () => {}, showDamageFloat = playSound, showSkillFloats = playSound, showFloat = playSound, t = x => x
   ${host.slice(host.indexOf('function replayIntent('))}
-  export function Probe() {
-    const battle = useBattle({remoteEnemy:true})
+  export function Probe({remoteEnemy = true}) {
+    const battle = useBattle({remoteEnemy})
     const playerHand = useHand([], 'player'), enemyHand = useHand([], 'enemy')
     const [selectedHandIdx, setSelectedHandIdx] = useState(0), rallyChoice = null
     const [selectedAtkSlot, setSelectedAtkSlot] = useState(null)
     const [, setAwakenText] = useState(null)
     const pendingAttackRef = useRef(null)
     ${callbacks}
+    const [pendingSkip, setPendingSkip] = useState(null)
+    const useDialogFocus = () => null, lang = 'zh', selectedHand = playerHand.hand[selectedHandIdx]
+    const isMainPhase = battle.phase === 'main', isBattlePhase = battle.phase === 'battle'
+    ${phaseControls}
     globalThis.turnApi = {battle, playerHand, enemyHand, handlePlayCard,
+      advancePhase, confirmingSkip, endPlayLabel, restHint,
       guestEvent:uid => replayIntent({kind:'playEvent',uid},{battle,enemyHand}),
       handleSelectAttacker, handleAttackLeader, handleQuizSelect,
       handleQuizAnswer, handleSelectTarget,
@@ -223,6 +249,56 @@ const {
   cards
 } = turnModule
 const mountBattle = () => mount(Probe)
+
+// 真实回合交接。前两关双方都不能攒能量，周期环境事件从 2-5 才开始。
+for (const [stageId, bank, environment, remoteEnemy = false] of [
+  ['stage_2_1', false, false], ['stage_2_2', false, false],
+  ['stage_2_3', true, false], ['stage_2_4', true, false],
+  ['stage_2_5', true, true], ['stage_3_1', true, true],
+  ['daily_1', true, true], [undefined, true, true], ['stage_2_1', true, true, true],
+]) {
+  const root = mount(Probe, { remoteEnemy })
+  const act = fn => flushSync(() => fn(turnApi.battle))
+  const campaignConfig = stageId ? { stageId } : undefined
+  act(b => b.startBattle({ campaignConfig }))
+  act(b => b.endMulligan())
+  for (let turn = 1; turn <= 2; turn++) {
+    assert.equal(turnApi.battle.pendingEnvEvent, null)
+    act(b => b.endMainPhase())
+    act(b => b.endBattlePhase())
+    act(b => b.beginEnemyTurn())
+    act(b => b.endMainPhase('enemy'))
+    act(b => b.startPlayerTurn())
+    const { battle } = turnApi
+    assert.equal(battle.turn, turn + 1)
+    assert.equal(battle.playerEnergy, turn + 1)
+    for (const side of ['player', 'enemy']) {
+      assert.equal(battle.battleState[side].powerBank.stored, bank ? (turn === 1 ? 1 : 3) : 0, stageId)
+    }
+  }
+  assert.equal(!!turnApi.battle.pendingEnvEvent, environment, stageId)
+  if (!bank) assert.doesNotMatch(turnApi.battle.battleLog.join(' '), /蓄能槽|环境事件/)
+  act(b => assert.equal(b.breakPowerBank('player'), bank ? 3 : 0))
+  assert.equal(turnApi.battle.playerEnergy, bank ? 6 : 3)
+  root.unmount()
+}
+
+// 主动事件照常打出。科技革命的 5 点在没有蓄能槽的关卡直接返还。
+for (const [stageId, bank] of [['stage_2_1', false], ['stage_2_2', false], ['stage_2_3', true]]) {
+  const root = mount(Probe, { remoteEnemy: false })
+  const tech = turnModule.events.find(c => c.id === 'event_tech_revolution')
+  const ally = cards.find(c => c.id === 'red_blood_cell')
+  flushSync(() => turnApi.battle.startBattle({ campaignConfig: { stageId }, playerStartEnergy: tech.cost }))
+  flushSync(() => turnApi.battle.endMulligan())
+  flushSync(() => turnApi.battle.preplaceCard('player', ally, 0, { fatigued: false, triggerOnPlay: false }))
+  flushSync(() => assert(turnApi.battle.playEventCard(tech).ok))
+  assert.equal(turnApi.battle.playerField[0].atk, ally.atk + tech.effectValue)
+  assert.equal(turnApi.battle.playerPowerBank.stored, bank ? 5 : 0)
+  assert.equal(turnApi.battle.playerEnergy, bank ? 0 : 5)
+  if (!bank) assert.doesNotMatch(turnApi.battle.battleLog.join(' '), /蓄能槽/)
+  root.unmount()
+}
+
 const setup = (side, active) => {
   const other = side === 'player' ? 'enemy' : 'player'
   const state = structuredClone(initialBattleState)
@@ -433,6 +509,56 @@ for (const [name, own, foe, slot, expected] of [
     before.enemy.field[slot].currentHp - (turnApi.battle.enemyField[slot]?.currentHp ?? 0)
   assert.deepEqual([loss, turnApi.battle.playerField[4]?.currentHp ?? 0], expected, name)
   assert.equal(forecast.lethal, slot !== -1 && !turnApi.battle.enemyField[slot], name)
+  r.unmount()
+}
+
+// 单机略过空攻击阶段的入口是玩家主动点按钮，不能跳过可行动的迅击卡或联机回合。
+for (const { skill, status, fresh = true, empty, remoteEnemy = false, selected, lateSwift, end } of [
+  { empty: true, end: true },
+  { end: true },
+  { selected: true, end: true },
+  { status: 'sleep', fresh: false, end: true },
+  { status: 'sleep', skill: 'Swift Attack', end: true },
+  { skill: 'Swift Attack', end: false },
+  { skill: 'Silent Dive', end: false },
+  { status: 'swift_boost', end: false },
+  { fresh: false, selected: true, end: false },
+  { remoteEnemy: true, end: false },
+  { empty: true, lateSwift: true, end: false },
+]) {
+  const r = mount(Probe, { remoteEnemy })
+  const state = structuredClone(initialBattleState)
+  state.turn = 2
+  state.player.phase = 'main'
+  state.enemy.phase = 'ended'
+  state.player.energy = 2
+  if (!empty) {
+    state.player.field[2] = { ...cards.find(c => c.id === 'ant_soldier'), uid: 'tested', currentHp: 1000, maxHp: 1000,
+      skills: skill ? [{ nameEn: skill }] : [], statuses: status ? [{ type: status, turnsLeft: 2 }] : [] }
+    if (fresh) state.player.summoned = ['tested']
+  }
+  flushSync(() => {
+    turnApi.battle.hydrateEngine({ battleState: state })
+    if (selected) turnApi.playerHand.hydrate({ hand: [gameEvent('event_immune_response')] })
+  })
+  assert.equal(turnApi.endPlayLabel, end || lateSwift ? 'battle.endTurn' : 'battle.enterAttack')
+  if (fresh && !empty && !selected && !status && end) assert.match(turnApi.restHint, /准备中.*下回合.*出击/)
+  if (selected) {
+    flushSync(() => turnApi.advancePhase())
+    assert.equal(turnApi.confirmingSkip, true)
+    assert.equal(turnApi.battle.phase, 'main')
+  }
+  flushSync(() => {
+    // 本次渲染后、阶段交接前刚好出现一张可行动的卡，必须重新判定。
+    if (lateSwift) turnApi.battle.preplaceCard('player', cards.find(c => c.id === 'cheetah_sprinter'), 0,
+      { fatigued: true, triggerOnPlay: false })
+    turnApi.advancePhase()
+    if (end) turnApi.advancePhase()
+  })
+  assert.equal(turnApi.battle.phase, end ? 'enemyTurn' : 'battle')
+  assert.equal(turnApi.battle.playerPowerBank.stored, end ? 2 : 0)
+  assert.equal(turnApi.battle.battleLog.filter(line => line.includes('玩家回合结束')).length, end ? 1 : 0)
+  if (selected) assert.equal(turnApi.playerHand.hand.length, 1)
   r.unmount()
 }
 

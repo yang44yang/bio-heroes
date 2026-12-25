@@ -70,6 +70,10 @@
 .dex-ownership { display: flex; gap: 6px; margin-bottom: 10px; }
 .dex-ownership button { padding: 7px 13px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .dex-ownership button[aria-pressed=true] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+[data-ui-theme=watercolor] [data-starter-deck] {
+  background: var(--modal-button); color: var(--modal-on-button); padding-inline: 12px;
+}
+[data-ui-theme=watercolor] [data-starter-deck] span { color: inherit; }
 [data-ui-theme=watercolor] [data-game-screen=collection] .grid:has(> button [data-card-id]),
 [data-ui-theme=watercolor] .deck-editor .grid:has(> div [data-card-id]) {
   grid-template-columns: repeat(auto-fill,minmax(min(128px,43%),1fr)); gap: 16px 12px;

@@ -1,0 +1,40 @@
+.battle-result[data-campaign-win] {
+  --reward-gold: #ffda72; --reward-ink: #fff3d5; --reward-wash: #43341e;
+  --action-bg: #15803d; --secondary: #26384b; --secondary-ink: #e3f0ff;
+  width: min(90vw, 380px); max-height: 90dvh; overflow-y: auto;
+  overscroll-behavior: contain; font-variant-numeric: tabular-nums;
+}
+:root:not([data-ui-theme=watercolor]) .battle-result[data-campaign-win] {
+  color: #f1f5f9; background: #101827; border: 1px solid #3e526c;
+  padding: 12px 14px; border-radius: 18px;
+}
+:root:not([data-ui-theme=watercolor]) .battle-result[data-campaign-win] .text-5xl {
+  font-size: clamp(32px, 10vw, 44px);
+}
+[data-ui-theme=watercolor] .battle-result[data-campaign-win] {
+  --reward-gold: #875910; --reward-ink: #583f18; --reward-wash: #f6ead0;
+  --action-bg: #365e4e; --secondary: #e3ebde; --secondary-ink: #2f5043;
+}
+[data-campaign-receipt] {
+  padding: 10px 14px; border-radius: 12px; color: var(--reward-ink);
+  background: var(--reward-wash); font-size: 14px; line-height: 1.5; margin-bottom: 10px;
+}
+.campaign-stars { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
+.campaign-stars > span { color: var(--reward-gold); font: 26px/1.1 system-ui,sans-serif; letter-spacing: 2px; }
+.campaign-total { margin: 4px auto; }
+.campaign-total strong { font-size: 16px; }
+.campaign-award { font-size: 13px; display: flex; justify-content: space-between; gap: 8px; text-align: left; }
+.campaign-award > span:first-child { flex: none; }
+.campaign-award > span:last-child { text-align: right; text-wrap: balance; }
+[data-campaign-win] button[data-next-campaign] {
+  display: block; width: 100%; min-height: 48px; margin-bottom: 10px; padding: 9px;
+  background: var(--action-bg); color: #fff; border-radius: 12px; font-weight: 650; text-wrap: balance;
+}
+[data-campaign-win] details { margin-bottom: 10px; padding: 0 10px; }
+[data-campaign-win] details[open] { padding-bottom: 12px; }
+[data-campaign-win] summary { min-height: 44px; line-height: 44px; cursor: pointer; font-size: 14px; text-align: center; }
+[data-campaign-win] .result-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+[data-campaign-win] .result-actions button:not(.feedback-open) {
+  min-height: 44px; padding-inline: 5px; background: var(--secondary); color: var(--secondary-ink);
+}
+[data-campaign-win] .result-actions .feedback-open { grid-column: 1 / -1; order: 1; justify-self: center; }

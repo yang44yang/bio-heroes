@@ -7,6 +7,7 @@ import { cardHasGuard, attackTargetBlocker } from '../utils/guardSkill.js'
 import { canPlayWithMarkers } from '../utils/factionMarkers.js'
 import { canAttackFrom } from '../engine/rules.js'
 import { createTurnClock, playEnemyAttack } from './aiTurnPlayback.js'
+import { campaignIntro } from '../engine/campaignIntro.js'
 
 // ================================================================
 //  敌方 AI 完整回合（出牌 → 攻击 → 结束）
@@ -98,8 +99,9 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disab
       await delay(100)
 
       // --- AI Power Bank 打破决策 ---
+      const { bank } = campaignIntro(campaignConfig?.stageId)
       const aiPB = battle.latest.enemyPowerBank
-      if (aiPB.intact && aiPB.stored > 0) {
+      if (bank && aiPB.intact && aiPB.stored > 0) {
         const aiHand = currentEnemyHand.current
         const highCostCards = aiHand.filter(c => c.cost >= 4)
         const aiLeaderHP = battle.latest.enemyLeaderHp
@@ -128,7 +130,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disab
       // --- AI 攒能量策略 ---
       let aiShouldSave = false
       const aiPBNow = battle.latest.enemyPowerBank
-      if (aiPBNow.intact) {
+      if (bank && aiPBNow.intact) {
         const aiFieldNow = battle.latest.enemyField
         const aliveOnField = aiFieldNow.filter(c => c && c.currentHp > 0).length
         if (aliveOnField >= 2 && aiPBNow.stored < 20 && Math.random() < 0.40) {
@@ -143,7 +145,8 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disab
 
         // Try event cards first (buff/heal when field has cards, damage when enemy has cards)
         const eventCards = aiHand.filter(c => c.type === 'event' && c.cost <= battle.latest.enemyEnergy)
-        const openingPlay = campaignConfig?.opening?.enemyEnergy && battle.turn === 1 && cardsPlayed === 0
+        const firstCavity = campaignConfig?.stageId === 'stage_2_1' && battle.turn === 1 && cardsPlayed === 0
+        const openingPlay = firstCavity || (campaignConfig?.opening?.enemyEnergy && battle.turn === 1 && cardsPlayed === 0)
         if (!openingPlay && eventCards.length > 0 && attempt < 2) {
           // Pick best event card based on situation
           const aiField = battle.latest.enemyField
@@ -204,7 +207,9 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disab
         let chosen
         const aliveCount = aiField.filter(c => c && c.currentHp > 0).length
 
-        if (aliveCount === 0) {
+        if (firstCavity) {
+          chosen = playable.find(c => c.id === 'cavity_bacteria') ?? playable[0]
+        } else if (aliveCount === 0) {
           chosen = playable.reduce((min, c) => c.cost < min.cost ? c : min, playable[0])
         } else if (Math.random() < aiStr) {
           // 最优选择：ATK+HP 最高的卡（playable 已按此排序）

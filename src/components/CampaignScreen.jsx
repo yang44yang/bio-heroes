@@ -11,6 +11,7 @@ import {
 } from '../data/campaignData'
 import { withTutorialStars } from '../data/homeJourney'
 import { loadTutorialProgress } from '../data/tutorialData'
+import { hasStarterTeam } from '../utils/starterDeck.js'
 import { loadDecks } from '../utils/decks'
 import { FACTIONS } from '../data/deckRules'
 import DialogueBox from './DialogueBox'
@@ -387,7 +388,9 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
 
               {/* 卡组状态提示 */}
               {selectedStage.trial && <p className="mb-3 text-sm">{lang === 'en' ? 'Choose your own deck or borrow the recommended deck. ' + selectedStage.clueEn : '可用自己的卡组，也可借本关推荐卡组。' + selectedStage.clue}</p>}
-              {selectedStage.type !== 'tutorial' && !selectedStage.trial && (() => {
+              {hasStarterTeam(selectedStage.id)
+                ? <p className="text-sm mb-3">{t('campaign.starterTeam')}</p>
+                : selectedStage.type !== 'tutorial' && !selectedStage.trial && (() => {
                 try {
                   // 走 DeckBuilder.loadDecks 而不是裸读 key：全项目唯一一处跨模块硬编码 key，
                   // 绕过了 loadDecks 的 padding/容错，也是存档 key 清单漂移的另一个入口。

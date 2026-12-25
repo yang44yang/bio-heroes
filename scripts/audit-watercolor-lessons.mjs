@@ -96,6 +96,18 @@ try {
         assert.equal(await guided.count(), 1 + optional)
         assert.equal(await board.locator('.lesson-coach [data-lesson-action]').count(), 1)
       }
+      if (['explain_turn', 'energy_to_attack', 'guard_to_attack', 'end_turn_3a'].includes(step)) {
+        assert.equal(wait, 'end_turn')
+        assert.equal(await guided.innerText(), '结束回合')
+        assert.equal(await board.getByRole('button', { name: /进入攻击/ }).count(), 0)
+        if (level.id <= 3) assert.match(await board.locator('#lesson-instruction').innerText(), /准备中.*下回合.*出击/)
+      }
+      if (step === 'end_turn_sp_enter') {
+        assert.equal(wait, 'enter_attack')
+        assert.match(await board.locator('#lesson-instruction').innerText(), /迅击/)
+        assert.match(await guided.innerText(), /进入攻击/)
+      }
+      if (step === 'direct_sp') assert.match(await board.locator('.lesson-heading').innerText(), /第 1 回合/)
       if (wait !== 'acknowledge') {
         assert(await guided.evaluateAll(buttons => buttons.some(button => {
           const tab = button.querySelector('.lesson-action-tab') || button

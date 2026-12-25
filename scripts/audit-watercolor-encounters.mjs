@@ -115,7 +115,7 @@ try {
         await opening.waitFor()
         assert(await opening.locator('[data-catalog-face=mini]').count() > 0)
         await click(/不换了/)
-        await page.locator('.field-actions').getByRole('button', { name: /进入攻击/ }).waitFor()
+        await page.locator('.field-actions').getByRole('button', { name: /进入攻击|结束回合/ }).waitFor()
         launches++
       }
     }

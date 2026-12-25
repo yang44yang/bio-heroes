@@ -29,8 +29,10 @@ const empty = () => face(row('player').locator(':scope > div:not(:has([data-card
 const action = selector => face(row('player').locator(selector).first())
 const enemyTargets = row('enemy').locator('[data-attack-target]')
 const result = page.locator('.battle-result')
-const nextPhase = () => button(/进入攻击/)
-const roundTwo = () => (classic ? page.locator('[data-top-bar]').getByText('R2', { exact: true })
+// 新版本空场直接结束。旧的离线试玩页仍有进入攻击这一步。
+const nextPhase = () => button(/进入攻击/).or(page.locator('[data-game-screen]:has([data-battle-phase=main])')
+  .getByRole('button', { name: /^结束回合$/ }))
+const roundTwo = () => (classic ? page.locator('[data-top-bar]').getByText(/^(R2|第 2 回合)$/)
   : page.locator('.field-toolbar').getByText('第 2 回合')).waitFor({ timeout: 16000 })
 async function leaveBattle() {
   if (classic) await button('🚪').click()
@@ -181,7 +183,7 @@ async function auditPractice() {
     assert((await page.locator('[data-pressure-forecast]').innerText()).includes(forecast))
     await empty().click()
   }
-  await button(/进入攻击/).click()
+  if (await button(/进入攻击/).isVisible()) await button(/进入攻击/).click()
   await button(/^结束回合$/).click()
   await roundTwo()
   await card('player', 'jellyfish_stealth').getByLabel('攻击 2000', { exact: true }).waitFor()
@@ -229,7 +231,7 @@ async function auditPractice() {
   async function lateBee() {
     await openStop(3)
     await play('jellyfish_stealth')
-    await nextPhase().click()
+    if (await button(/进入攻击/).isVisible()) await button(/进入攻击/).click()
     await button(/^结束回合$/).click()
     await roundTwo()
     await play('bee_worker')
@@ -262,7 +264,7 @@ async function auditPractice() {
   const classicSave = await save()
   await page.setViewportSize({ width: 390, height: 844 })
   await openStop(2)
-  await page.locator('[data-top-bar]').getByText('R1', { exact: true }).waitFor()
+  await page.locator('[data-top-bar]').getByText(/^(R1|第 1 回合)$/).waitFor()
   assert.match(await page.locator('.ocean-note').innerText(), /进入攻击/)
   await button(/进入攻击/).click()
   await action('[data-ready]').click()

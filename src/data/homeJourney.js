@@ -4,6 +4,14 @@ import { loadTutorialProgress } from './tutorialData.js'
 const stations = campaignData.chapters.flatMap((chapter, chapterIndex) =>
   chapter.stages.map(stage => ({ chapter, chapterIndex, stage })))
 
+// The victory screen advances exactly one stage, even for replays.
+export function followingCampaignStage(id, progress) {
+  const index = stations.findIndex(place => place.stage.id === id)
+  if (index < 0 || !(progress.stageStars[id] > 0)) return null
+  const next = stations[index + 1]
+  return next && isStageUnlocked(next.stage.id, progress) ? next : null
+}
+
 export function withTutorialStars(progress, tutorial) {
   const missing = tutorial.completedLevels.filter(level => !progress.stageStars[`stage_1_${level}`])
   if (!missing.length) return progress

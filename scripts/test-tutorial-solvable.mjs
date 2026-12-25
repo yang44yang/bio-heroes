@@ -201,6 +201,10 @@ function successors(s, level) {
   const w = step.waitFor
   const out = []
 
+  // Check each reachable board, including the two different energy choices.
+  if (w === 'enter_attack' && !attackers(s).length) {
+    return { next: [], reason: '没有能出击的伙伴，应直接结束回合' }
+  }
   if (w === 'acknowledge' || w === 'enter_attack') {
     out.push(advance(s, level))
     // 第二课还可继续上伙伴，留在出牌阶段，直到玩家主动进入攻击。
@@ -212,7 +216,14 @@ function successors(s, level) {
     return { next: out }
   }
 
-  if (w === 'end_turn') return { next: [advance(applyEndTurn(s), level)] }
+  if (w === 'end_turn') {
+    const previous = level.steps.slice(0, s.stepIdx).findLast(st =>
+      st.waitFor === 'enter_attack' || st.waitFor === 'end_turn')
+    if (previous?.waitFor !== 'enter_attack' && attackers(s).length) {
+      return { next: [], reason: '伙伴可以出击，不能直接略过攻击阶段' }
+    }
+    return { next: [advance(applyEndTurn(s), level)] }
+  }
 
   if (w === 'play_card' || w === 'play_event' || w === 'play_all') {
     let playable = s.hand
@@ -346,10 +357,13 @@ for (const level of TUTORIAL_LEVELS) {
   let attacking = false
   for (const { id, waitFor } of level.steps) {
     if (waitFor === 'acknowledge') continue
-    const needsAttack = ['attack', 'direct_attack', 'clear_field', 'end_turn'].includes(waitFor)
+    if (waitFor === 'end_turn') {
+      attacking = false
+      continue
+    }
+    const needsAttack = ['attack', 'direct_attack', 'clear_field'].includes(waitFor)
     ok(`第 ${level.id} 课 ${id} 符合出牌与攻击的顺序`, attacking === needsAttack)
     if (waitFor === 'enter_attack') attacking = true
-    if (waitFor === 'end_turn') attacking = false
   }
   const dl = findDeadlock(level)
   if (dl?.overflow) {
@@ -367,6 +381,14 @@ for (const level of TUTORIAL_LEVELS) {
   const steps = level.steps
   const hand = level.getPlayerHand()
   const enemies = level.getEnemyField().filter(Boolean)
+  const firstPhase = steps.find(step => ['enter_attack', 'end_turn'].includes(step.waitFor))
+  if (level.id <= 4) {
+    ok(`第 ${level.id} 课第一回合没有可出击的伙伴，直接结束回合`, firstPhase.waitFor === 'end_turn')
+  } else if (level.id === 5) {
+    ok('霸王龙可以用迅击在召唤当回合直击队长', firstPhase.waitFor === 'enter_attack'
+      && steps[steps.indexOf(firstPhase) + 1].waitFor === 'direct_attack'
+      && !steps.some(step => step.waitFor === 'end_turn'))
+  }
 
   // ②-1 clear_field 的**正规路径**（靠攻击清场，不靠点主人绕过）必须真的可行：
   //     把敌人按 HP 降序、玩家卡按有效 ATK 降序贪心配对，每张卡一回合只能攻击一次。

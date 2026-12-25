@@ -5,7 +5,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 /**
  * DialogueBox — 战前/战中/战后对话框
  */
-export default function DialogueBox({ dialogues, currentIdx, onNext, onSkip }) {
+export default function DialogueBox({ dialogues, currentIdx, onNext, onSkip, ending = false }) {
   const { t, lang } = useLanguage()
 
   if (!dialogues || currentIdx >= dialogues.length) return null
@@ -63,18 +63,19 @@ export default function DialogueBox({ dialogues, currentIdx, onNext, onSkip }) {
         {/* 底部操作 */}
         <div className="flex justify-between items-center mt-3">
           <button
-            className="text-[10px] text-gray-500 hover:text-gray-300"
+            className="min-h-[44px] text-xs text-gray-400 hover:text-gray-300"
             onClick={(e) => { e.stopPropagation(); onSkip() }}
           >
             {t('dialogue.skip')}
           </button>
           <button
-            className={`text-xs px-3 py-1 rounded-lg font-bold ${
+            className={`min-h-[44px] text-sm px-4 py-1 rounded-lg font-bold ${
               isNarrator ? 'bg-indigo-700 text-indigo-100' : isEnemy ? 'bg-red-700 text-red-100' : 'bg-blue-700 text-blue-100'
             }`}
             onClick={(e) => { e.stopPropagation(); onNext() }}
           >
-            {currentIdx < dialogues.length - 1 ? t('dialogue.continue') : t('dialogue.start')}
+            {currentIdx < dialogues.length - 1 ? t('dialogue.continue')
+              : ending ? (lang === 'en' ? 'View results' : '查看战果') : t('dialogue.start')}
           </button>
         </div>
 

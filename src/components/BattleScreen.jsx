@@ -3,6 +3,7 @@ import EnemyAttackCue, { EnemyAttackText } from './EnemyAttackCue'
 import TurnEnergy from './TurnEnergy'
 import FeedbackButton from './FeedbackButton'
 import { rallyCandidates } from '../engine/skillTemplates.js'
+import { campaignIntro } from '../engine/campaignIntro.js'
 import ExpeditionBrief from './ExpeditionBrief'
 import { expeditionVictoryNote } from '../data/oceanObservations'
 import { damageTargetSlot } from '../utils/damage.js'
@@ -22,21 +23,43 @@ import QuizModal from './QuizModal'
 import { useAITurn } from '../hooks/useAITurn'
 import AttackPreview from './AttackPreview'
 import { previewAttack } from '../engine/attack'
+import { canCardAttack } from '../engine/combat'
 import { cardHasGuard, fieldHasGuard } from '../utils/guardSkill'
 // MAX_FIELD_SLOTS 曾在此 import 但全文未使用（死 import）。删掉不是洁癖：
 // 它是**伪装色** —— 任何按「有没有 import 常量」判断安全的审计都会把本文件误判为已覆盖，
 // 而它恰恰是战场位写死值的重灾区（槽宽 calc + `|| 5` 兜底）。
-import { FACTIONS, LEADER_HP, STARTING_HAND, DRAW_PER_TURN } from '../data/deckRules'
+import { FACTIONS, LEADER_HP, STARTING_HAND, DRAW_PER_TURN, EVENT_INTERVAL } from '../data/deckRules'
 import { canPlayWithMarkers, getFactionMarkers } from '../utils/factionMarkers'
 import { playSound, toggleMute, isMuted, initAudio } from '../audio/soundManager'
 import { playerTestSpDeck, enemyTestSpDeck } from '../data/testDecks'
 import DialogueBox from './DialogueBox'
+import CampaignReceipt from './CampaignReceipt'
 import BattleLogPanel from './BattleLogPanel'
 import ConundrumModal from './ConundrumModal'
 import { useBattleHints, BattleHintOverlay } from './BattleHints'
 import cards from '../data/cards'
 import { useAppearance } from '../appearance/Appearance'
 import { useLanguage } from '../i18n/LanguageContext'
+
+// 前两关自组牌也可能带有和蓄能槽相关的卡，只调整战斗内的说明。
+const introSkillText = {
+  'ATP Burst': 'battle.introATP',
+  'Photosynthesis Burst': 'battle.introSunlight',
+  'Universal Revival': 'battle.introRevival',
+}
+function introCard(card, t) {
+  if (card.effectTarget === 'all_friendly_buff_and_powerbank') {
+    return { ...card, effectDescription: t('battle.directEnergyEvent', { atk: card.effectValue, turns: card.effectTurns }) }
+  }
+  if (!card.skills?.some(skill => introSkillText[skill.nameEn])) return card
+  return {
+    ...card,
+    skills: card.skills.map(skill => {
+      const key = introSkillText[skill.nameEn]
+      return key ? { ...skill, description: t(key) } : skill
+    }),
+  }
+}
 
 function getBattleResult(battle) {
   const { quizCorrect, quizTotal } = battle.latest.battleStats
@@ -51,11 +74,11 @@ function getBattleResult(battle) {
 
 export default function BattleScreen({ battle, playerHand, enemyHand, playerDeckCards, enemyDeckCards, playerSpDeckCards, enemySpDeckCards, campaignConfig, testArenaConfig, trialHistory, onExit, onBattleEnd, onRematch, dailyReward, oceanReceipt, onNextStage, remoteEnemy = false, floatBridgeRef = null, skipInit = false }) {
   const { t, lang, cardName, localName, gameText, rankName } = useLanguage()
-  const env = battle.pendingEnvEvent
+  const intro = campaignIntro(remoteEnemy ? undefined : campaignConfig?.stageId)
+  const env = intro.environment && battle.pendingEnvEvent
   const attackChanges = env?.preview?.(battle.playerField, battle.enemyField)
   const { theme } = useAppearance()
   const layout = theme.battleLayout
-  const endPlayLabel = t('battle.enterAttack')
   const feedback = useBattleFeedback(battle, !!layout, playSound)
   // ★ 4b：battle / playerHand / enemyHand 现从 prop 收（HostBattleScreen 供）。playerDeckCards /
   //   enemyDeckCards 仍作 prop 保留（本组件别处可能用；HostBattleScreen 也用它们建手牌）。
@@ -286,7 +309,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (conundrumPending) return
     initialized.current = true
     const opening = campaignConfig?.opening
-    playerHand.initHand(opening && !campaignConfig.ownDeck ? 2 : 0)
+    playerHand.initHand(opening && !campaignConfig.ownDeck ? 2 : 0, campaignConfig?.playerOpeningIds)
     enemyHand.initHand(0, opening?.enemyOpeningIds)
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
     // 查找 bossPreplaced 卡牌数据
@@ -386,7 +409,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     enemyPlaced.current = false
     setEndingRead(false)
     setEndingIdx(0)
-    playerHand.initHand()
+    playerHand.initHand(0, campaignConfig?.playerOpeningIds)
     enemyHand.initHand()
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
     let bossPreplacedCard = null
@@ -443,6 +466,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (remoteEnemy) return
     if (enemyHand.hand.length > 0 && !enemyPlaced.current) {
       enemyPlaced.current = true
+      if (campaignConfig?.stageId === 'stage_2_1') return // 蛀牙菌在自己的回合出场，让首位伙伴有机会出击。
       if (campaignConfig?.opening?.enemyEnergy) return // Campaign opening units are separate from the main deck.
 
       // 如果有 bossPreplaced，从手牌中移除该卡（避免重复）
@@ -461,7 +485,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       const hand = enemyHand.hand
       // 回合1能量=1，只能出费用≤1的卡，最多1张
-      const affordable = hand.filter(c => c.cost <= 1)
+      const affordable = hand.filter(c => c.type === 'character' && c.cost <= 1)
       const toPlace = affordable.slice(0, 1) // 最多1张（能量只够1）
       if (toPlace.length > 0) {
         // Sprint 30b: 不要覆盖已存在的 field card（preplaceEnemyCards 占了 0/1 slot）
@@ -648,8 +672,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const selectedHand = playerHand.hand[selectedHandIdx]
   const previewCost = isMainPhase ? selectedHand?.cost : undefined
   const firstCampaign = !remoteEnemy && campaignConfig?.stageId === 'stage_2_1'
-  // 首战第二回合才介绍蓄能槽。若有额外储能，始终保留可用操作。
-  const showBank = !firstCampaign || battle.turn >= 2 || battle.playerPowerBank?.stored > 0 || battle.enemyPowerBank?.stored > 0
+  const showBank = intro.bank
+  const displayHand = showBank ? playerHand.hand : playerHand.hand.map(card => introCard(card, t))
   // Remember the top card before the normal draw, then name it only if it reached the hand.
   // A skill can also change the hand size or add energy at the start of the turn.
   const [openingUid, setOpeningUid] = useState(null)
@@ -664,11 +688,48 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     ? t('battle.nextDraw', { name: cardName(openingDraw), count: playerHand.hand.length, energy: battle.playerEnergy })
     : firstCampaign && isMainPhase && battle.turn === 1 && !selectedHand && !battle.playerField.some(Boolean)
       ? t('battle.firstDraw', { hand: STARTING_HAND, draw: DRAW_PER_TURN }) : null
+  // 2-3 只在玩家能操作时介绍。第一次攒够能量可能在第 2 回合以后。
+  const [firstDeposit, setFirstDeposit] = useState(null)
+  const stored = battle.playerPowerBank?.stored
+  useEffect(() => {
+    if (!intro.introduceBank) return
+    if (battle.turn === 1 && isMulliganPhase) setFirstDeposit(null)
+    else if (isMainPhase && stored > 0 && firstDeposit == null) setFirstDeposit(battle.turn)
+  }, [intro.introduceBank, isMulliganPhase, isMainPhase, battle.turn, stored, firstDeposit])
+  const bankHelp = intro.introduceBank && isMainPhase && !selectedHand && battle.playerPowerBank?.intact && (
+    firstDeposit === battle.turn && stored > 0 ? t('battle.bankReady', { n: stored })
+      : battle.turn === 1 && !battle.playerField.some(Boolean) ? t('battle.openingBank') : null
+  )
   const confirmingSkip = Boolean(isMainPhase && selectedHand && pendingSkip
     && pendingSkip.uid === selectedHand.uid && pendingSkip.turn === battle.turn)
   const skipDialog = useDialogFocus(confirmingSkip, () => setPendingSkip(null))
 
+  // endMainPhase clears attacked, but keeps the summon marks. Use that same
+  // gate here, including Swift Attack, Silent Dive, swift_boost and sleep.
+  const readiness = !remoteEnemy && isMainPhase
+    ? battle.playerField.filter(card => card?.currentHp > 0).map(card =>
+      canCardAttack(card, { summonedThisTurn: battle.battleState.player.summoned }))
+    : []
+  const skipAttack = !remoteEnemy && isMainPhase && !readiness.some(gate => gate.ok)
+  const endPlayLabel = t(skipAttack ? 'battle.endTurn' : 'battle.enterAttack')
+  const restHint = skipAttack && !selectedHand && readiness.some(gate => gate.reason === 'fatigue')
+    ? (lang === 'en' ? 'New partners are resting. They can attack next turn.' : '新伙伴还在准备中，下回合就能出击。')
+    : null
+
+  // A direct end is a one-shot request from this turn's button. Wait for the
+  // phase dispatch to commit, then check the actual board before handing off.
+  // Never auto-end after an attack or after restoring a match.
+  const finishAfterPlay = useRef(null)
+  useLayoutEffect(() => {
+    const requestedTurn = finishAfterPlay.current
+    if (requestedTurn === null) return
+    finishAfterPlay.current = null
+    if (remoteEnemy || !isBattlePhase || battle.winner || requestedTurn !== battle.turn) return
+    if (!battle.playerField.some((card, i) => card && battle.canAttack(i))) battle.endBattlePhase()
+  }, [battle, isBattlePhase, remoteEnemy])
+
   function advancePhase() {
+    if (finishAfterPlay.current !== null) return
     if (isMainPhase) {
       if (selectedHand && !confirmingSkip) {
         setPendingSkip({ uid: selectedHand.uid, turn: battle.turn })
@@ -676,6 +737,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       }
       setPendingSkip(null)
       setSelectedHandIdx(null)
+      if (skipAttack) finishAfterPlay.current = battle.turn
       battle.endMainPhase()
       playSound('phaseChange')
     } else if (isBattlePhase) {
@@ -702,12 +764,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   useEffect(() => {
     if (battle.turn <= hintTurnRef.current) return
     hintTurnRef.current = battle.turn
-    // 首战随第二回合抽牌说明蓄能，不再叠加同一条浮动提示。
-    if (battle.turn === 2 && !firstCampaign && battle.playerPowerBank?.intact) showHint('power_bank')
+    if (battle.turn === 2 && showBank && !intro.introduceBank && battle.playerPowerBank?.intact) showHint('power_bank')
     // 第一次手牌有锁定的 SSR
     const hasLockedSSR = playerHand.hand.some(c => c.rarity === 'SSR' && !canPlayWithMarkers(c, battle.playerDiscard))
     if (hasLockedSSR) showHint('ssr_locked')
-  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint, firstCampaign])
+  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint, showBank, intro.introduceBank])
 
   useEffect(() => {
     // 第一次遇到守护卡
@@ -729,12 +790,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // On short screens the opening hand can otherwise be entirely below the fold.
   const boardRef = useRef(null)
   useLayoutEffect(() => {
+    if (bankHelp) {
+      boardRef.current?.querySelector('[data-bank-help]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      return
+    }
     if (!firstCampaign || battle.turn > 2 || (!isMainPhase && !isBattlePhase)) return
     const reveal = selector => boardRef.current?.querySelector(selector)
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     if (openingDraw) reveal('[data-opening-draw]')
     if (layout) reveal(aiming ? '[data-attack-target]' : '.field-actions')
-  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming])
+  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming, bankHelp])
 
   const releaseBank = () => {
     const released = battle.breakPowerBank('player')
@@ -1062,7 +1127,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 活跃环境事件指示器 */}
       <AnimatePresence>
-        {battle.activeEnvEvent && (
+        {intro.environment && battle.activeEnvEvent && (
           <motion.div
             className="flex-none mb-1 px-2 py-0.5 sm:px-3 sm:py-1 rounded-lg text-center text-[10px] sm:text-xs"
             style={{ background: 'rgba(217, 119, 6, 0.15)', border: '1px solid rgba(217, 119, 6, 0.3)' }}
@@ -1274,10 +1339,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       )}
 
       {/* 手牌区 */}
-      <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
-        {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}
-          {openingDraw && battle.playerPowerBank?.intact && <> {t('battle.openingBank')}</>}
-        </p>}
+      <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-battle-phase={battle.phase} data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
+        {!layout && restHint && <p className="opening-help" role="status">{restHint}</p>}
+        {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
+        {bankHelp && <p className="opening-help" role="status" data-bank-help={battle.turn}>{bankHelp}</p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
           endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard} attacker={selectedAttacker}/>}
         <div className="flex flex-wrap items-center gap-1 sm:gap-2 px-1">
@@ -1340,14 +1405,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           )}
         </AnimatePresence>
         <div className="flex-1 flex gap-1 sm:gap-2 overflow-x-auto items-center px-1 snap-x">
-          {playerHand.hand.map((card, i) => {
+          {displayHand.map((card, i) => {
             const canAfford = card.cost <= battle.playerEnergy
             const markerOk = card.type === 'event' || canPlayWithMarkers(card, battle.playerDiscard)
             return (
               <div
                 key={card.uid}
                 data-hand-card="true"
-                data-opening-draw={openingDraw === card || undefined}
+                data-opening-draw={openingDraw === playerHand.hand[i] || undefined}
                 data-cq-card="true"
                 className={`relative flex-none w-[22%] sm:w-[15%] lg:w-[13%] aspect-[5/7] max-h-[110px] cursor-pointer transition-transform snap-start ${
                   selectedHandIdx === i ? 'scale-105 ring-2 ring-green-400 rounded-lg sm:rounded-xl' : ''
@@ -1405,7 +1470,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand} fullField={fullField}
-        firstTurnRest={campaignConfig?.stageId === 'stage_2_1' && battle.turn === 1 && battle.playerField.some(c => c?.currentHp > 0)}
+        restHint={restHint} skipAttack={skipAttack}
         selectedAttacker={selectedAttacker}
         guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
           validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
@@ -1504,6 +1569,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               <h2 id="environment-title" className="text-xl font-black text-amber-400 text-center mb-2">
                 {env.emoji} {localName(env)}
               </h2>
+              {intro.introduceEnvironment && battle.turn === EVENT_INTERVAL &&
+                <p className="text-sm text-amber-300 text-center mb-3" data-environment-help>
+                  {t('env.intro', { n: EVENT_INTERVAL })}
+                </p>}
               <p className="text-sm text-gray-300 text-center mb-3">
                 {lang === 'en' && env.descriptionEn || gameText(env.description)}
               </p>
@@ -1556,7 +1625,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 换卡界面 */}
       {isMulliganPhase && !conundrumPending && !currentDialogues?.length && createPortal(
-        <OpeningHand hand={playerHand.hand} deckCount={playerHand.drawPileCount + playerHand.hand.length}
+        <OpeningHand hand={displayHand} deckCount={playerHand.drawPileCount + playerHand.hand.length}
           energy={battle.playerEnergy} discard={battle.playerDiscard} selected={mulliganSelected}
           onToggle={toggleMulliganCard} onSkip={() => confirmMulligan(true)} onConfirm={() => confirmMulligan()}/>,
         document.body
@@ -1567,6 +1636,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         const stats = battle.latest.battleStats
         const won = battle.winner === 'player'
         const dailyBattle = campaignConfig?.stageId?.startsWith('daily_')
+        const campaignWin = won && !!campaignConfig?.stageId && !dailyBattle && !formalOcean
+          && !trialHistory && !remoteEnemy && !testArenaConfig
+        const Report = campaignWin ? 'details' : 'div'
         const reward = { coins: won ? 100 + stats.quizCorrect * 10 : 40 + stats.quizCorrect * 5 }
         return createPortal(
           <motion.div
@@ -1576,6 +1648,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           >
             <motion.div
               className="battle-result text-center max-w-sm mx-4"
+              data-campaign-win={campaignWin || undefined}
               initial={{ scale: 0, rotate: -10 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', damping: 10 }}
@@ -1596,9 +1669,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   || t(won ? 'battle.victoryMsg' : 'battle.defeatMsg')}
               </div>
 
-              {/* Stats */}
-              <div className="bg-gray-800/80 rounded-xl p-4 mb-4 text-left">
-                <div className="text-xs text-gray-500 mb-2 text-center font-bold">{t('battle.stats')}</div>
+              {campaignWin && receipt?.stars > 0 &&
+                <CampaignReceipt receipt={receipt} onNextStage={onNextStage} lang={lang}/>}
+              <Report className="bg-gray-800/80 rounded-xl p-4 mb-4 text-left">
+                {campaignWin ? <summary>{lang === 'en' ? 'Battle report' : '战报'}</summary> :
+                  <div className="text-xs text-gray-500 mb-2 text-center font-bold">{t('battle.stats')}</div>}
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                   <span className="text-gray-400">{t('battle.stats.damage')}</span>
                   <span className="text-white text-right font-bold">{stats.totalDamage.toLocaleString()}</span>
@@ -1612,14 +1687,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     <span className="text-gray-400">{t('battle.stats.spSummons')}</span>
                     <span className="text-yellow-400 text-right font-bold">{stats.spSummons}</span>
                   </>}
-                  {stats.powerBankMax > 0 && <>
+                  {showBank && stats.powerBankMax > 0 && <>
                     <span className="text-gray-400">{t('battle.stats.pbMax')}</span>
                     <span className="text-blue-400 text-right font-bold">{stats.powerBankMax}</span>
                   </>}
                   <span className="text-gray-400">{t('battle.stats.turns')}</span>
                   <span className="text-white text-right font-bold">{battle.turn}</span>
                 </div>
-              </div>
+              </Report>
 
               {/* Free battles pay the general coin reward. Campaign and daily rewards have their own settlement. */}
               {!remoteEnemy && !testArenaConfig && !campaignConfig && <motion.div
@@ -1638,18 +1713,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <p className="text-sm mb-3">{t('battle.dailyRewardClaimed', { n: dailyReward.coins })}</p>
               )}
 
-              {/* 章节奖励（Boss战首通） */}
-              {won && receipt?.chapterReward && (
-                <motion.div className="bg-purple-900/30 border border-purple-500/30 rounded-xl px-4 py-2 mb-5"
-                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
-                  <div className="text-purple-300 text-xs font-bold">
-                    {receipt.chapterReward.title ? t('battle.chapterReward.4-4') :
-                      t(receipt.chapterReward.diamonds ? 'battle.chapterReward.3-4' : 'battle.chapterReward.2-4',
-                        { coins: receipt.chapterReward.coins, diamonds: receipt.chapterReward.diamonds })}
-                  </div>
-                </motion.div>
-              )}
-
               {formalOcean && oceanReceipt && <div role="status" data-ocean-receipt className="mb-3 text-sm">
                 <p>{lang === 'en' ? 'Stars this battle' : '本局星数'}　{oceanReceipt.stars}/3 ⭐</p>
                 <p>{oceanReceipt.coins || oceanReceipt.diamonds
@@ -1663,7 +1726,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 : (lang === 'en' ? 'Saving result…' : '正在保存战果…')}</p>}
 
               {/* Buttons */}
-              <div className="flex flex-wrap gap-2 justify-center">
+              <div className="result-actions flex flex-wrap gap-2 justify-center">
                 <FeedbackButton {...reportProps} phase="result" className="px-2 text-sm"/>
                 {won && oceanReceipt && onNextStage && <button className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold"
                   onClick={onNextStage}>{lang === 'en' ? 'Next stage →' : '下一关 →'}</button>}
@@ -1700,6 +1763,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           <DialogueBox
             dialogues={currentDialogues}
             currentIdx={showEnding ? endingIdx : dialogueIdx}
+            ending={showEnding}
             onNext={handleDialogueNext}
             onSkip={handleDialogueSkip}
           />
@@ -1729,13 +1793,13 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             className="w-full max-w-sm rounded-2xl bg-gray-800 p-5 text-center text-white shadow-2xl">
             <h2 id="pending-card-title" className="text-lg font-bold">{t('battle.pendingTitle')}</h2>
             <p id="pending-card-hint" className="my-4">
-              {cardName(selectedHand)} · {t(selectedHand.type === 'event' ? 'battle.pendingEvent' :
+              {cardName(selectedHand)} · {t(selectedHand.type === 'event' ? (skipAttack ? 'battle.pendingEventEnd' : 'battle.pendingEvent') :
                 fullField ? 'battle.pendingFull' : 'battle.pendingUnit')}
             </p>
             <button type="button" className="w-full rounded-xl bg-green-700 p-3 font-bold"
               onClick={() => setPendingSkip(null)}>{t('battle.keepPlaying')}</button>
             <button type="button" className="mt-2 min-h-[44px] w-full rounded-xl border border-gray-400 p-2"
-              onClick={advancePhase}>{t('battle.skipSelected')}</button>
+              onClick={advancePhase}>{t(skipAttack ? 'battle.skipSelectedEnd' : 'battle.skipSelected')}</button>
           </section>
         </div>, document.body
       )}
@@ -1813,7 +1877,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {detailCard && createPortal(
         <CardDetailModal
-          card={detailCard}
+          card={showBank ? detailCard : introCard(detailCard, t)}
           context="battle"
           onClose={() => setDetailCard(null)}
         />,

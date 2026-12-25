@@ -8,7 +8,7 @@ import { battleReducer, initialBattleState, derivePhase, resolveLeaderDamage } f
 // 「文档写的 25% 概率」看起来像是接了线的，故摘除。常量本身保留在 deckRules
 // （连同解释），因为「概率 vs 确定」是设计决策，不该由清理死代码顺手定。
 import {
-  ENERGY_CAP, LEADER_HP, MAX_FIELD_SLOTS, FACTIONS, spEarliestSummonTurn,
+  ENERGY_CAP, EVENT_INTERVAL, LEADER_HP, MAX_FIELD_SLOTS, FACTIONS, spEarliestSummonTurn,
   SP_QUIZ_STREAK, SP_LEADER_HP_RATIO, SP_TURN_TRIGGER,
 } from '../data/deckRules.js'
 import { canPlayWithMarkers, consumeFactionMarkers, getFactionMarkers } from '../utils/factionMarkers.js'
@@ -34,6 +34,7 @@ import { unpackSet, unpackGate, unpackEnv, unpackEnvPending } from '../engine/ma
 import { getBossMechanic } from '../engine/bossMechanics.js'
 import { cardHasGuard, fieldHasGuard, attackerBypassesGuard } from '../utils/guardSkill.js'
 import { getStageRule } from '../engine/stageRules.js'
+import { campaignIntro } from '../engine/campaignIntro.js'
 
 // 上场卡的 uid 兜底序号 —— 见 makeFieldCard。
 // 模块级而非 useRef：uid 只需全局唯一，跨 hook 实例/跨对局单调递增即可。
@@ -221,6 +222,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
 
   // === Boss 机制 ===
   const campaignConfigRef = useRef(null)
+  const introRules = () => campaignIntro(remoteEnemy ? undefined : campaignConfigRef.current?.stageId)
   const openingGuardDefeatedOn = useRef(null)
   function holdEnemyGuards() {
     if (!campaignConfigRef.current?.guardBreak) return false
@@ -496,6 +498,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         }
         // === Sprint 24 新增 ===
         case 'REPAIR_POWER_BANK': {
+          if (!introRules().bank) break
           send({ type: 'POWERBANK_RESTORE', side })
           if (evt.message) addLog(evt.message)
           break
@@ -835,6 +838,10 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   // ----------------------------------------------------------------
   function processEndPhase(side) {
     const energy = battleStateRef.current[side].energy
+    if (!introRules().bank) {
+      if (energy > 0) dispatch({ type: 'ENERGY_SET', side, value: 0 })
+      return
+    }
     const pb = battleStateRef.current[side].powerBank
 
     if (pb.intact && energy > 0) {
@@ -852,6 +859,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   //  Power Bank：打破释放能量
   // ----------------------------------------------------------------
   const breakPowerBank = useCallback((side) => {
+    if (!introRules().bank) return 0
     const pb = battleStateRef.current[side].powerBank
     if (!pb.intact || pb.stored <= 0) return 0
 
@@ -869,7 +877,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   //  环境事件触发（每3回合玩家回合开始时检查）
   // ----------------------------------------------------------------
   function tryEnvironmentEvent(currentTurn) {
-    if (currentTurn < 3 || currentTurn % 3 !== 0) return null
+    if (!introRules().environment || currentTurn < EVENT_INTERVAL || currentTurn % EVENT_INTERVAL !== 0) return null
     const event = pickRandomEvent(recentEventsRef.current)
     recentEventsRef.current = [...recentEventsRef.current.slice(-1), event.id]
     return event
@@ -1158,8 +1166,10 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
             })
             return { ...c, atk: c.atk + card.effectValue, statuses }
           }))
-          dispatch({ type: 'POWERBANK_ADD', side, amount: 5 })
-          addLog(`✨ ${card.name}：全队攻击增加 ${card.effectValue} 点（持续 ${turns} 回合），蓄能槽增加 5 点能量！`)
+          // 前两关没有蓄能槽，科技革命的 5 点改为本回合直接可用。
+          const bank = introRules().bank
+          dispatch({ type: bank ? 'POWERBANK_ADD' : 'ENERGY_ADD', side, amount: 5 })
+          addLog(`✨ ${card.name}：全队攻击增加 ${card.effectValue} 点（持续 ${turns} 回合），${bank ? '蓄能槽' : '本回合'}增加 5 点能量！`)
         }
         return { success: true }
       }

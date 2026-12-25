@@ -51,6 +51,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   const graduationLabel = t('tutorial.viewGraduationRewards')
   // 英文时优先取 xxxEn 字段
   const loc = (obj, field) => (lang === 'en' && obj[field + 'En']) ? obj[field + 'En'] : obj[field]
+  const shortName = card => loc(card, 'name').replace(/^SP[·:]\s*/, '').split(/[·:]/)[0]
   // 是否从闯关进入（有 initialLevel）
   const fromCampaign = initialLevel != null
   // === 教学进度 ===
@@ -97,7 +98,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   [currentStep, summonedThisTurn, attackedThisTurn])
   const placing = selectedHandIdx !== null && !!playerHand[selectedHandIdx]
   const enteringAttack = currentStep?.waitFor === 'enter_attack'
-  const waitingForAnt = ['explain_turn', 'ant_rest'].includes(currentStep?.id) && phase === 'battle'
+  const waitingForAnt = currentStep?.id === 'explain_turn' && phase === 'battle'
+  const endedTurn = useRef(null)
   const [showLanding, setShowLanding] = useState(false)
   const [reminded, setReminded] = useState(false)
   const handRect = useRef(null)
@@ -223,6 +225,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     setAttackedThisTurn(new Set())
     setSelectedHandIdx(null)
     setSelectedAtkSlot(null)
+    endedTurn.current = null
     setTurn(1)
     setFloatingDmgs([])
     setShowLanding(false)
@@ -368,6 +371,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
 
   // === 结束回合 ===
   const handleEndTurn = useCallback(() => {
+    if (currentStep?.waitFor !== 'end_turn' || endedTurn.current === turn) return
+    endedTurn.current = turn
     // 存入Power Bank
     if (powerBank.intact && playerEnergy > 0) {
       setPowerBank(prev => ({ ...prev, stored: prev.stored + playerEnergy }))
@@ -382,7 +387,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     setSelectedHandIdx(null)
     setSelectedAtkSlot(null)
     advanceStep()
-  }, [playerEnergy, powerBank, maxEnergy, advanceStep])
+  }, [currentStep, turn, playerEnergy, powerBank, maxEnergy, advanceStep])
 
   // === 打破Power Bank ===
   const handleBreakPowerBank = useCallback(() => {
@@ -844,7 +849,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   if (ant && choosingAnt && !summonedThisTurn.has(ant.uid) && !attackedThisTurn.has(ant.uid)) antState = 'ready'
   const antSpot = landingSpot ? 'landing' : antState === 'ready' ? 'ready' : undefined
   const endSpot = firstLesson && (enteringAttack || currentStep.waitFor === 'end_turn') && !landingSpot
-  const showingPlayPhase = enteringAttack || ['play_card', 'play_all', 'play_event', 'break_power_bank', 'summon_sp'].includes(currentStep.waitFor)
+  const showingPlayPhase = enteringAttack || (playerField.some(canStrike)
+    && ['play_card', 'play_all', 'play_event', 'break_power_bank', 'summon_sp'].includes(currentStep.waitFor))
   const meetCaptains = currentStep.id === 'meet_captains'
   const energyFocus = ['play_card', 'play_all', 'play_event'].includes(currentStep.waitFor)
     || ['explain_turn', 'ant_ready', 'ant_finish', 'energy_to_attack', 'enemy_turn_2', 'pb_broken'].includes(currentStep.id)
@@ -1065,7 +1071,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                       🛡️<span>{t('tutorial.guarding')}</span>
                     </div>
                   )}
-                  <div className="text-xs font-bold text-center w-full lesson-unit-name">{loc(card, 'name').split(/[·:]/)[0]}</div>
+                  <div className="text-xs font-bold text-center w-full lesson-unit-name">{shortName(card)}</div>
                   <div className="text-[10px] text-red-300">⚔️{card.atk}</div>
                   <div className="text-[10px] text-green-300">❤️{card.currentHp}</div>
                   {card.faction && <div className="text-xs">{FACTIONS[card.faction]?.icon}</div>}
@@ -1168,7 +1174,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                       🛡️<span>{t('tutorial.guarding')}</span>
                     </div>
                   )}
-                  <div className="text-xs font-bold text-center w-full lesson-unit-name">{loc(card, 'name').split(/[·:]/)[0]}</div>
+                  <div className="text-xs font-bold text-center w-full lesson-unit-name">{shortName(card)}</div>
                   <div className="text-[10px] text-red-300">⚔️{card.atk}</div>
                   <div className="text-[10px] text-green-300">❤️{card.currentHp}</div>
                   {card.faction && <div className="text-xs">{FACTIONS[card.faction]?.icon}</div>}
@@ -1295,7 +1301,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                 onClick={() => canClick && handleHandCardClick(idx)}
               >
                 <div className="classic-lesson-cost">{card.cost}⚡</div>
-                <div className="text-xs font-bold truncate">{loc(card, 'name').split(/[·:]/)[0]}</div>
+                <div className="text-xs font-bold truncate">{shortName(card)}</div>
                 {card.type === 'event' ? (
                   <div className="text-[10px] text-amber-400">{t('tutorial.eventLabel')}</div>
                 ) : (

@@ -60,7 +60,7 @@ function Resources({ side, energy, capacity, cost, bank, onRelease }) {
   </div>
 }
 
-function Actions({ firstTurnRest, fullField, phase, endPlayLabel, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
+function Actions({ restHint, skipAttack, fullField, phase, endPlayLabel, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
   const { lang, t, cardName } = useLanguage()
   const en = lang === 'en'
   let hint
@@ -70,7 +70,9 @@ function Actions({ firstTurnRest, fullField, phase, endPlayLabel, selectedHand, 
     else if (selectedHand) {
       const name = cardName(selectedHand).split(/[·:]/)[0]
       hint = en ? `Tap a + space to place ${name}.` : `点「＋」空格，让${name}上场。`
-    } else if (!canPlay) hint = en ? 'No playable cards. Move to attack.' : '暂无可出的手牌，可以进入攻击。'
+    } else if (restHint) hint = restHint
+    else if (!canPlay && skipAttack) hint = en ? 'No plays or attacks available. End your turn.' : '没有能出的牌或能出击的伙伴，可以结束回合。'
+    else if (!canPlay) hint = en ? 'No playable cards. Move to attack.' : '暂无可出的手牌，可以进入攻击。'
     else hint = en ? 'Choose a card from your hand.' : '选一张手牌出场。'
   } else if (phase === 'battle') {
     if (selectedAttacker && guardTargeting) {
@@ -82,7 +84,6 @@ function Actions({ firstTurnRest, fullField, phase, endPlayLabel, selectedHand, 
       hint = messages[guardTargeting][en ? 1 : 0]
     } else if (selectedAttacker) hint = en ? 'Choose an enemy target.' : '点选敌方攻击目标。'
     else if (canAttack) hint = en ? 'Choose an ally to attack.' : '点一张己方卡发起攻击。'
-    else if (firstTurnRest) hint = en ? 'New partners rest. End your turn to let them attack next time.' : '新伙伴还在准备中。结束回合，下回合再出击。'
     else hint = en ? 'No attacks left this turn.' : '本回合没有可攻击的卡。'
   } else return null
   return <div className="field-actions"><span role="status">{hint}</span>

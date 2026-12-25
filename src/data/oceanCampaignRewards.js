@@ -46,27 +46,29 @@ export function settleCampaignResult(stage, result, attempt, wallet, writeWallet
   progress.stageStars[stage.id] = Math.max(progress.stageStars[stage.id] || 0, stars)
   const receipt = { stars, coins: 0, diamonds: 0, chapterComplete: false }
   const claims = []
+  const awards = [] // Display only. Keep the saved receipt and recovery flags unchanged.
   let ssrTicket = false
-  function grant(key, reward = {}) {
+  function grant(key, kind, reward = {}) {
     if (progress.claimedRewards[key]) return
     claims.push(key)
+    if (reward.coins || reward.diamonds || reward.title) awards.push({ kind, ...reward })
     receipt.coins += reward.coins || 0
     receipt.diamonds += reward.diamonds || 0
     if (reward.ssrTicket) ssrTicket = true
   }
   if (stars) {
-    grant(stage.id + '_first', stage.rewards.firstClear)
-    if (stars === 3) grant(stage.id + '_three', stage.rewards.threeStars)
+    grant(stage.id + '_first', 'first', stage.rewards.firstClear)
+    if (stars === 3) grant(stage.id + '_three', 'three', stage.rewards.threeStars)
     if (stage.type === 'boss') {
       const chapter = campaignData.chapters.find(ch => ch.stages.some(item => item.id === stage.id))
       const key = chapter.id + '_complete'
       receipt.chapterComplete = !progress.claimedRewards[key]
       if (receipt.chapterComplete && chapter.completionReward) receipt.chapterReward = chapter.completionReward
-      grant(key, chapter.completionReward)
+      grant(key, 'chapter', chapter.completionReward)
     }
     const total = getTotalStars(progress)
-    if (total >= 30) grant('star_milestone_30', { coins: 500 })
-    if (total >= 45) grant('star_milestone_45', { coins: 1000 })
+    if (total >= 30) grant('star_milestone_30', 'stars30', { coins: 500 })
+    if (total >= 45) grant('star_milestone_45', 'stars45', { coins: 1000 })
   }
   const stats = {
     battlesTotal: (wallet.battlesTotal || 0) + 1,
@@ -88,5 +90,5 @@ export function settleCampaignResult(stage, result, attempt, wallet, writeWallet
     pendingOceanResult: { id: stage.id, stars, claims },
   }
   writeWallet(next)
-  return { wallet: recoverCampaignResult(next, writeWallet), receipt, unlocked, unlockedSp }
+  return { wallet: recoverCampaignResult(next, writeWallet), receipt, awards, unlocked, unlockedSp }
 }

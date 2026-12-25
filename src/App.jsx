@@ -4,7 +4,8 @@ import { LanguageProvider } from './i18n/LanguageContext'
 import TitleScreen from './components/TitleScreen'
 import CampHome from './components/CampHome'
 import { getHomeLayout, saveHomeLayout } from './utils/settings'
-import { rememberInvitedLesson, rememberStage } from './data/homeJourney'
+import { hasStarterTeam } from './utils/starterDeck.js'
+import { followingCampaignStage, rememberInvitedLesson, rememberStage } from './data/homeJourney'
 import ThemeBar from './appearance/ThemeBar'
 import { playerTestDeck, playerTestSpDeck, enemyTestDeck } from './data/testDecks'
 import { useEconomy } from './hooks/useEconomy'
@@ -142,6 +143,7 @@ export default function App() {
         ...prev,
         _campaignEnemy: {
           stageId: stageConfig.stageId,
+          playerOpeningIds: deck?.openingIds,
           deck: enemyDeck,
           spDeck: enemySpDeck,
           leaderHP: stageConfig.enemyConfig.leaderHP,
@@ -170,8 +172,15 @@ export default function App() {
       const stage = { id, type: config.stageType, rewards: config.rewards, unlockSpId: SP_UNLOCK_MAP[id] }
       return Promise.resolve(economy.settleCampaign(stage, battleResult, attempt)).then(settled => {
         if (settled.unlockedSp) setPendingSpUnlock(settled.unlockedSp)
-        if (settled.unlocked.length) setPendingAchievements(q => [...q, ...settled.unlocked])
-        return settled.receipt
+        // 前五关的徽章放在战果里，避免进入下一关时弹窗遮住出战按钮。知识包仍可单独阅读。
+        const badges = battleResult.won && hasStarterTeam(id)
+          ? settled.unlocked.filter(a => a.reward?.type === 'badge_only') : []
+        const dialogs = settled.unlocked.filter(a => !badges.includes(a))
+        if (dialogs.length) setPendingAchievements(q => [...q, ...dialogs])
+        return {
+          ...settled.receipt, awards: settled.awards, badges,
+          next: battleResult.won ? followingCampaignStage(id, loadCampaignProgress()) : null,
+        }
       })
     }
     return economy.transaction(wallet => {
@@ -195,6 +204,15 @@ export default function App() {
     })
   }, [economy, completeAndClaim])
 
+  const clearCampaignBattle = useCallback(() => {
+    campaignStageRef.current = null
+    setSelectedDeck(prev => {
+      if (!prev) return null
+      const { _campaignEnemy, ...rest } = prev
+      return Object.keys(rest).length > 0 ? rest : null
+    })
+  }, [])
+
   const handleExitBattle = useCallback(async (battleResult, attempt) => {
     if (pvpActiveRef.current) {
       setScreen('title')
@@ -209,14 +227,9 @@ export default function App() {
     }
     const id = campaignStageRef.current?.stageId
     if (battleResult) await settleBattle(battleResult, attempt)
-    campaignStageRef.current = null
-    setSelectedDeck(prev => {
-      if (!prev) return null
-      const { _campaignEnemy, ...rest } = prev
-      return Object.keys(rest).length > 0 ? rest : null
-    })
+    clearCampaignBattle()
     setScreen(id?.startsWith('daily_') ? 'daily' : id ? 'campaign' : 'title')
-  }, [settleBattle])
+  }, [settleBattle, clearCampaignBattle])
 
   function chooseOceanDeck(stage) {
     setOceanRun(null)
@@ -354,6 +367,10 @@ export default function App() {
             key={dailyAttempt}
             dailyReward={isDailyBattle ? daily.history.find(entry => campaignEnemy.stageId === `daily_${entry.date}`) : undefined}
             onBattleEnd={settleBattle}
+            onNextStage={place => {
+              clearCampaignBattle()
+              enterJourney(place)
+            }}
             onRematch={isDailyBattle ? () => setDailyAttempt(n => n + 1) : undefined}
             playerDeckCards={selectedDeck?.mainCards || playerTestDeck}
             enemyDeckCards={campaignEnemy?.deck || enemyTestDeck}
@@ -406,6 +423,7 @@ export default function App() {
             }}
             onSelectDeck={oceanStage ? deck => startOceanStage(oceanStage, deck ?? { mainCards: playerTestDeck, spCards: playerTestSpDeck }) : handleSelectDeck}
             recommendedFactions={pendingCampaignRef.current?.playerConfig?.recommendedFactions}
+            starterStage={pendingCampaignRef.current?.stageId ?? (deckOrigin.current === 'title' ? 'free' : null)}
             collection={economy.collection}
             highlightCardIds={highlightCardIds}
             onHighlightExpire={() => setHighlightCardIds([])}
