@@ -2,7 +2,7 @@ import OpeningHand from './OpeningHand'
 import EnemyAttackCue, { EnemyAttackText } from './EnemyAttackCue'
 import TurnEnergy from './TurnEnergy'
 import FeedbackButton from './FeedbackButton'
-import { rallyCandidates } from '../engine/skillTemplates.js'
+import { usePartnerGuide } from './PartnerGuide'
 import { campaignIntro } from '../engine/campaignIntro.js'
 import ExpeditionBrief from './ExpeditionBrief'
 import { expeditionVictoryNote } from '../data/oceanObservations'
@@ -310,7 +310,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     initialized.current = true
     const opening = campaignConfig?.opening
     playerHand.initHand(opening && !campaignConfig.ownDeck ? 2 : 0, campaignConfig?.playerOpeningIds)
-    enemyHand.initHand(0, opening?.enemyOpeningIds)
+    enemyHand.initHand(0, campaignConfig?.enemyOpeningIds ?? opening?.enemyOpeningIds)
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
     // 查找 bossPreplaced 卡牌数据
     let bossPreplacedCard = null
@@ -410,7 +410,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     setEndingRead(false)
     setEndingIdx(0)
     playerHand.initHand(0, campaignConfig?.playerOpeningIds)
-    enemyHand.initHand()
+    enemyHand.initHand(0, campaignConfig?.enemyOpeningIds)
     const enemySp = enemySpDeckCards || campaignConfig?.spDeck || enemyTestSpDeck
     let bossPreplacedCard = null
     if (campaignConfig?.bossPreplaced) {
@@ -517,11 +517,18 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 敌方 AI 完整回合（出牌 → 攻击 → 结束）抽到 useAITurn（决策E4）。触发 battle.phase === "enemyTurn"。
   const enemyTurn = useAITurn({
     battle, enemyHand, playerHand, campaignConfig, disabled: remoteEnemy,
-    paused: showExitConfirm || showRestartConfirm || !!detailCard || showBattleLog || !!revealedCards,
+    paused: showExitConfirm || showRestartConfirm || !!detailCard || showBattleLog || !!revealedCards
+      || !!env || !!battle.pendingSpSummon || !!currentDialogues?.length,
   })
   const enemyStep = enemyTurn.step
   function enemyRole(side, slot) {
     if (!enemyStep || battle.winner) return
+    if (enemyStep.kind) {
+      if (side !== enemyStep.side || !enemyStep.slots?.includes(slot)) return
+      const unit = (side === 'player' ? battle.playerField : battle.enemyField)[slot]
+      if (unit && enemyStep.target?.uid && unit.uid !== enemyStep.target.uid) return
+      return enemyStep.kind === 'play' ? 'from' : 'to'
+    }
     if (side === 'enemy' && enemyStep.from === slot) return 'from'
     if (enemyStep.confused && enemyStep.phase === 'aim') return
     if (side === (enemyStep.confused ? 'enemy' : 'player') && enemyStep.to === slot) return 'to'
@@ -560,6 +567,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         showSkillFloats(result.skillEvents, 'player')
       }
     }
+    return result
   }, [battle, playerHand, selectedHandIdx, rallyChoice, showSkillFloats])
 
   // === 选择攻击者 ===
@@ -684,10 +692,22 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }, [firstCampaign, battle.turn, battle.phase, playerHand.drawPile])
   const openingDraw = firstCampaign && isMainPhase && battle.turn === 2 && !selectedHand
     && playerHand.hand.find(card => card.uid === openingUid)
-  const openingHelp = openingDraw
-    ? t('battle.nextDraw', { name: cardName(openingDraw), count: playerHand.hand.length, energy: battle.playerEnergy })
-    : firstCampaign && isMainPhase && battle.turn === 1 && !selectedHand && !battle.playerField.some(Boolean)
-      ? t('battle.firstDraw', { hand: STARTING_HAND, draw: DRAW_PER_TURN }) : null
+  let openingHelp = null
+  if (firstCampaign && isMainPhase && !selectedHand) {
+    const whiteCell = battle.playerField.find(card => card?.id === 'white_blood_cell' && card.currentHp > 0)
+    if (battle.turn === 1 && !battle.playerField.some(Boolean)) {
+      openingHelp = t('battle.firstDraw', { hand: STARTING_HAND, draw: DRAW_PER_TURN })
+    } else if (openingDraw) {
+      openingHelp = t('battle.nextDraw', { name: cardName(openingDraw), count: playerHand.hand.length, energy: battle.playerEnergy })
+      if (!whiteCell && playerHand.hand.some(c => c.id === 'white_blood_cell' && c.cost <= battle.playerEnergy)) {
+        openingHelp += ' ' + t('battle.prepareWhiteCell')
+      }
+    } else if (battle.turn === 3 && whiteCell
+      && canCardAttack(whiteCell, { summonedThisTurn: battle.battleState.player.summoned }).ok
+      && battle.enemyField.some(card => card?.id === 'cavity_guard' && card.currentHp > 0)) {
+      openingHelp = t('battle.faceCavityGuard')
+    }
+  }
   // 2-3 只在玩家能操作时介绍。第一次攒够能量可能在第 2 回合以后。
   const [firstDeposit, setFirstDeposit] = useState(null)
   const stored = battle.playerPowerBank?.stored
@@ -749,8 +769,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // A column has one width for both sides. Selection never changes its width.
   const columns = layout?.fieldColumns()
   const fullField = battle.playerField.every(c => c?.currentHp > 0)
-  const companions = isMainPhase && selectedHand?.skills?.some(s => s.nameEn === 'Pheromone Rally')
-    && !fullField ? rallyCandidates(playerHand.hand, selectedHand) : []
+  const partner = usePartnerGuide({
+    battle, hand: playerHand.hand, selected: selectedHand, choice: rallyChoice,
+    shieldLesson: !remoteEnemy && campaignConfig?.stageId === 'stage_2_2',
+    onChoice: setRallyChoice, onSelect: setSelectedHandIdx, onPlace: handlePlayCard,
+  })
   const placingUnit = isMainPhase && selectedHand && selectedHand.type !== 'event'
   const reportProps = {
     lang, screen: remoteEnemy ? 'online' : 'battle', turn: battle.turn,
@@ -787,19 +810,20 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const forecasts = aiming ? battle.enemyField.map((_, i) => previewAttack(battle, selectedAtkSlot, i)) : []
   const validEnemyTargets = forecasts.flatMap((forecast, i) => forecast ? [i] : [])
 
-  // On short screens the opening hand can otherwise be entirely below the fold.
+  // 短屏要同时看得到出牌区和首战前三回合的提示。
   const boardRef = useRef(null)
+  const partnerAction = partner.hint || !!partner.controls
   useLayoutEffect(() => {
     if (bankHelp) {
       boardRef.current?.querySelector('[data-bank-help]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
       return
     }
-    if (!firstCampaign || battle.turn > 2 || (!isMainPhase && !isBattlePhase)) return
+    if (!partnerAction && (!firstCampaign || battle.turn > 3 || (!isMainPhase && !isBattlePhase))) return
     const reveal = selector => boardRef.current?.querySelector(selector)
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     if (openingDraw) reveal('[data-opening-draw]')
     if (layout) reveal(aiming ? '[data-attack-target]' : '.field-actions')
-  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming, bankHelp])
+  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming, bankHelp, partnerAction])
 
   const releaseBank = () => {
     const released = battle.breakPowerBank('player')
@@ -1252,6 +1276,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 : 'border-gray-600'
               } ${playerDimmed ? 'opacity-60' : ''} ${hasSummonFatigue ? 'opacity-50' : ''}`}
             data-placeable={layout && placingUnit ? true : undefined}
+            data-partner-target={partner.target && card?.uid === partner.target || undefined}
             data-attacker={isAttacker || undefined}
             data-ready={isWaitingForAttacker && canAtk || undefined}
             style={layout ? undefined : isAttacker ? {
@@ -1264,7 +1289,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             } : {}}
             onClick={() => {
               if (isMainPhase && selectedHandIdx !== null) {
-                handlePlayCard(i)
+                partner.place(i)
               } else if (isBattlePhase && (!layout || canAtk)) {
                 handleSelectAttacker(i)
               }
@@ -1340,7 +1365,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 手牌区 */}
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-battle-phase={battle.phase} data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
-        {!layout && restHint && <p className="opening-help" role="status">{restHint}</p>}
+        {partner.controls}
+        {partner.feedback}
+        {!layout && (partner.hint || restHint) && <p className="opening-help" role="status">{partner.hint || restHint}</p>}
         {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
         {bankHelp && <p className="opening-help" role="status" data-bank-help={battle.turn}>{bankHelp}</p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
@@ -1358,15 +1385,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               {t('battle.useEvent')}
             </motion.button>
           )}
-          {companions.length > 0 && <label className="flex items-center gap-1 text-xs">
-            {t('battle.rally')}
-            <select className="max-w-36 min-h-8 rounded border px-1 bg-inherit" aria-label={t('battle.rally')}
-              value={rallyChoice?.cardUid === selectedHand.uid ? rallyChoice.targetUid ?? '' : companions[0].uid}
-              onChange={e => setRallyChoice({ cardUid: selectedHand.uid, targetUid: e.target.value || null })}>
-              {companions.map(c => <option key={c.uid} value={c.uid}>{cardName(c)}</option>)}
-              <option value="">{t('battle.rallySkip')}</option>
-            </select>
-          </label>}
           {!layout && <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {isMainPhase && (
               <motion.button
@@ -1436,6 +1454,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     handlePlayCard(-1)
                     return
                   }
+                  setRallyChoice(null)
                   setSelectedHandIdx(selectedHandIdx === i ? null : i)
                 }}
               >
@@ -1470,7 +1489,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand} fullField={fullField}
-        restHint={restHint} skipAttack={skipAttack}
+        restHint={restHint} skipAttack={skipAttack} partnerHint={partner.hint}
         selectedAttacker={selectedAttacker}
         guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
           validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
@@ -1787,6 +1806,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         />
       )}
 
+      {partner.prompt}
       {confirmingSkip && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4">
           <section {...skipDialog} aria-labelledby="pending-card-title" aria-describedby="pending-card-hint"

@@ -60,13 +60,14 @@ function Resources({ side, energy, capacity, cost, bank, onRelease }) {
   </div>
 }
 
-function Actions({ restHint, skipAttack, fullField, phase, endPlayLabel, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
+function Actions({ restHint, skipAttack, partnerHint, fullField, phase, endPlayLabel, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
   const { lang, t, cardName } = useLanguage()
   const en = lang === 'en'
   let hint
   if (phase === 'main') {
     if (selectedHand?.type === 'event') hint = t('battle.useEvent')
     else if (selectedHand && fullField) hint = t('battle.pendingFull')
+    else if (partnerHint) hint = partnerHint
     else if (selectedHand) {
       const name = cardName(selectedHand).split(/[·:]/)[0]
       hint = en ? `Tap a + space to place ${name}.` : `点「＋」空格，让${name}上场。`

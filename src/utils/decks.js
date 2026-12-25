@@ -32,5 +32,6 @@ export function loadDecks(key = DECKS_STORAGE_KEY) {
 export function saveDecks(decks, key = DECKS_STORAGE_KEY) {
   try {
     localStorage.setItem(key, JSON.stringify(decks))
-  } catch (e) { /* 隐私模式/配额满：写不进就算了，别炸 UI */ }
+    return true
+  } catch (e) { return false }
 }

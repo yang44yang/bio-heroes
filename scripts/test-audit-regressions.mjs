@@ -1,6 +1,9 @@
 // React 集成回归。挂载实际 App、战斗和客人回调，以内存代替玩家存档。
 // 不需要浏览器或中继。断言覆盖账户、选靶、答题、续局、弃牌、SP 和日历。
 import assert from 'node:assert/strict'
+import { cavityOpening } from '../src/data/campaignEnemies.js'
+import { LEVEL_2 } from '../src/data/tutorialData.js'
+import { resolveTutorialCombat } from '../src/engine/tutorialCombat.js'
 import { previewAttack } from '../src/engine/attack.js'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -471,6 +474,39 @@ for (const [cardId, eventId] of [['ant_soldier', 'event_ecosystem_recovery'], ['
   assert(!turnApi.battle.playerField[0])
   assert.deepEqual(turnApi.battle.playerDiscard.filter(c => c.id === 'red_blood_cell').map(c => c.uid), [revived.uid])
   r.unmount()
+}
+
+// 第二课和首战使用相同的反击伤害。普通攻击必须先清守卫，活下来的白细胞获益。
+{
+  const lesson = LEVEL_2
+  const white = lesson.getPlayerHand().find(card => card.id === 'white_blood_cell')
+  const taught = resolveTutorialCombat(white, lesson.getEnemyField().find(Boolean))
+  assert.equal(taught.attacker.currentHp, 1040)
+  assert.equal(taught.attacker.atk, 3500)
+  const root = mount(Probe, { remoteEnemy: false })
+  const state = structuredClone(initialBattleState)
+  state.turn = 3
+  state.activeSide = 'player'
+  state.player.phase = 'battle'
+  state.enemy.phase = 'ended'
+  state.player.field[0] = white
+  for (const [index, card] of cavityOpening.entries()) {
+    state.enemy.field[index] = { ...card, uid: card.id, currentHp: card.hp, maxHp: card.hp, statuses: [] }
+  }
+  flushSync(() => turnApi.battle.hydrateEngine({ battleState: state }))
+  assert.equal(previewAttack(turnApi.battle, 0, -1), null)
+  assert.equal(previewAttack(turnApi.battle, 0, 0), null)
+  const preview = previewAttack(turnApi.battle, 0, 1)
+  assert.deepEqual([preview.lethal, preview.loss, preview.remaining], [true, 1500, taught.attacker.currentHp])
+  let hit
+  await settle(() => { hit = turnApi.battle.attack(0, 1) })
+  assert.equal(hit.defActualDmg, preview.loss)
+  assert.equal(hit.atkActualDmg, white.currentHp - preview.remaining)
+  assert(!turnApi.battle.enemyField[1])
+  assert.equal(turnApi.battle.playerField[0].currentHp, preview.remaining)
+  assert.equal(turnApi.battle.playerField[0].atk, taught.attacker.atk)
+  assert(previewAttack(turnApi.battle, 0, -1))
+  root.unmount()
 }
 
 // 实际 React 战局与选靶预报比较，覆盖附加伤害、回血、护盾、免疫、守护和队长。

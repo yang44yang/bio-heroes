@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { useGacha } from '../hooks/useGacha'
 import { initAudio } from '../audio/soundManager'
@@ -15,6 +15,7 @@ import AchievementModal from './AchievementModal'
 import { detectNewlyUnlocked } from '../data/achievements'
 import { selectBanner } from '../data/gachaBanners'
 import { loadCampaignProgress } from '../data/campaignData'
+import './draw-deck.css'
 import { useLanguage } from '../i18n/LanguageContext'
 
 const cardById = (id) => cardsData.find(c => c.id === id)
@@ -36,7 +37,6 @@ const rarityBg = {
 export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGotoDaily, initialResults = [] }) {
   const { t } = useLanguage()
   const { pull, pullSp } = useGacha()
-  const [pulled, setPulled] = useState([])
   const [pulling, setPulling] = useState(false)
   const [results, setResults] = useState(initialResults)
   const [detailCard, setDetailCard] = useState(null)
@@ -70,12 +70,11 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
         setPulling(false)
         return
       }
-      const { beforeCount, newCards, enriched } = result
+      const { beforeCount, enriched } = result
       const afterCount = beforeCount + enriched.filter(c => c.isNew).length
       const crossed = MILESTONES.filter(m => beforeCount < m && afterCount >= m).at(-1)
       setPendingMilestone(crossed || null)
       setResults([])
-      setPulled(newCards)
       setAnimatingCards(enriched)
     } catch {
       setPulling(false)
@@ -90,7 +89,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
       if (!economy.spendCoins(cost)) return null
       const beforeCount = ownedDexCount(wallet.collection)
       const { pulled: newCards } = pull(count, wallet.pityCounter, economy.SSR_PITY)
-      return { beforeCount, newCards, enriched: economy.pullCards(newCards) }
+      return { beforeCount, enriched: economy.pullCards(newCards) }
     })
   }
 
@@ -101,7 +100,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
       const beforeCount = ownedDexCount(wallet.collection)
       const newCards = pullSp()
       const enriched = economy.pullCards(newCards, { advancePity: false })
-      return { beforeCount, newCards, enriched }
+      return { beforeCount, enriched }
     })
   }
 
@@ -135,6 +134,16 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
       setPendingAchievements(prev => prev.slice(1))
     }
   }, [showcaseCards, activeMilestone, activeAchievement, animatingCards, pendingMilestone, pendingAchievements])
+
+  // 等最后一张介绍和所有奖励关掉，再将抽到的牌与组队按钮一起带进视野。
+  const summary = useRef(null)
+  const showResults = results.length > 0 && !pulling && !showcaseCards && !activeQuiz
+    && !pendingMilestone && !activeMilestone && !pendingAchievements.length && !activeAchievement
+  useLayoutEffect(() => {
+    if (!showResults) return
+    summary.current?.focus({ preventScroll: true })
+    summary.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [showResults])
 
   const handleShowcaseDone = () => setShowcaseCards(null)
   const handleMilestoneClose = () => setActiveMilestone(null)
@@ -279,67 +288,46 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
       </div>
 
       {/* Pull results */}
-      {!pulling && results.length > 0 && (
-        <motion.div
-          key="results"
-          className="pull-grid flex gap-3 flex-wrap justify-center max-w-2xl"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          {results.map((card, i) => (
-            <motion.button
-              type="button" data-pull-result={card.id}
-              key={card.instanceId || `${card.id}_${i}`}
-              className={`relative rounded-xl border-2 ${rarityBg[card.rarity] || ''} overflow-hidden cursor-pointer`}
-              initial={{ opacity: 0, y: 40, rotateY: 180 }}
-              animate={{ opacity: 1, y: 0, rotateY: 0 }}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ delay: i * 0.15, type: 'spring', damping: 12 }}
-              onClick={() => setDetailCard(card)}
-            >
-              <BattleCard catalogFace="result" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
-              {card.isNew ? (
-                <motion.div
-                  className="absolute top-0 left-0 bg-gradient-to-r from-green-400 to-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-br-lg shadow-md"
-                  animate={{ scale: [1, 1.12, 1] }}
-                  transition={{ duration: 1.4, repeat: Infinity }}
-                >{t('card.new')}</motion.div>
-              ) : card.isDupe ? (
-                <div className="absolute top-0 left-0 bg-amber-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-br-lg">{t('gacha.dupeFragments', { n: card.fragments })}</div>
-              ) : (
-                <div className="absolute top-0 left-0 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-br-lg">×{card.count}</div>
-              )}
-              <div className="absolute bottom-0 right-0 left-0 bg-gradient-to-t from-cyan-700/90 to-cyan-700/0 text-cyan-100 text-[10px] font-bold text-center py-1 pointer-events-none">
-                {t('gacha.tapDetail')}
-              </div>
-            </motion.button>
-          ))}
-        </motion.div>
-      )}
-
-      {/* 抽到 SR+ 后联动 DeckBuilder 提示 */}
-      {(() => {
-        const srPlus = results.filter(c => c.rarity === 'SR' || c.rarity === 'SSR' || c.type === 'sp')
-        if (srPlus.length === 0 || !onGotoDeckBuilder) return null
-        return (
-          <motion.div
-            className="mt-6 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl p-4 max-w-md w-full"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div className="text-white text-sm mb-3">
-              {t('gacha.gotRare', { n: srPlus.length })}
-            </div>
-            <button
-              onClick={() => onGotoDeckBuilder(srPlus.map(c => c.id), results)}
-              className="w-full bg-white text-purple-700 font-bold py-2 rounded-lg hover:bg-yellow-50"
-            >
+      {showResults && (
+        <section className="draw-summary" ref={summary} tabIndex={-1} aria-labelledby="draw-title">
+          <header>
+            <h2 id="draw-title">{t('gacha.drawResult', { n: results.length })}</h2>
+            {onGotoDeckBuilder && <button type="button" className="draw-action" onClick={() => onGotoDeckBuilder(results)}>
               {t('gacha.goToDeck')}
-            </button>
-          </motion.div>
-        )
-      })()}
+            </button>}
+          </header>
+          <p>{t('gacha.drawGuide')}</p>
+          <div className="pull-grid flex gap-3 flex-wrap justify-center max-w-2xl"
+            data-multi-draw={results.length > 1 || undefined}>
+            {results.map((card, i) => (
+              <motion.button
+                type="button" data-pull-result={card.id}
+                key={card.instanceId || `${card.id}_${i}`}
+                className={`relative rounded-xl border-2 ${rarityBg[card.rarity] || ''} overflow-hidden cursor-pointer`}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setDetailCard(card)}
+              >
+                <BattleCard catalogFace="result" card={card} hp={card.hp || 0} maxHp={card.hp || 1} isPlayer={true} isActive={false} />
+                {card.isNew ? (
+                  <motion.div
+                    className="absolute top-0 left-0 bg-gradient-to-r from-green-400 to-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-br-lg shadow-md"
+                    animate={{ scale: [1, 1.12, 1] }}
+                    transition={{ duration: 1.4, repeat: Infinity }}
+                  >{t('card.new')}</motion.div>
+                ) : card.isDupe ? (
+                  <div className="absolute top-0 left-0 bg-amber-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-br-lg">{t('gacha.dupeFragments', { n: card.fragments })}</div>
+                ) : (
+                  <div className="absolute top-0 left-0 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-br-lg">×{card.count}</div>
+                )}
+                <div className="absolute bottom-0 right-0 left-0 bg-gradient-to-t from-cyan-700/90 to-cyan-700/0 text-cyan-100 text-[10px] font-bold text-center py-1 pointer-events-none">
+                  {t('gacha.tapDetail')}
+                </div>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Back button */}
       <motion.button

@@ -40,6 +40,7 @@ export function processStatuses(card) {
     }
     switch (status.type) {
       case 'poison': {
+        if (card.currentHp <= 0) break // 同一张卡的多层毒只会击倒一次。
         const hit = applyCardDamage(card, status.damage)
         const saved = hit.statuses !== card.statuses
         const lost = card.currentHp - hit.currentHp
@@ -50,7 +51,10 @@ export function processStatuses(card) {
         events.push({
           type: 'POISON_TICK',
           target: card.name,
+          targetUid: card.uid,
+          targetNameEn: card.nameEn,
           damage: lost,
+          hp: card.currentHp,
           lethal,
           message: `🟢 ${card.name} 中毒！损失 ${lost} HP${lethal ? ' → 毒发倒下！' : saved ? ' → 群体免疫，保留 1 HP！' : ''}`,
         })

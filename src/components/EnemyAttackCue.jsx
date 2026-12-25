@@ -1,9 +1,14 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
+import { enemyActionText } from './enemyActionText.js'
 import './enemy-attack.css'
 
 export function EnemyAttackText({ step }) {
   const { lang, cardName } = useLanguage()
+  if (step.kind) {
+    const [title, detail] = enemyActionText(step, lang)
+    return <><strong>{title}</strong>{detail && <span className="enemy-hp-change">{detail}</span>}</>
+  }
   const en = lang === 'en'
   const shortName = card => cardName(card).replace(/^SP[·:]\s*/, '').split(/[·:]/)[0].trim()
   const actor = shortName(step.attacker)

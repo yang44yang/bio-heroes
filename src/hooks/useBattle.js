@@ -756,12 +756,13 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // 处理状态效果（中毒 / 沉睡 tick）—— 就地改 nextField（含 statuses 克隆），事件/日志同步收集
     nextField = nextField.map(c => c ? { ...c, statuses: c.statuses ? [...c.statuses] : [] } : null)
     {
-      for (const card of nextField) {
+      for (const [slot, card] of nextField.entries()) {
         if (!card || card.currentHp <= 0) continue
         const statusEvents = processStatuses(card)
         for (const evt of statusEvents) {
           addLog(evt.message)
-          allEvents.push(evt)
+          // 留住毒发时的原位置。提交后死亡清场，同一格可能已出现别的卡。
+          allEvents.push(evt.type === 'POISON_TICK' ? { ...evt, side, slot, turn: state.turn } : evt)
         }
       }
     }
@@ -948,7 +949,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
 
   // ----------------------------------------------------------------
   //  事件卡效果执行器
-  //  返回 { success, message, extraEvents }
+  //  单体效果把选中的卡交给本地讲解条，绝不能为演出再选一次随机目标。
   // ----------------------------------------------------------------
   function executeEventEffect(card, side, opts = {}) {
     const { drawCards, addToHand } = opts
@@ -981,7 +982,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
             return { ...c, statuses: [...statuses, { type: 'immune_tech', turnsLeft: 1, source: card.id }] }
           }))
           addLog(`${card.name}：${chosen.name} 免疫科技系伤害，直到己方下回合开始。`)
-          return { success: true }
+          return { success: true, target: chosen }
         }
         if (target.startsWith('all_friendly')) {
           const factionFilter = target.includes('nature') ? 'nature'
@@ -1037,6 +1038,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
               return c
             }))
             addLog(`💀 ${card.name}：消灭了 ${targetCard.name}！`)
+            return { success: true, target: targetCard }
           } else {
             addLog(`✨ ${card.name}：没有符合条件的目标`)
           }
@@ -1046,13 +1048,15 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
           const alive = eField.filter(c => c && c.currentHp > 0)
           if (alive.length > 0) {
             const victim = alive[Math.floor(Math.random() * alive.length)]
+            const poison = { type: 'poison', damage: card.effectValue, turnsLeft: 2 }
             enemySetter(prev => prev.map(c => {
               if (!c || c.uid !== victim.uid) return c
               const statuses = c.statuses ? [...c.statuses] : []
-              statuses.push({ type: 'poison', damage: card.effectValue, turnsLeft: 2 })
+              statuses.push(poison)
               return { ...c, statuses }
             }))
             addLog(`🧪 ${card.name}：${victim.name} 中毒！每回合 -${card.effectValue} HP，持续2回合`)
+            return { success: true, target: victim, poison }
           }
         }
         return { success: true }
@@ -1070,6 +1074,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
               return { ...c, currentHp: Math.min(c.maxHp, c.currentHp + card.effectValue) }
             }))
             addLog(`💚 ${card.name}：${lowest.name} 回复 ${card.effectValue} HP！`)
+            return { success: true, target: lowest }
           }
         } else if (target === 'one_ally_body_shield') {
           // Shield one body faction ally
@@ -1084,6 +1089,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
               return { ...c, statuses }
             }))
             addLog(`🛡️ ${card.name}：${target.name} 获得 ${card.effectValue} 护盾！`)
+            return { success: true, target }
           }
         }
         return { success: true }
@@ -1113,6 +1119,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
             dispatch({ type: 'DISCARD_REMOVE_UID', side, uid: chosen.uid })
             addToHand(chosen)
             addLog(`♻️ ${card.name}：${chosen.name} 从弃牌堆回到手牌！`)
+            return { success: true, target: chosen }
           } else {
             addLog(`✨ ${card.name}：弃牌堆中没有符合条件的卡`)
           }
@@ -1135,6 +1142,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
             dispatch({ type: 'MARK_SUMMONED', side, uid: revived.uid })
             dispatch({ type: 'DISCARD_REMOVE_UID', side, uid: chosen.uid })
             addLog(`💫 ${card.name}：${chosen.name} 从弃牌堆复活到战场！(50% HP)`)
+            return { success: true, target: revived }
           } else {
             addLog(`✨ ${card.name}：无法复活（没有候选或战场已满）`)
           }
@@ -1151,6 +1159,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
               return { ...c, atk: newAtk, currentHp: Math.max(500, newHp), maxHp: Math.max(500, Math.floor(c.maxHp * 0.5 / 500) * 500) }
             }))
             addLog(`🧬 ${card.name}：${chosen.name} ATK ×1.5, HP ×0.5！突变！`)
+            return { success: true, target: chosen }
           }
         } else if (target === 'all_friendly_buff_and_powerbank') {
           // ATK +2000 to all + Power Bank +5（持续 N 回合，加 atk_boost status）
@@ -1344,7 +1353,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     // AI：同步决策（人格住 engine/aiTarget.js）
     if (holdEnemyGuards()) candidates = candidates.filter(card => !cardHasGuard(card))
     const chosen = pickAiSpCard(candidates)
-    if (chosen) summonSpCard(chosen, side)
+    if (chosen) return summonSpCard(chosen, side)
     else addLog(`🔴 敌方没有触发 SP 召唤`)
   }, [addLog, summonSpCard, remoteEnemy])
 
@@ -1384,7 +1393,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     dispatch({ type: 'ENERGY_SPEND', side, cost: card.cost })
 
     // 2. Execute effect
-    executeEventEffect(card, side, opts)
+    const effect = executeEventEffect(card, side, opts)
     // 事件卡 AOE（全球大流行/感染爆发等）可能击杀卡 → 清理 + 触发其 onDeath。
 
     // 3. Card goes to discard pile
@@ -1409,7 +1418,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
       spCandidates = outcome.eligible
       if (spCandidates.length > 0) {
         if (side === 'player') addLog(`🌟 可以召唤 SP 卡！选择一张...`)
-        resolveSpChoice(side, spCandidates, card.spSummonRule)
+        effect.summon = resolveSpChoice(side, spCandidates, card.spSummonRule)
       } else {
         // ★ 召不出来时必须说清为什么。旧版玩家侧才有这段；敌方侧什么都不做 ——
         //   能量扣了、卡进弃牌堆了、SP 没出来、也没有任何提示。
@@ -1436,6 +1445,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
       }
     }
 
+    if (side === ENEMY && !remoteEnemy) return { ok: true, spCandidates, effect }
     return { ok: true, spCandidates }
   }, [addLog, resolveSpChoice])
 
@@ -1914,7 +1924,7 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
     return { defKilled, atkKilled, defShieldAbsorbed, atkShieldAbsorbed,
       defHpChange: defender.card.currentHp - defCard.currentHp,
       atkHpChange: attacker.card.currentHp - atkCard.currentHp,
-      defActualDmg: defender.actualDamage, atkActualDmg: attacker.actualDamage }
+      defActualDmg: defender.hpLost, atkActualDmg: attacker.hpLost }
   }
 
   // ★ 读值一律走 battleStateRef，不读渲染闭包（S0 收口，见文件顶部「读值真相源」注释）。

@@ -100,7 +100,9 @@ export function prepareHit(original, changes, slot, damage, ignoreShield) {
     const before = changes.reduce((current, update) => update(current), field)
     if (before[slot]?.uid !== original[slot].uid) return { field: before }
     const hit = settleCombatHit(before[slot], damage, ignoreShield)
-    return { ...hit, field: before.map((c, i) => i === slot ? hit.card : c) }
+    // 飘字只显示本次互击扣掉的生命。穿透等技能仍单独结算溢出伤害。
+    const hpLost = before[slot].currentHp - hit.card.currentHp
+    return { ...hit, hpLost, field: before.map((c, i) => i === slot ? hit.card : c) }
   }
   const hit = resolve(original)
   // Preserve any earlier queued field update when React batches two actions.

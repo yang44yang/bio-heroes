@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { useAppearance } from '../appearance/Appearance'
 import CardPortrait from '../appearance/CardPortrait'
+import { cavityOpening } from '../data/campaignEnemies.js'
 import { ALL_DEX_CARDS } from '../data/dexSets'
 
 import { motion, AnimatePresence } from 'framer-motion'
@@ -43,7 +44,9 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
   const next = lockedTarget && nextStageFor(lockedTarget.stage, lockedTarget.chapter, progress)
   const panorama = theme.chapterArt?.[chapter.id]
   const opponents = new Set([selectedStage?.enemyConfig?.bossPreplaced, ...(selectedStage?.enemyConfig?.deck || [])].filter(Boolean))
-  const encounterCards = [...opponents].slice(0, 3).map(id => ALL_DEX_CARDS.find(card => card.id === id)).filter(Boolean)
+  const encounterCards = [...opponents].slice(0, 3)
+    .map(id => cavityOpening.find(card => card.id === id) ?? ALL_DEX_CARDS.find(card => card.id === id))
+    .filter(Boolean)
 
   const totalStars = getTotalStars(progress)
   const maxStars = getMaxStars()

@@ -1,6 +1,8 @@
 // Bio Heroes 闯关战役数据
+import { cavityOpening } from './campaignEnemies.js'
 import { oceanChapter } from './oceanExpedition.js'
 
+const cavityOpeningIds = cavityOpening.map(card => card.id)
 const CAMPAIGN_STORAGE_KEY = 'bio-heroes-campaign'
 
 // ================================================================
@@ -50,7 +52,8 @@ export const campaignData = {
           type: 'battle',
           enemyConfig: {
             leaderHP: 12000,
-            deck: ['cavity_bacteria','cavity_bacteria','cavity_bacteria','salmonella_poison','salmonella_poison','salmonella_poison'],
+            openingIds: cavityOpeningIds,
+            deck: [...cavityOpeningIds, 'salmonella_poison', 'cavity_bacteria', 'salmonella_poison', 'salmonella_poison'],
             spDeck: [],
             aiStrength: 0.2,
             aiPersonality: 'aggressive',
@@ -60,7 +63,7 @@ export const campaignData = {
           dialogue: {
             before: [
               { speaker: 'enemy', emoji: '🦠', text: '我们是蛀牙菌军团！只要有糖吃，我们就能无限繁殖！', textEn: "We're the Cavity Bacteria Legion! Give us sugar and we'll multiply forever!" },
-              { speaker: 'player', emoji: '💬', text: '蛀牙菌也会还手。把对方队长的生命降到 0，我们就赢啦！', textEn: 'Cavity bacteria hit back. Bring their leader down to 0 HP to win!' },
+              { speaker: 'player', emoji: '💬', text: '遇到守卫，先打倒它。把对方队长的生命降到 0，我们就赢啦！', textEn: 'Defeat the guard when it appears. Bring their leader down to 0 HP to win!' },
             ],
             after: [
               { speaker: 'narrator', emoji: '🎓', text: '你知道吗？你的口腔里住着超过700种细菌！蛀牙菌会把糖变成酸来腐蚀牙齿，所以每天刷牙2次很重要！', textEn: 'Did you know? Over 700 species of bacteria live in your mouth! Cavity bacteria turn sugar into acid that erodes your teeth — brush twice a day!' },

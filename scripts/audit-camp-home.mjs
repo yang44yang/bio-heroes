@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { STARTER_COLLECTION, STARTER_EVENT_CARDS } from '../src/data/starterPack.js'
+import { starterDeck } from '../src/utils/starterDeck.js'
 import { SAVE_KEYS } from '../src/utils/saveManager.js'
 import { ALL_DEX_CARDS } from '../src/data/dexSets.js'
 
@@ -169,7 +170,7 @@ async function firstCampaign() {
   const second = page.locator('[data-opening-help="2"]')
   await second.waitFor({ timeout: 16000 })
   assert.equal(await page.locator('[data-bank-state]').count(), 0)
-  await page.locator('[data-side=enemy] [data-card-id="cavity_bacteria"]').first().waitFor()
+  await page.locator('[data-side=enemy] [data-card-id="cavity_scout"]').first().waitFor()
   await button(page, /进入攻击/).waitFor()
   const drawn = hand.and(page.locator('[data-opening-draw]'))
   assert.equal(await drawn.count(), 1)
@@ -181,6 +182,40 @@ async function firstCampaign() {
   assert.match(await second.innerText(), /手牌共 [45] 张，可用能量 2 点/)
   assert.doesNotMatch(await second.innerText(), /蓄能槽/)
   if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第二回合.png') })
+  assert.match(await second.innerText(), /白细胞/)
+  const row = side => page.locator('[data-field-area][data-side="' + side + '"]')
+  const withId = id => ({ has: page.locator('[data-card-id="' + id + '"]') })
+  const slot = (side, id) => row(side).locator(':scope > div').filter(withId(id)).first()
+  const face = part => part.locator('[data-face-action]').first().click()
+  await face(hand.filter(withId('white_blood_cell')))
+  await face(row('player').locator(':scope > div:not(:has([data-card-id]))'))
+  await click(/进入攻击/)
+  await face(slot('player', 'ant_soldier'))
+  await face(slot('enemy', 'cavity_scout'))
+  await click(/^A\. /)
+  await click(/^继续 ▶/)
+  await slot('enemy', 'cavity_scout').waitFor({ state: 'detached' })
+  await click(/^结束回合$/)
+  const third = page.locator('[data-opening-help="3"]')
+  await third.waitFor({ timeout: 20000 })
+  assert.match(await third.innerText(), /蛀牙守卫.*白细胞/)
+  const thirdBox = await third.boundingBox()
+  assert(thirdBox.y >= 0 && thirdBox.y + thirdBox.height <= height + 1, 'Guard tip visible before entering attack')
+  await click(/进入攻击/)
+  const white = slot('player', 'white_blood_cell')
+  await face(white)
+  const guard = slot('enemy', 'cavity_guard')
+  const preview = page.locator('.attack-forecasts').getByRole('button', { name: /蛀牙守卫/ }).locator('[data-attack-preview]')
+  await preview.waitFor()
+  assert.match(await preview.innerText(), /打掉\s*1500\s*自己剩\s*1040\s*可击倒/)
+  assert.equal(await page.locator('[data-leader-panel][data-attack-target]').count(), 0)
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '守卫预估.png') })
+  await face(guard)
+  await row('enemy').locator('[data-slot-float]').filter({ hasText: /^-1500$/ }).first().waitFor()
+  await white.getByLabel('攻击 3500', { exact: true }).waitFor()
+  await white.getByLabel('生命 1040/2000', { exact: true }).waitFor()
+  await guard.waitFor({ state: 'detached' })
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '击倒守卫.png') })
   // Revisiting the first battle should allow an intentional pass, including in classic mode.
   await page.reload()
   await click('继续探险')
@@ -194,7 +229,7 @@ async function firstCampaign() {
   assert.equal(await hand.count(), held)
   assert.equal(await confirm.count(), 0)
   await page.context().close()
-  console.log('PASS first three lessons to 2-1, recover selection, place partner and deliberately pass in classic')
+  console.log('PASS first three lessons to 2-1, place Ant, survive the guard, gain 500 ATK and deliberately pass in classic')
 }
 
 // Use the real campaign entry with a saved deck that deliberately contains no Ant.
@@ -409,6 +444,75 @@ async function collectionAndDecks() {
   await page.context().close()
 }
 
+// Full deck, another slot with a draft, and a ten-pull in the same phone viewport.
+async function drawToDeck() {
+  const collection = Object.fromEntries([...STARTER_COLLECTION, ...STARTER_EVENT_CARDS].map(id => [id, 1]))
+  const team = { name: '我的伙伴', main: starterDeck('free', collection).main, sp: [], savedAt: 10 }
+  const drafts = [{ main: ['bee_worker'], sp: [] }]
+  const page = await open(390, 844, Object.entries({
+    economy: { collection, coins: 3975 }, decks: [null, team], 'deck-drafts': drafts,
+  }).map(([key, data]) => ({ name: 'bio-heroes-' + key, value: JSON.stringify(data) })))
+  await page.locator('.camp-draw').click()
+  await button(page, /十连抽/).evaluate(async btn => {
+    const random = Math.random
+    let i = 0
+    Math.random = () => i++ % 2 === 0 ? .95 : (i * .082) % 1
+    try {
+      btn.click()
+      await navigator.locks?.request('bio-heroes-economy', () => {})
+    } finally { Math.random = random }
+  })
+  const quiz = button(page, /^A\./)
+  const skip = button(page, /跳过全部/)
+  await quiz.or(skip).first().waitFor({ timeout: 20000 })
+  if (await quiz.isVisible()) {
+    await quiz.click()
+    await button(page, /继续抽卡/).click()
+  }
+  await skip.click()
+  const summary = page.locator('.draw-summary')
+  const reward = page.locator('.reward-panel button').last()
+  for (let i = 0; i < 10 && !await summary.isVisible(); i++) {
+    await summary.or(reward).first().waitFor()
+    if (await reward.isVisible()) await reward.click()
+  }
+  await summary.waitFor()
+  const draw = summary.locator('[data-pull-result]')
+  const edit = summary.locator('.draw-action')
+  assert.equal(await draw.count(), 10)
+  for (const item of [draw.first(), draw.last(), edit]) {
+    const box = await item.boundingBox()
+    assert(box.y >= 0 && box.y + box.height <= 844, 'Draw results and editor link visible together')
+  }
+  const wallet = await stored(page, 'economy')
+  await edit.click()
+  const editor = page.locator('.deck-editor')
+  assert.equal(await editor.locator('h2').innerText(), team.name)
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  const pick = editor.locator('.draw-strip [data-choice]:enabled').first()
+  const id = await pick.getAttribute('data-choice')
+  assert(!team.main.includes(id))
+  await pick.click()
+  const dialog = page.locator('.draw-replace')
+  await dialog.locator('.draw-cancel').click()
+  assert.deepEqual(await stored(page, 'deck-drafts'), drafts)
+  await pick.click()
+  await dialog.locator('[data-choice]').first().click()
+  assert.deepEqual((await stored(page, 'decks'))[1], team)
+  assert((await stored(page, 'deck-drafts'))[1].main.includes(id))
+  await button(page, /保存/).click()
+  await page.locator('.draw-notice').waitFor()
+  const saved = (await stored(page, 'decks'))[1]
+  assert(saved.main.includes(id) && saved.main.length === 25)
+  assert.deepEqual((await stored(page, 'deck-drafts'))[0], drafts[0])
+  await button(page, /返回抽卡结果/).click()
+  await summary.waitFor()
+  assert.equal(await draw.count(), 10)
+  assert.deepEqual(await stored(page, 'economy'), wallet)
+  await page.context().close()
+  console.log('PASS ten-pull, direct editor, cancel, swap, save and return to the same results')
+}
+
 async function deckRarityTabs() {
   const collection = { bee_worker: 1, sp_trex: 1 }
   const page = await open(390, 844, [{ name: 'bio-heroes-economy', value: JSON.stringify({ collection }) }])
@@ -526,7 +630,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, starterTeams, collectionAndDecks, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, starterTeams, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

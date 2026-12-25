@@ -1,0 +1,65 @@
+.draw-summary, .draw-overlay, .draw-choices, .draw-notice {
+  --paper-draw: var(--modal-sheet, #1f2937);
+  --ink-draw: var(--modal-title, #fff3c9);
+  --copy-draw: var(--modal-copy, #e0e7ff);
+  --wash-draw: var(--modal-well, #111827);
+  --line-draw: var(--modal-line, #45576f);
+  --accent-draw: var(--modal-button, #16694d);
+  --on-draw: var(--modal-on-button, #fff);
+  color: var(--copy-draw);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.draw-summary { width: min(100%, 610px); scroll-margin-top: 12px; outline: none; }
+.draw-summary header { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.draw-summary h2, .draw-choices h3, .draw-replace h3 {
+  color: var(--ink-draw); font-size: 17px; font-weight: 650;
+}
+.draw-summary p { margin: 6px 0 12px; }
+/* 十连已经翻过牌，结果立即可点。详情与技能可点进卡片查看。 */
+[data-ui-theme=watercolor] .draw-summary [data-multi-draw] {
+  grid-template-columns: repeat(auto-fit, minmax(min(106px, 30%), 1fr)); gap: 8px;
+}
+[data-ui-theme=watercolor] .draw-summary [data-multi-draw] .specimen-image {
+  aspect-ratio: auto; height: clamp(52px, 10dvh, 95px);
+}
+[data-ui-theme=watercolor] .draw-summary [data-multi-draw] .specimen-image img { object-fit: cover; }
+[data-ui-theme=watercolor] .draw-summary [data-multi-draw] .specimen-copy small,
+[data-ui-theme=watercolor] .draw-summary [data-multi-draw] [data-pull-result] > :last-child { display: none; }
+.draw-action, .draw-cancel {
+  display: block; padding: 10px 14px; border-radius: 12px;
+  background: var(--accent-draw); color: var(--on-draw); min-height: 44px; font-weight: 650;
+}
+.draw-choices, .draw-notice {
+  margin-bottom: 12px; padding: 12px; background: var(--paper-draw);
+  border-radius: 14px; border: 1px solid var(--line-draw);
+}
+.draw-choices [role=status] { font-weight: 600; margin-top: 8px; }
+.draw-choices .draw-action { width: 100%; margin-top: 8px; }
+.draw-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 8px 0 4px; }
+.draw-strip > button { flex: 0 0 min(44%, 158px); scroll-snap-align: start; }
+.draw-strip > button:only-child { flex-basis: min(100%, 260px); }
+.draw-overlay {
+  position: fixed; inset: 0; background: #101b25ac; z-index: 205;
+  display: grid; place-items: center; padding: 12px;
+}
+.draw-replace {
+  width: min(100%, 600px); padding: 16px; border-radius: 20px; background: var(--paper-draw);
+  display: flex; flex-direction: column; gap: 10px; max-height: 90dvh; overflow: hidden;
+}
+.draw-options {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(135px, 46%), 1fr));
+  gap: 8px; overflow-y: auto; overscroll-behavior: contain; padding: 3px;
+}
+button[data-choice] {
+  display: flex; gap: 6px; align-items: center; text-align: left; min-width: 0;
+  min-height: 64px; padding: 6px; border-radius: 10px; border: 1px solid var(--line-draw);
+  color: var(--copy-draw); background: var(--wash-draw);
+}
+button[data-choice]:enabled:is(:hover,:focus-visible) { border-color: var(--accent-draw); }
+button[data-choice]:disabled { opacity: .72; }
+button[data-choice] :is(strong, small) { display: block; }
+button[data-choice] small { font-size: 12px; }
+button[data-choice] .card-portrait { width: 34px; height: 44px; flex: none; border-radius: 8px; object-fit: cover; }
+.draw-cancel { width: 100%; flex: none; background: var(--wash-draw); color: var(--copy-draw); }

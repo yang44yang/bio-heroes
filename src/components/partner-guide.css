@@ -1,0 +1,47 @@
+.rally-options, .partner-feedback, .platelet-prompt {
+  --partner-paper: #1e293b;
+  --partner-ink: #f1f5f9;
+  --partner-accent: #036954;
+  --partner-edge: #7c9eab;
+  color: var(--partner-ink);
+  background: var(--partner-paper);
+  border: 1px solid var(--partner-edge);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+[data-ui-theme=watercolor] :is(.rally-options, .partner-feedback, .platelet-prompt) {
+  --partner-paper: #fffdf5;
+  --partner-ink: #284436;
+  --partner-accent: #365e4e;
+  --partner-edge: #8da592;
+}
+.rally-options { margin: 0 3px 4px; padding: 7px; }
+.rally-options > p { margin-bottom: 5px; }
+.rally-buttons, .rally-partners { display: flex; gap: 6px; }
+.rally-partners { flex: 1; min-width: 0; overflow-x: auto; }
+.rally-buttons button, .platelet-prompt button {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--partner-edge);
+  padding: 5px 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.rally-partners button { flex: 1 0 auto; }
+.rally-buttons > button { min-width: 33%; }
+.rally-buttons button[aria-pressed=true], .platelet-prompt button:first-of-type {
+  color: #fff;
+  background: var(--partner-accent);
+  border-color: transparent;
+}
+.rally-buttons button:focus-visible { outline: 3px solid #efab43; outline-offset: -3px; }
+.platelet-prompt { max-width: 340px; padding: 19px; text-align: center; }
+.platelet-prompt h2 { font-weight: 700; font-size: 18px; }
+.platelet-prompt p { margin: 10px 0; }
+.platelet-prompt button { width: 100%; margin-top: 7px; }
+.partner-feedback { padding: 8px 10px; font-weight: 600; border-left: 5px solid #479e95; }
+[data-field-area] [data-partner-target] { outline: 3px solid #39988c; outline-offset: 1px; }
+/* The banner names the skill result. Keep the animation, without a second label under ⓘ. */
+[data-partner-target] .slot-feedback :is([data-cue=summon], [data-cue=shield]) b { display: none; }

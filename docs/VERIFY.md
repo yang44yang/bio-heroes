@@ -61,7 +61,9 @@ fi
 - 量布局别信截图，读 `getBoundingClientRect()`：一次 JS 调用就能把容器/卡槽/比例/溢出/滚动条全测完。
 - 走查教学和战斗时，从游戏入口开始，按屏幕上的按钮名称、对话框或已有的格位标记定位。打开详情再关闭，确认教学仍在原步骤、原选靶仍可继续。这样更换渲染框架后，同一套操作仍能验收。
 - `node scripts/audit-watercolor-lessons.mjs http://127.0.0.1:4174/` 走完五课，检查同一块战场上的亮区、能量预览、六格宽度和毕业奖励。另跑一次 `QA_SIZE=320x568 QA_EXPENSIVE=1` 验证第二课先出白细胞。
-- `QA_URL=http://127.0.0.1:4174/ QA_CASE=firstCampaign node scripts/audit-camp-home.mjs` 从新档走到 2-1 第二回合，检查蚂蚁起手、选牌确认和直接结束回合，再重玩验证换牌。改用 `QA_CASE=starterTeams` 可检查前五关、自己选队、缺卡借队和草稿保留。用 `QA_SIZE=320x568` 和 `QA_SIZE=1024x768` 复查换牌布局和首战手牌可见性。去掉 `QA_CASE` 可检查完整流程，联机部分需要本机中继。浏览器走查脚本可用 `PLAYWRIGHT_MODULE` 和 `BROWSER_CHANNEL` 指定本机 Playwright 与浏览器。
+- `QA_URL=http://127.0.0.1:4174/ QA_CASE=firstCampaign node scripts/audit-camp-home.mjs` 从新档走到 2-1 第三回合，检查蚂蚁起手、选牌确认、守护选靶、1500 扣血飘字、白细胞剩余 1040 生命及 3500 攻击，再重玩验证换牌和直接结束回合。改用 `QA_CASE=starterTeams` 可检查前五关、自己选队、缺卡借队和草稿保留。用 `QA_SIZE=320x568` 和 `QA_SIZE=1024x768` 复查换牌布局和首战手牌可见性。去掉 `QA_CASE` 可检查完整流程，联机部分需要本机中继。浏览器走查脚本可用 `PLAYWRIGHT_MODULE` 和 `BROWSER_CHANNEL` 指定本机 Playwright 与浏览器。
+- `QA_URL=http://127.0.0.1:4174/ QA_CASE=drawToDeck node scripts/audit-camp-home.mjs` 检查 390×844 十连抽、跳过新卡介绍、直接进入满编卡组、取消和确认替换、保存及返回同批结果。确认钱包、收藏和另一槽的草稿保持不变。
+- 在 2-2 用推荐队先选血小板，点空位后切回蚂蚁，第 2 回合放血小板。核对目标与实际护盾。对手随机使用「感染爆发」，观察讲解条、两次毒发、加速和毒发倒下。初始手牌有两只蚂蚁时分别试召集和保留，确认只花 1 点能量。可用 `node scripts/test-enemy-actions.mjs` 和 `node scripts/test-partner-play.mjs` 复测固定场面。
 - `node scripts/audit-watercolor-skills.mjs` 使用 Vite 在内存中构建技能检查，用隔离浏览器跑实际战斗。另在两种主题选中红细胞攻击蛀牙菌，查看详情再关闭，确认打掉 1200、自己剩 100，选靶时不遮住卡面。对方有守护时普通卡只能预览守护目标。
 - 联机测试要在客人提交后暂缓向客人投递房主的回包。确认只有等待状态，恢复后才有对错、讲解和攻击结果。电脑连续出击时，分别尝试加速、打开详情、取消退出和直接离开，核对每位伙伴至多出击一次，正常结束时只交接一次。
 - 教学的 hook（`bubbleRef`/`arrow`/`useLayoutEffect`）必须在所有早期 return 之前，放错是 React #310，只有 preview 走查能发现。

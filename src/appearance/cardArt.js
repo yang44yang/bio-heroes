@@ -1,5 +1,7 @@
-// Skill-generated units keep their runtime identity but inherit the source illustration.
+// Campaign and skill-generated units keep their runtime identity but inherit the source illustration.
 const equivalents = {
+  cavity_scout: 'cavity_bacteria',
+  cavity_guard: 'cavity_bacteria',
   covid_clone: 'covid_invader',
   ecoli_clone: 'ecoli_thug',
   tut_weak_病原兵A: 'tutorial_soldier',

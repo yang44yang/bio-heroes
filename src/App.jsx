@@ -12,6 +12,7 @@ import { useEconomy } from './hooks/useEconomy'
 import { useDailyChallenge } from './hooks/useDailyChallenge'
 import { claimGraduationReward } from './data/tutorialData'
 import { campaignData, loadCampaignProgress } from './data/campaignData'
+import { cavityOpening } from './data/campaignEnemies.js'
 import { oceanChapter } from './data/oceanExpedition'
 import cards from './data/cards'
 import eventCards from './data/eventCards'
@@ -60,7 +61,7 @@ function LoadingFallback() {
 }
 
 // 根据 cardId 从数据中找到卡牌
-const allCards = [...cards, ...eventCards, ...spCards]
+const allCards = [...cards, ...eventCards, ...spCards, ...cavityOpening]
 function findCard(id) {
   return allCards.find(c => c.id === id)
 }
@@ -94,7 +95,7 @@ export default function App() {
   })
   const [selectedDeck, setSelectedDeck] = useState(null)
   const [testArenaConfig, setTestArenaConfig] = useState(null) // 🧪 测试场：直接摆盘配置
-  const [highlightCardIds, setHighlightCardIds] = useState([])
+  const currentDeckSlot = useRef(null)
   const [tutorialStartLevel, setTutorialStartLevel] = useState(null) // 从闯关跳转时指定教学关卡
   const [pendingSpUnlock, setPendingSpUnlock] = useState(null) // Boss 通关后弹解锁庆祝
   const [pendingAchievements, setPendingAchievements] = useState([]) // 战斗/答题成就弹窗 FIFO 队列
@@ -144,6 +145,7 @@ export default function App() {
         _campaignEnemy: {
           stageId: stageConfig.stageId,
           playerOpeningIds: deck?.openingIds,
+          enemyOpeningIds: stageConfig.enemyConfig.openingIds,
           deck: enemyDeck,
           spDeck: enemySpDeck,
           leaderHP: stageConfig.enemyConfig.leaderHP,
@@ -401,11 +403,11 @@ export default function App() {
             economy={economy}
             onGotoDaily={() => setScreen('daily')}
             initialResults={previousPull.current}
-            onGotoDeckBuilder={(cardIds, results) => {
+            onGotoDeckBuilder={results => {
               previousPull.current = results
-              setManageDecks(false)
+              pendingCampaignRef.current = null
+              setManageDecks(true)
               deckOrigin.current = 'gacha'
-              setHighlightCardIds(cardIds || [])
               setScreen('deckBuilder')
             }}
           />
@@ -417,7 +419,6 @@ export default function App() {
           <DeckBuilder
             manageOnly={manageDecks}
             onBack={() => {
-              setHighlightCardIds([])
               pendingCampaignRef.current = null
               setScreen(deckOrigin.current)
             }}
@@ -425,8 +426,9 @@ export default function App() {
             recommendedFactions={pendingCampaignRef.current?.playerConfig?.recommendedFactions}
             starterStage={pendingCampaignRef.current?.stageId ?? (deckOrigin.current === 'title' ? 'free' : null)}
             collection={economy.collection}
-            highlightCardIds={highlightCardIds}
-            onHighlightExpire={() => setHighlightCardIds([])}
+            drawnCards={deckOrigin.current === 'gacha' ? previousPull.current : undefined}
+            currentSlot={currentDeckSlot.current}
+            onUseSlot={i => { currentDeckSlot.current = i }}
           />
         )}
         {screen === 'collection' && (
