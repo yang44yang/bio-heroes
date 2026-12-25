@@ -498,7 +498,6 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
         }
         // === Sprint 24 新增 ===
         case 'REPAIR_POWER_BANK': {
-          if (!introRules().bank) break
           send({ type: 'POWERBANK_RESTORE', side })
           if (evt.message) addLog(evt.message)
           break
@@ -839,10 +838,6 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   // ----------------------------------------------------------------
   function processEndPhase(side) {
     const energy = battleStateRef.current[side].energy
-    if (!introRules().bank) {
-      if (energy > 0) dispatch({ type: 'ENERGY_SET', side, value: 0 })
-      return
-    }
     const pb = battleStateRef.current[side].powerBank
 
     if (pb.intact && energy > 0) {
@@ -860,7 +855,6 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
   //  Power Bank：打破释放能量
   // ----------------------------------------------------------------
   const breakPowerBank = useCallback((side) => {
-    if (!introRules().bank) return 0
     const pb = battleStateRef.current[side].powerBank
     if (!pb.intact || pb.stored <= 0) return 0
 
@@ -1175,10 +1169,8 @@ export function useBattle({ remoteEnemy = false, trialQuizIds } = {}) {
             })
             return { ...c, atk: c.atk + card.effectValue, statuses }
           }))
-          // 前两关没有蓄能槽，科技革命的 5 点改为本回合直接可用。
-          const bank = introRules().bank
-          dispatch({ type: bank ? 'POWERBANK_ADD' : 'ENERGY_ADD', side, amount: 5 })
-          addLog(`✨ ${card.name}：全队攻击增加 ${card.effectValue} 点（持续 ${turns} 回合），${bank ? '蓄能槽' : '本回合'}增加 5 点能量！`)
+          dispatch({ type: 'POWERBANK_ADD', side, amount: 5 })
+          addLog(`✨ ${card.name}：全队攻击增加 ${card.effectValue} 点（持续 ${turns} 回合），蓄能槽增加 5 点能量！`)
         }
         return { success: true }
       }

@@ -367,8 +367,8 @@ export const LEVEL_4 = {
     'But there\'s a secret weapon — the Power Bank!',
     'Unused energy is saved automatically. When you\'ve stored enough, release it all at once!',
   ],
-  summary: '🎓 你学会了用蓄能槽存下没花完的能量，需要时一次取出。这一关取出能量后，蓄能槽就坏了。',
-  summaryEn: '🎓 You learned: saving energy in the Power Bank, choosing the right moment to break it, flooding the field in one turn. Note: once broken, the Power Bank is gone for the rest of the battle!',
+  summary: '🎓 你学会了用蓄能槽存下没花完的能量，需要时一次取出。这局只能取一次，多攒点再用。',
+  summaryEn: '🎓 Leftover energy goes into your bank. You can use it only once this battle, so save up for a big turn!',
   playerEnergy: 2,
   playerLeaderHp: 30000,
   enemyLeaderHp: 15000,
@@ -452,8 +452,8 @@ export const LEVEL_4 = {
     {
       id: 'break_pb',
       highlight: 'power_bank_break',
-      text: '点「用掉存的能量」，一次取出全部。用过后，修好蓄能槽才能再存。',
-      textEn: 'Tap “Use saved energy” to take it all out. The bank needs repair before it can save again.',
+      text: '这局只能取一次。现在攒够了，点「用掉存的能量」，一次全取出！',
+      textEn: 'You can use the bank once this battle. You’ve saved enough! Tap “Use saved energy” to take it all.',
       waitFor: 'break_power_bank',
     },
     {

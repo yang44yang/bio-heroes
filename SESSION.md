@@ -1,5 +1,11 @@
 # 生物英雄传 · 当前交接
 
+## 2026-12-25 · 首战恢复蓄能与实心金星，本地通过，尚未上线
+
+- 2-1、2-2 从第一回合起双方可存能和一次取出。基础三课仍不显示，选修第四课可练习，2-3 专门解释用法，2-5 开始环境事件。关卡列表和详情显示最高星数，战果显示本局星数。[玩法](docs/game-rules.md#前五关的推荐队)
+- 99 套测试、lint、构建和 397 项技能检查通过。隔离浏览器复现第一格听诊器、蓄能槽 0，另测连存 10 后第五回合从 5 变 15。覆盖两套主题、旧存档、联机双方。用 `QA_CASE=bankBurst` 和 `QA_CASE=starsAndBank` 复测。[验证](docs/VERIFY.md) · [变更记录](CHANGELOG.md)
+- 正式站仍为下条记录的 `ba7c93e`。待发布并用真机观察孩子会不会留能量、什么时候取。其余试玩反馈（对手节奏、失败提示、抽牌可见性和日志）尚未处理。
+
 ## 2026-12-25 · 首战到换牌的五项试玩反馈，双站已上线
 
 - 上海时间 13:13，[正式站](https://bio.impermanence.cc/)和[原网址](https://bio.socialcontract.capital/)从 `b726bfd` 升级到 [ba7c93e](https://github.com/yang44yang/bio-heroes/commit/ba7c93e49ccedbe5b7f973a951b19e74ab65ac87)，入口 `index-BpmgdKSL.js`。本地 99 套测试、lint、构建和 GitHub CI 通过。双站各 228 项核验通过，旧页面、离线升级、合成存档及跨站联机已回验。仅发布前端。[备份与回退](CHANGELOG.md)

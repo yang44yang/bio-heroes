@@ -50,7 +50,7 @@
 :is(.field-resources,.lesson-resources) [data-bank-state=broken] { color: #59655e; border-style: dashed; background: transparent; }
 :is(.field-resources,.lesson-resources) .stored-energy b { font-weight: 500; }
 :is(.field-resources,.lesson-resources) i,.guard-seal i { font-style: normal; }
-.field-resources button { margin-left: auto; min-height: 28px; padding: 2px 7px; border: 1px solid #809c89; border-radius: 5px; background: #fafbf1; color: #355544; }
+.field-resources button { margin-left: auto; min-height: 44px; padding: 2px 7px; border: 1px solid #809c89; border-radius: 5px; background: #fafbf1; color: #355544; }
 [data-battle-container][data-board-layout=field-guide] [data-vs-divider] { display: none; }
 [data-battle-container][data-board-layout=field-guide] [data-field-area] {
   display: grid; grid-template-columns: var(--field-columns); gap: clamp(3px,.75vw,7px);

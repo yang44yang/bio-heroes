@@ -11,6 +11,12 @@
 .energy-preview { border-inline-start: 1px solid #b18e43; padding-inline-start: 6px; font-size: 12px; }
 [data-resources=enemy] .turn-energy { background: #faf2db; border-color: #d6c9a9; font-size: 12px; padding: 2px 6px; }
 [data-resources=enemy] .turn-energy b { font-size: inherit; }
+.turn-energy[data-bank-gain] { background: #ffdd75; box-shadow: 0 0 0 2px #c8891d; }
+.bank-gain { padding: 2px 6px; border-radius: 5px; background: #764400; color: white; font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .turn-energy[data-bank-gain] { animation: bank-burst .65s ease-out; }
+}
+@keyframes bank-burst { 35% { box-shadow: 0 0 0 3px #ca8305, 0 0 16px 5px #ffcb45; } }
 @keyframes energy-change { 45% { transform: scale(1.24); } }
 @media (prefers-reduced-motion: reduce) { .turn-energy > b { animation: none; } }
 @media (max-width: 480px) {

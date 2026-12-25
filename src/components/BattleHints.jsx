@@ -21,8 +21,8 @@ function saveHintSeen(hintId) {
 // 提示定义
 const HINTS = {
   power_bank: {
-    zh: '🔋 回合结束时，没花完的能量会存起来。点「用掉存的能量」一次取出，修好蓄能槽才能再存。',
-    en: '🔋 Leftover energy is saved each turn. Tap “Use saved energy” to take it all. Repair the bank to save again.',
+    zh: '🔋 没花完的能量会存起来。通常一局只能取一次，多攒点再用。',
+    en: '🔋 Leftover energy is saved each turn. You usually get one use per battle, so save up first.',
     once: true,
   },
   sp_card: {

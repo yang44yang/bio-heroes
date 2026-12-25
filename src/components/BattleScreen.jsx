@@ -41,26 +41,6 @@ import cards from '../data/cards'
 import { useAppearance } from '../appearance/Appearance'
 import { useLanguage } from '../i18n/LanguageContext'
 
-// 前两关自组牌也可能带有和蓄能槽相关的卡，只调整战斗内的说明。
-const introSkillText = {
-  'ATP Burst': 'battle.introATP',
-  'Photosynthesis Burst': 'battle.introSunlight',
-  'Universal Revival': 'battle.introRevival',
-}
-function introCard(card, t) {
-  if (card.effectTarget === 'all_friendly_buff_and_powerbank') {
-    return { ...card, effectDescription: t('battle.directEnergyEvent', { atk: card.effectValue, turns: card.effectTurns }) }
-  }
-  if (!card.skills?.some(skill => introSkillText[skill.nameEn])) return card
-  return {
-    ...card,
-    skills: card.skills.map(skill => {
-      const key = introSkillText[skill.nameEn]
-      return key ? { ...skill, description: t(key) } : skill
-    }),
-  }
-}
-
 function getBattleResult(battle) {
   const { quizCorrect, quizTotal } = battle.latest.battleStats
   return {
@@ -283,14 +263,24 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     }
   }, [battle, onBattleEnd])
 
-  // Power Bank 充能音效（检测 stored 增加）
-  const prevPlayerBank = useRef(0)
+  // 按实际结算播放取能反馈，联机客人等房主回传后再显示。
+  const { stored, intact } = battle.playerPowerBank
+  const prevPlayerBank = useRef({ stored: 0, intact: true })
+  const [bankGain, setBankGain] = useState(0)
   useEffect(() => {
-    if (battle.playerPowerBank.stored > prevPlayerBank.current && battle.playerPowerBank.intact) {
-      playSound('bankCharge')
+    const prev = prevPlayerBank.current
+    if (intact && stored > prev.stored) playSound('bankCharge')
+    if (!intact && prev.intact && prev.stored > 0) {
+      playSound('bankBreak')
+      setBankGain(prev.stored)
     }
-    prevPlayerBank.current = battle.playerPowerBank.stored
-  }, [battle.playerPowerBank.stored, battle.playerPowerBank.intact])
+    prevPlayerBank.current = { stored, intact }
+  }, [stored, intact])
+  useEffect(() => {
+    if (!bankGain) return
+    const timer = setTimeout(() => setBankGain(0), 1500)
+    return () => clearTimeout(timer)
+  }, [bankGain])
 
   // === 工具：延迟 ===
   const delay = (ms) => new Promise(r => setTimeout(r, ms))
@@ -680,8 +670,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const selectedHand = playerHand.hand[selectedHandIdx]
   const previewCost = isMainPhase ? selectedHand?.cost : undefined
   const firstCampaign = !remoteEnemy && campaignConfig?.stageId === 'stage_2_1'
-  const showBank = intro.bank
-  const displayHand = showBank ? playerHand.hand : playerHand.hand.map(card => introCard(card, t))
+  // 联机客人看不到完整觉醒区。单人只看本局还能上场的世界树。
+  const canRepairBank = !remoteEnemy && battle.playerSpDeck.some(card => card.id === 'sp_world_tree')
+  const bankRule = t(remoteEnemy ? 'battle.bankGeneric' : canRepairBank ? 'battle.bankTree' : 'battle.bankOnce')
+  const releaseTitle = t('battle.bankRelease', { rule: bankRule })
   // Remember the top card before the normal draw, then name it only if it reached the hand.
   // A skill can also change the hand size or add energy at the start of the turn.
   const [openingUid, setOpeningUid] = useState(null)
@@ -708,18 +700,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       openingHelp = t('battle.faceCavityGuard')
     }
   }
-  // 2-3 只在玩家能操作时介绍。第一次攒够能量可能在第 2 回合以后。
-  const [firstDeposit, setFirstDeposit] = useState(null)
-  const stored = battle.playerPowerBank?.stored
-  useEffect(() => {
-    if (!intro.introduceBank) return
-    if (battle.turn === 1 && isMulliganPhase) setFirstDeposit(null)
-    else if (isMainPhase && stored > 0 && firstDeposit == null) setFirstDeposit(battle.turn)
-  }, [intro.introduceBank, isMulliganPhase, isMainPhase, battle.turn, stored, firstDeposit])
-  const bankHelp = intro.introduceBank && isMainPhase && !selectedHand && battle.playerPowerBank?.intact && (
-    firstDeposit === battle.turn && stored > 0 ? t('battle.bankReady', { n: stored })
-      : battle.turn === 1 && !battle.playerField.some(Boolean) ? t('battle.openingBank') : null
-  )
   const confirmingSkip = Boolean(isMainPhase && selectedHand && pendingSkip
     && pendingSkip.uid === selectedHand.uid && pendingSkip.turn === battle.turn)
   const skipDialog = useDialogFocus(confirmingSkip, () => setPendingSkip(null))
@@ -787,11 +767,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   useEffect(() => {
     if (battle.turn <= hintTurnRef.current) return
     hintTurnRef.current = battle.turn
-    if (battle.turn === 2 && showBank && !intro.introduceBank && battle.playerPowerBank?.intact) showHint('power_bank')
+    if (battle.turn === 2 && !intro.introduceBank && battle.playerPowerBank?.intact) showHint('power_bank')
     // 第一次手牌有锁定的 SSR
     const hasLockedSSR = playerHand.hand.some(c => c.rarity === 'SSR' && !canPlayWithMarkers(c, battle.playerDiscard))
     if (hasLockedSSR) showHint('ssr_locked')
-  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint, showBank, intro.introduceBank])
+  }, [battle.turn, battle.playerPowerBank, battle.playerDiscard, playerHand.hand, showHint, intro.introduceBank])
 
   useEffect(() => {
     // 第一次遇到守护卡
@@ -813,6 +793,19 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 短屏要同时看得到出牌区和首战前三回合的提示。
   const boardRef = useRef(null)
   const partnerAction = partner.hint || !!partner.controls
+  // 首次存能时给一句提醒。若抽牌、守护或加盾教学正在进行，等到空闲再说。
+  const [firstDeposit, setFirstDeposit] = useState(null)
+  const canExplainBank = intro.introduceBank && isMainPhase && intact
+    && !selectedHand && !openingHelp && !partnerAction
+  useEffect(() => {
+    if (isMulliganPhase) setFirstDeposit(null)
+    else if (canExplainBank && stored > 0 && firstDeposit == null) setFirstDeposit(battle.turn)
+  }, [isMulliganPhase, canExplainBank, battle.turn, stored, firstDeposit])
+  const bankHelp = canExplainBank && (
+    firstDeposit === battle.turn && stored > 0 ? t('battle.bankReady', { n: stored, rule: bankRule })
+      : intro.explainBankAtStart && battle.turn === 1 && !battle.playerField.some(Boolean)
+        ? t('battle.openingBank', { rule: bankRule }) : null
+  )
   useLayoutEffect(() => {
     if (bankHelp) {
       boardRef.current?.querySelector('[data-bank-help]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
@@ -825,13 +818,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     if (layout) reveal(aiming ? '[data-attack-target]' : '.field-actions')
   }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming, bankHelp, partnerAction])
 
-  const releaseBank = () => {
-    const released = battle.breakPowerBank('player')
-    if (released > 0) {
-      playSound('bankBreak')
-      showFloat('player', -1, `💥+${released}⚡`, 'text-yellow-400')
-    }
-  }
+  const releasePreview = t(canRepairBank || remoteEnemy ? 'battle.bankPreview' : 'battle.bankOncePreview', {
+    from: battle.playerEnergy, to: battle.playerEnergy + stored,
+  })
+  const releaseBank = () => battle.breakPowerBank('player')
 
   // Power Bank 能量条组件
   const PowerBankBar = ({ powerBank, side, canBreak }) => {
@@ -867,7 +857,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           />
           <span className="absolute inset-0 flex items-center justify-center text-[9px] sm:text-[11px] font-black text-white"
             style={{ textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>
-            {intact ? (stored > 0 ? `⚡${stored}` : '') : t('battle.pb.broken')}
+            {intact ? `⚡${stored}` : t('battle.pb.broken')}
           </span>
         </div>
         {canBreak && intact && stored > 0 && (
@@ -879,9 +869,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             animate={stored >= 20 ? { scale: [1, 1.08, 1] } : {}}
             transition={stored >= 20 ? { repeat: Infinity, duration: 1 } : {}}
             whileTap={{ scale: 0.9 }}
-            onClick={releaseBank}
+            title={releaseTitle} onClick={releaseBank}
           >
             {t('battle.pb.break')} +{stored}
+            <span className="block">{releasePreview}</span>
           </motion.button>
         )}
       </div>
@@ -1187,7 +1178,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>}
 
       {/* 敌方 Power Bank */}
-      {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={showBank && battle.enemyPowerBank} /> : showBank && (
+      {layout ? <layout.Resources side="enemy" energy={battle.enemyEnergy} bank={battle.enemyPowerBank} /> : (
         <div className="flex-none py-1"><PowerBankBar powerBank={battle.enemyPowerBank} side="enemy" canBreak={false} /></div>
       )}
 
@@ -1332,7 +1323,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {/* 玩家 Power Bank */}
-      {!layout && showBank && playerBank}
+      {!layout && playerBank}
 
       {/* 弃牌堆阵营标记 */}
       {(() => {
@@ -1350,8 +1341,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         )
       })()}
 
-      {layout && <layout.Resources side="player" energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost}
-        bank={showBank && battle.playerPowerBank} onRelease={isMainPhase ? releaseBank : undefined} />}
+      {layout && <layout.Resources side="player" energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost} bankGain={bankGain}
+        bank={battle.playerPowerBank} releaseTitle={releaseTitle} releasePreview={releasePreview}
+        onRelease={isMainPhase ? releaseBank : undefined} />}
       {/* 玩家主人面板 */}
       {!layout && playerLeader}
 
@@ -1373,7 +1365,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
           endPlayLabel={endPlayLabel} aiming={aiming} hasGuard={hasEnemyGuard} attacker={selectedAttacker}/>}
         <div className="flex flex-wrap items-center gap-1 sm:gap-2 px-1">
-          {!layout && <TurnEnergy energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost}/>}
+          {!layout && <TurnEnergy energy={battle.playerEnergy} capacity={battle.turn} cost={previewCost} bankGain={bankGain}/>}
           <span className="text-[10px] sm:text-xs text-gray-400">{t('battle.hand')}({playerHand.hand.length})</span>
           <span className="text-[10px] sm:text-xs text-gray-600">{t('battle.deckPile')}{playerHand.drawPileCount}</span>
           {isMainPhase && selectedHandIdx !== null && playerHand.hand[selectedHandIdx]?.type === 'event' && (
@@ -1423,7 +1415,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           )}
         </AnimatePresence>
         <div className="flex-1 flex gap-1 sm:gap-2 overflow-x-auto items-center px-1 snap-x">
-          {displayHand.map((card, i) => {
+          {playerHand.hand.map((card, i) => {
             const canAfford = card.cost <= battle.playerEnergy
             const markerOk = card.type === 'event' || canPlayWithMarkers(card, battle.playerDiscard)
             return (
@@ -1644,7 +1636,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {/* 换卡界面 */}
       {isMulliganPhase && !conundrumPending && !currentDialogues?.length && createPortal(
-        <OpeningHand hand={displayHand} deckCount={playerHand.drawPileCount + playerHand.hand.length}
+        <OpeningHand hand={playerHand.hand} deckCount={playerHand.drawPileCount + playerHand.hand.length}
           energy={battle.playerEnergy} discard={battle.playerDiscard} selected={mulliganSelected}
           onToggle={toggleMulliganCard} onSkip={() => confirmMulligan(true)} onConfirm={() => confirmMulligan()}/>,
         document.body
@@ -1706,7 +1698,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                     <span className="text-gray-400">{t('battle.stats.spSummons')}</span>
                     <span className="text-yellow-400 text-right font-bold">{stats.spSummons}</span>
                   </>}
-                  {showBank && stats.powerBankMax > 0 && <>
+                  {stats.powerBankMax > 0 && <>
                     <span className="text-gray-400">{t('battle.stats.pbMax')}</span>
                     <span className="text-blue-400 text-right font-bold">{stats.powerBankMax}</span>
                   </>}
@@ -1897,7 +1889,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {detailCard && createPortal(
         <CardDetailModal
-          card={showBank ? detailCard : introCard(detailCard, t)}
+          card={detailCard}
           context="battle"
           onClose={() => setDetailCard(null)}
         />,

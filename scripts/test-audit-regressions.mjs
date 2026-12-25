@@ -253,19 +253,19 @@ const {
 } = turnModule
 const mountBattle = () => mount(Probe)
 
-// 真实回合交接。前两关双方都不能攒能量，周期环境事件从 2-5 才开始。
-for (const [stageId, bank, environment, remoteEnemy = false] of [
-  ['stage_2_1', false, false], ['stage_2_2', false, false],
-  ['stage_2_3', true, false], ['stage_2_4', true, false],
-  ['stage_2_5', true, true], ['stage_3_1', true, true],
-  ['daily_1', true, true], [undefined, true, true], ['stage_2_1', true, true, true],
+// 从首战就能存能。前四关特意连存四回合，验证第五回合可一次突破基础上限。
+for (const [stageId, environment, remoteEnemy = false] of [
+  ['stage_2_1', false], ['stage_2_2', false], ['stage_2_3', false], ['stage_2_4', false],
+  ['stage_2_5', true], ['stage_3_1', true], ['daily_1', true],
+  [undefined, true], ['stage_2_1', true, true],
 ]) {
   const root = mount(Probe, { remoteEnemy })
   const act = fn => flushSync(() => fn(turnApi.battle))
   const campaignConfig = stageId ? { stageId } : undefined
   act(b => b.startBattle({ campaignConfig }))
   act(b => b.endMulligan())
-  for (let turn = 1; turn <= 2; turn++) {
+  const deposits = environment ? [1, 3] : [1, 3, 6, 10]
+  for (let turn = 1; turn <= deposits.length; turn++) {
     assert.equal(turnApi.battle.pendingEnvEvent, null)
     act(b => b.endMainPhase())
     act(b => b.endBattlePhase())
@@ -276,18 +276,24 @@ for (const [stageId, bank, environment, remoteEnemy = false] of [
     assert.equal(battle.turn, turn + 1)
     assert.equal(battle.playerEnergy, turn + 1)
     for (const side of ['player', 'enemy']) {
-      assert.equal(battle.battleState[side].powerBank.stored, bank ? (turn === 1 ? 1 : 3) : 0, stageId)
+      assert.equal(battle.battleState[side].powerBank.stored, deposits[turn - 1], stageId)
     }
   }
   assert.equal(!!turnApi.battle.pendingEnvEvent, environment, stageId)
-  if (!bank) assert.doesNotMatch(turnApi.battle.battleLog.join(' '), /蓄能槽|环境事件/)
-  act(b => assert.equal(b.breakPowerBank('player'), bank ? 3 : 0))
-  assert.equal(turnApi.battle.playerEnergy, bank ? 6 : 3)
+  const savedEnergy = deposits.at(-1)
+  act(b => assert.equal(b.breakPowerBank('player'), savedEnergy))
+  act(b => assert.equal(b.breakPowerBank('player'), 0))
+  assert.equal(turnApi.battle.playerEnergy, environment ? 6 : 15)
+  assert.deepEqual(turnApi.battle.playerPowerBank, { stored: 0, intact: false })
+  act(b => b.endMainPhase())
+  act(b => b.endBattlePhase())
+  assert.equal(turnApi.battle.playerPowerBank.stored, 0)
+  assert.equal(turnApi.battle.enemyPowerBank.stored, savedEnergy)
   root.unmount()
 }
 
-// 主动事件照常打出。科技革命的 5 点在没有蓄能槽的关卡直接返还。
-for (const [stageId, bank] of [['stage_2_1', false], ['stage_2_2', false], ['stage_2_3', true]]) {
+// 科技革命的 5 点存入蓄能槽，首战也遵循相同的卡面说明。
+for (const stageId of ['stage_2_1', 'stage_2_2', 'stage_2_3']) {
   const root = mount(Probe, { remoteEnemy: false })
   const tech = turnModule.events.find(c => c.id === 'event_tech_revolution')
   const ally = cards.find(c => c.id === 'red_blood_cell')
@@ -296,9 +302,9 @@ for (const [stageId, bank] of [['stage_2_1', false], ['stage_2_2', false], ['sta
   flushSync(() => turnApi.battle.preplaceCard('player', ally, 0, { fatigued: false, triggerOnPlay: false }))
   flushSync(() => assert(turnApi.battle.playEventCard(tech).ok))
   assert.equal(turnApi.battle.playerField[0].atk, ally.atk + tech.effectValue)
-  assert.equal(turnApi.battle.playerPowerBank.stored, bank ? 5 : 0)
-  assert.equal(turnApi.battle.playerEnergy, bank ? 0 : 5)
-  if (!bank) assert.doesNotMatch(turnApi.battle.battleLog.join(' '), /蓄能槽/)
+  assert.equal(turnApi.battle.playerPowerBank.stored, 5)
+  assert.equal(turnApi.battle.playerEnergy, 0)
+  assert.match(turnApi.battle.battleLog.join(' '), /蓄能槽增加 5 点/)
   root.unmount()
 }
 

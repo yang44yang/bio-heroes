@@ -8,7 +8,6 @@ import { canPlayWithMarkers } from '../utils/factionMarkers.js'
 import { canAttackFrom } from '../engine/rules.js'
 import { createTurnClock, playEnemyAttack } from './aiTurnPlayback.js'
 import { eventStep, poisonSteps } from './enemyActions.js'
-import { campaignIntro } from '../engine/campaignIntro.js'
 
 // ================================================================
 //  敌方 AI 完整回合（出牌 → 攻击 → 结束）
@@ -120,9 +119,8 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disab
       await delay(100)
 
       // --- AI Power Bank 打破决策 ---
-      const { bank } = campaignIntro(campaignConfig?.stageId)
       const aiPB = battle.latest.enemyPowerBank
-      if (bank && aiPB.intact && aiPB.stored > 0) {
+      if (aiPB.intact && aiPB.stored > 0) {
         const aiHand = currentEnemyHand.current
         const highCostCards = aiHand.filter(c => c.cost >= 4)
         const aiLeaderHP = battle.latest.enemyLeaderHp
@@ -151,7 +149,7 @@ export function useAITurn({ battle, enemyHand, playerHand, campaignConfig, disab
       // --- AI 攒能量策略 ---
       let aiShouldSave = false
       const aiPBNow = battle.latest.enemyPowerBank
-      if (bank && aiPBNow.intact) {
+      if (aiPBNow.intact) {
         const aiFieldNow = battle.latest.enemyField
         const aliveOnField = aiFieldNow.filter(c => c && c.currentHp > 0).length
         if (aliveOnField >= 2 && aiPBNow.stored < 20 && Math.random() < 0.40) {

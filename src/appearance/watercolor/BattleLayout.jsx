@@ -45,17 +45,18 @@ function Leader({ isEnemy, title, hp, maxHp, shieldLabel, targetable, onAttack, 
   </div>
 }
 
-function Resources({ side, energy, capacity, cost, bank, onRelease }) {
+function Resources({ side, energy, capacity, cost, bank, bankGain, onRelease, releaseTitle, releasePreview }) {
   const { lang, t } = useLanguage()
   const en = lang === 'en'
   return <div className="field-resources" data-resources={side}>
-    <TurnEnergy enemy={side === 'enemy'} energy={energy} capacity={capacity} cost={cost}/>
+    <TurnEnergy enemy={side === 'enemy'} energy={energy} capacity={capacity} cost={cost} bankGain={bankGain}/>
     {bank && <span className="stored-energy" data-bank-state={!bank.intact ? 'broken' : bank.stored ? 'stored' : 'empty'}>
       <i aria-hidden="true">🔋</i>{en ? 'Stored' : '蓄能槽'} <b>{bank.intact ? bank.stored : t('battle.pb.broken')}</b>
     </span>}
     {onRelease && bank?.intact && bank.stored > 0 && <button type="button" onClick={onRelease}
-      title={en ? 'Use all stored energy this turn. Repair the bank to save again.' : '本回合用掉全部存下的能量，修好蓄能槽才能再存。'}>
+      title={releaseTitle}>
       {t('battle.pb.break')} +{bank.stored}
+      <span className="block font-bold">{releasePreview}</span>
     </button>}
   </div>
 }

@@ -15,6 +15,7 @@ import { loadTutorialProgress } from '../data/tutorialData'
 import { hasStarterTeam } from '../utils/starterDeck.js'
 import { loadDecks } from '../utils/decks'
 import { FACTIONS } from '../data/deckRules'
+import CampaignStars, { Star } from './CampaignStars'
 import DialogueBox from './DialogueBox'
 import { useLanguage } from '../i18n/LanguageContext'
 
@@ -48,6 +49,10 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
     .map(id => cavityOpening.find(card => card.id === id) ?? ALL_DEX_CARDS.find(card => card.id === id))
     .filter(Boolean)
 
+  const bestStars = stage => {
+    const stars = progress.stageStars[stage.id] || 0
+    return <CampaignStars stars={stars} label={t('campaign.earnedStars', { n: stars })} />
+  }
   const totalStars = getTotalStars(progress)
   const maxStars = getMaxStars()
 
@@ -119,7 +124,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
           {t('campaign.title')}{hasScientistTitle ? ' 🔬' : ''}
         </h1>
         <div className="text-right">
-          <div className="text-sm text-yellow-400 font-bold">⭐ {totalStars}/{maxStars}</div>
+          <div className="flex items-center justify-end gap-1 text-sm text-yellow-400 font-bold"><Star earned /> {totalStars}/{maxStars}</div>
           {nextMilestone && (
             <div className="text-[10px] text-gray-500">
               {t('campaign.nextReward', { target: nextMilestone.target, reward: nextMilestone.reward })}
@@ -187,7 +192,6 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
 
             const renderStage = (stage, idx) => {
               const unlocked = isStageUnlocked(stage.id, progress)
-              const stars = progress.stageStars[stage.id] || 0
               const isBoss = stage.type === 'boss'
               const isTutorial = stage.type === 'tutorial'
               const isAdvanced = stage.category === 'advanced'
@@ -240,22 +244,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
                       }
                     </div>
                   </div>
-                  <div className="text-base whitespace-nowrap">
-                    {unlocked && (
-                      <>
-                        {[1, 2, 3].map(s => (
-                          // emoji ⭐ 颜色由系统字体决定，CSS text 颜色无效
-                          // 用 opacity + grayscale filter 区分已得/未得
-                          <span
-                            key={s}
-                            style={s <= stars
-                              ? { filter: 'none', opacity: 1 }
-                              : { filter: 'grayscale(1) brightness(0.4)', opacity: 0.5 }}
-                          >⭐</span>
-                        ))}
-                      </>
-                    )}
-                  </div>
+                  {unlocked && bestStars(stage)}
                 </motion.button>
               )
             }
@@ -357,19 +346,9 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
                 </div>
               )}
 
-              {/* 星数 */}
-              <div className="text-center mb-3">
+              <div className="flex items-center justify-center gap-2 text-lg mb-3">
                 <span className="text-gray-500 text-xs">{t('campaign.bestStars')}</span>
-                {[1, 2, 3].map(s => {
-                  const earned = s <= (progress.stageStars[selectedStage.id] || 0)
-                  return (
-                    <span
-                      key={s}
-                      className="text-lg"
-                      style={earned ? { filter: 'none', opacity: 1 } : { filter: 'grayscale(1) brightness(0.4)', opacity: 0.5 }}
-                    >⭐</span>
-                  )
-                })}
+                {bestStars(selectedStage)}
               </div>
 
               {/* 星数条件 */}

@@ -1,4 +1,5 @@
 import React from 'react'
+import CampaignStars from './CampaignStars'
 import './campaign-receipt.css'
 
 const labels = {
@@ -20,7 +21,7 @@ export default function CampaignReceipt({ receipt, onNextStage, lang }) {
   return <>
     <section role="status" data-campaign-receipt>
       <p className="campaign-stars">
-        <span aria-hidden="true">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
+        <CampaignStars stars={stars} />
         {en ? 'Stars this battle' : '本局星数'} {stars}/3
       </p>
       {coins || diamonds ? <>

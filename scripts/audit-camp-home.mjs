@@ -137,7 +137,8 @@ async function firstCampaign() {
     }
     assert.equal(await hand.count(), 5)
     await page.locator('[data-opening-help="1"]').waitFor()
-    assert.equal(await page.locator('[data-bank-state]').count(), 0, 'Bank is introduced in stage 2-3')
+    assert.equal(await page.locator('[data-bank-state=empty]').count(), 2)
+    assert.equal(await page.locator('[data-resources=player] [data-bank-state] b').innerText(), '0')
     await button(page, /结束回合/).waitFor()
     const firstCard = await hand.first().boundingBox()
     assert(firstCard.y >= 0 && firstCard.y + firstCard.height <= height + 1, 'The opening hand must be in view')
@@ -169,7 +170,7 @@ async function firstCampaign() {
   await click(/结束回合/)
   const second = page.locator('[data-opening-help="2"]')
   await second.waitFor({ timeout: 16000 })
-  assert.equal(await page.locator('[data-bank-state]').count(), 0)
+  assert.equal(await page.locator('[data-resources=player] [data-bank-state=empty] b').innerText(), '0')
   await page.locator('[data-side=enemy] [data-card-id="cavity_scout"]').first().waitFor()
   await button(page, /进入攻击/).waitFor()
   const drawn = hand.and(page.locator('[data-opening-draw]'))
@@ -228,6 +229,7 @@ async function firstCampaign() {
   await confirm.waitFor({ state: 'detached' })
   assert.equal(await hand.count(), held)
   assert.equal(await confirm.count(), 0)
+  await button(page, /用掉存的能量.*\+1.*仅一次.*2 → 3/).waitFor({ timeout: 16000 })
   await page.context().close()
   console.log('PASS first three lessons to 2-1, place Ant, survive the guard, gain 500 ATK and deliberately pass in classic')
 }
@@ -270,7 +272,7 @@ async function starterTeams() {
     if (n === 4) assert(await has(/显微镜/))
     await button(page, /不换了/).click()
     await button(page, /结束回合/).waitFor()
-    assert.equal(await page.locator('[data-bank-state]').count() > 0, n >= 3)
+    assert.equal(await page.locator('[data-bank-state=empty]').count(), 2)
     assert.deepEqual(await stored(page, 'decks'), n === 0 ? [] : [personal])
     assert.deepEqual(await stored(page, 'deck-drafts'), drafts)
     assert.deepEqual((await stored(page, 'economy')).collection, before.collection)
@@ -442,6 +444,107 @@ async function collectionAndDecks() {
   await button(page, /结束回合/).waitFor()
   console.log('PASS tablet layout, collection, editor, daily, actual draw, recent card and solo battle')
   await page.context().close()
+}
+
+// Exercise the real 2-1 energy meter and release control, without editing battle state.
+async function bankBurst() {
+  const [width, height] = (process.env.QA_SIZE || '390x844').split('x').map(Number)
+  const page = await open(width, height, Object.entries({
+    tutorial: { completedLevels: [1, 2, 3] },
+    campaign: { stageStars: {}, claimedRewards: {}, homeResume: { id: 'stage_2_1', finished: false } },
+    economy: { collection: Object.fromEntries([...STARTER_COLLECTION, ...STARTER_EVENT_CARDS].map(id => [id, 1])) },
+  }).map(([key, value]) => ({ name: 'bio-heroes-' + key, value: JSON.stringify(value) })))
+  const click = name => button(page, name).click()
+  await click('继续探险')
+  await click(/开始战斗/)
+  await page.locator('[data-starter-deck="stage_2_1"]').click()
+  await click(/跳过对话/)
+  await click(/不换了/)
+  const meter = page.locator('[data-resources=player]')
+  const energy = meter.locator('.turn-energy b')
+  const bank = meter.locator('[data-bank-state] b')
+  assert.equal(await bank.innerText(), '0')
+  for (const [turn, saved] of [[2, 1], [3, 3], [4, 6], [5, 10]]) {
+    await click(/^结束回合$/)
+    await meter.getByRole('button', { name: new RegExp('用掉存的能量.*仅一次.*' + turn + ' → ' + (turn + saved)) })
+      .waitFor({ timeout: 30000 })
+    assert.equal(await bank.innerText(), String(saved))
+    assert.equal(await energy.innerText(), String(turn))
+    assert(await meter.evaluate(el => el.scrollWidth <= el.clientWidth))
+  }
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '蓄能10.png') })
+  await click(/用掉存的能量/)
+  await meter.locator('[data-bank-state=broken]').waitFor()
+  assert.equal(await energy.innerText(), '15')
+  assert.equal(await meter.locator('.turn-energy .bank-gain').innerText(), '+10')
+  assert.equal(await meter.getByRole('button').count(), 0)
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '释放15.png') })
+  await meter.locator('.bank-gain').waitFor({ state: 'detached' })
+  assert.equal(await energy.innerText(), '15')
+  await page.context().close()
+  console.log('PASS 2-1 bank 0 → 1 → 3 → 6 → 10, one release from 5 to 15')
+}
+
+async function starsAndBank() {
+  const collection = Object.fromEntries([...STARTER_COLLECTION, ...STARTER_EVENT_CARDS, 'sp_world_tree'].map(id => [id, 1]))
+  const team = { name: '世界树队', main: starterDeck('free', collection).main, sp: ['sp_world_tree'] }
+  const stageStars = { stage_2_1: 3, stage_2_2: 2, stage_2_3: 1 }
+  for (const appearance of ['watercolor', 'classic']) {
+    const page = await open(390, 844, Object.entries({
+      settings: { appearance }, tutorial: { completedLevels: [1, 2, 3] },
+      campaign: { _idMigrationVersion: 2, stageStars, claimedRewards: {} },
+      economy: { collection }, decks: [team],
+    }).map(([key, value]) => ({ name: 'bio-heroes-' + key, value: JSON.stringify(value) })))
+    const click = name => button(page, name).click()
+    const stage = n => page.locator('[data-stage-id="stage_2_' + n + '"]')
+    const shot = async name => {
+      if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, appearance + '-' + name + '.png') })
+    }
+    await click('选择关卡')
+    await page.locator('[data-chapter-id="ch2"]').click()
+    await stage(4).waitFor()
+    await page.waitForTimeout(500)
+    await shot('stars')
+    const checkStars = async (part, score) => {
+      const stars = part.locator('[data-stage-stars]')
+      assert.equal(await stars.count(), 1)
+      assert.equal(await stars.getAttribute('data-stage-stars'), String(score))
+      assert.deepEqual(await stars.locator('path').evaluateAll(paths => paths.map(path => getComputedStyle(path).fill)),
+        [1, 2, 3].map(i => i <= score ? 'rgb(255, 199, 51)' : 'none'))
+    }
+    for (let n = 1; n <= 4; n++) await checkStars(stage(n), 4 - n)
+    assert.equal(await stage(5).locator('[data-stage-stars]').count(), 0)
+    await stage(3).click()
+    const sheet = page.getByRole('dialog', { name: '流感风暴' })
+    await sheet.waitFor()
+    await checkStars(sheet, 1)
+    await click(/开始战斗/)
+    if (appearance === 'watercolor') await page.locator('[data-starter-deck="stage_2_3"]').click()
+    else await click(/^(⚔️ )?出战$/)
+    await click(/跳过对话/)
+    await click(/不换了/)
+    const opening = page.locator('[data-bank-help="1"]')
+    const rule = appearance === 'watercolor' ? /这局只能取一次/ : /世界树上场/
+    assert.match(await opening.innerText(), rule)
+    await click(/结束回合/)
+    const advice = page.locator('[data-bank-help="2"]')
+    await advice.waitFor({ timeout: 16000 })
+    await shot('bank')
+    const text = await advice.innerText()
+    assert.match(text, /存了 1 点/)
+    assert.match(text, rule)
+    assert.match(text, /多攒点再用/)
+    const release = button(page, /用掉存的能量/)
+    assert.match(await release.getAttribute('title'), rule)
+    assert.match(await release.innerText(), appearance === 'watercolor' ? /仅一次.*2 → 3/ : /能量 2 → 3/)
+    await release.click()
+    await page.getByText('已用完', { exact: true }).first().waitFor()
+    assert.equal(await page.locator('[data-bank-help]').count(), 0)
+    const saved = (await stored(page, 'campaign')).stageStars
+    for (const id of Object.keys(stageStars)) assert.equal(saved[id], stageStars[id])
+    await page.context().close()
+  }
+  console.log('PASS 0–3 stars, locked stage, best score and one-use bank with and without World Tree')
 }
 
 // Full deck, another slot with a draft, and a ten-pull in the same phone viewport.
@@ -630,7 +733,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, starterTeams, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, starterTeams, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])
