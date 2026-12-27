@@ -96,16 +96,33 @@ try {
         assert.equal(await guided.count(), 1 + optional)
         assert.equal(await board.locator('.lesson-coach [data-lesson-action]').count(), 1)
       }
+      if (wait === 'enter_attack' || wait === 'end_turn') {
+        const finish = ['end_turn_3b_enter', 'end_and_attack_enter'].includes(step)
+        const label = wait === 'end_turn' ? '到下一回合' : finish ? '结束出牌' : '选伙伴出击'
+        assert.equal(await board.locator('.lesson-coach [data-lesson-action]').innerText(), label, step)
+        const hint = await board.locator('#lesson-instruction').innerText()
+        if (step !== 'rest_after_dummy') assert(hint.includes(label), step + ' should name its action')
+        if (step === 'enemy_turn_2' && await board.locator('.turn-energy b').innerText() === '3') {
+          assert.match(hint, /先出.*选伙伴出击.*不能再出牌/)
+        }
+      }
       if (['explain_turn', 'energy_to_attack', 'guard_to_attack', 'end_turn_3a'].includes(step)) {
         assert.equal(wait, 'end_turn')
-        assert.equal(await guided.innerText(), '结束回合')
-        assert.equal(await board.getByRole('button', { name: /进入攻击/ }).count(), 0)
+        assert.equal(await board.getByRole('button', { name: /选伙伴出击/ }).count(), 0)
         if (level.id <= 3) assert.match(await board.locator('#lesson-instruction').innerText(), /准备中.*下回合.*出击/)
+      }
+      if (step === 'attack_enemies' && !selected) assert.match(await board.locator('#lesson-instruction').innerText(), /上回合.*出击/)
+      if (step === 'guard_down') assert.match(await board.locator('#lesson-instruction').innerText(), /点「继续」/)
+      if (step === 'must_attack_guard') {
+        assert.match(await board.locator('#lesson-instruction').innerText(), selected ? /守卫兵.*「打守护」/ : /「出击」的伙伴/)
+      }
+      if (wait === 'direct_attack' && selected) {
+        assert.match(await board.locator('#lesson-instruction').innerText(), /「攻击队长」/)
+        assert.equal(await guided.innerText(), '攻击队长')
       }
       if (step === 'end_turn_sp_enter') {
         assert.equal(wait, 'enter_attack')
         assert.match(await board.locator('#lesson-instruction').innerText(), /迅击/)
-        assert.match(await guided.innerText(), /进入攻击/)
       }
       if (step === 'direct_sp') assert.match(await board.locator('.lesson-heading').innerText(), /第 1 回合/)
       if (wait !== 'acknowledge') {

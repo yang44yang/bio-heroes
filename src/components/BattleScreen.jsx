@@ -706,13 +706,15 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   // endMainPhase clears attacked, but keeps the summon marks. Use that same
   // gate here, including Swift Attack, Silent Dive, swift_boost and sleep.
-  const readiness = !remoteEnemy && isMainPhase
+  const readiness = isMainPhase
     ? battle.playerField.filter(card => card?.currentHp > 0).map(card =>
       canCardAttack(card, { summonedThisTurn: battle.battleState.player.summoned }))
     : []
-  const skipAttack = !remoteEnemy && isMainPhase && !readiness.some(gate => gate.ok)
-  const endPlayLabel = t(skipAttack ? 'battle.endTurn' : 'battle.enterAttack')
-  const restHint = skipAttack && !selectedHand && readiness.some(gate => gate.reason === 'fatigue')
+  const canEnterAttack = readiness.some(gate => gate.ok)
+  const skipAttack = !remoteEnemy && isMainPhase && !canEnterAttack
+  // 联机即使无人可出击，也要由玩家分两步结束出牌和交棒。
+  const endPlayLabel = t(skipAttack ? 'battle.endTurn' : canEnterAttack ? 'battle.enterAttack' : 'battle.finishPlay')
+  const restHint = !canEnterAttack && !selectedHand && readiness.some(gate => gate.reason === 'fatigue')
     ? (lang === 'en' ? 'New partners are resting. They can attack next turn.' : '新伙伴还在准备中，下回合就能出击。')
     : null
 
@@ -789,6 +791,21 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   const enemyLeaderTargetable = !!leaderForecast
   const forecasts = aiming ? battle.enemyField.map((_, i) => previewAttack(battle, selectedAtkSlot, i)) : []
   const validEnemyTargets = forecasts.flatMap((forecast, i) => forecast ? [i] : [])
+  const onlyLeaderTarget = enemyLeaderTargetable && !validEnemyTargets.length
+  const readySlots = battle.playerField.map((card, i) => isBattlePhase && card?.currentHp > 0 && battle.canAttack(i))
+  const canAttack = readySlots.some(Boolean)
+  let attackHint
+  if (isBattlePhase) {
+    if (!canAttack) attackHint = t('battle.noAttacks')
+    else if (!aiming) {
+      attackHint = t(battle.enemyField.some(c => c?.currentHp > 0) ? 'battle.chooseAttacker' : 'battle.attackOpenLeader')
+    } else if (!enemyLeaderTargetable) {
+      const marked = validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i]))
+      attackHint = t(marked ? 'battle.targetMarked' : 'battle.targetGuard')
+    } else if (onlyLeaderTarget) {
+      attackHint = t('battle.targetLeader', { name: cardName(selectedAttacker).split(/[·:]/)[0] })
+    } else attackHint = t(hasEnemyGuard ? 'battle.bypassGuard' : 'battle.targetEnemy')
+  }
 
   // 短屏要同时看得到出牌区和首战前三回合的提示。
   const boardRef = useRef(null)
@@ -811,12 +828,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       boardRef.current?.querySelector('[data-bank-help]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
       return
     }
-    if (!partnerAction && (!firstCampaign || battle.turn > 3 || (!isMainPhase && !isBattlePhase))) return
+    // 短屏从底部选伙伴后，唯一能点的队长可能已经滚出视野。
+    const openingTurn = firstCampaign && battle.turn <= 3 && (isMainPhase || isBattlePhase)
+    if (!onlyLeaderTarget && !partnerAction && !openingTurn) return
     const reveal = selector => boardRef.current?.querySelector(selector)
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     if (openingDraw) reveal('[data-opening-draw]')
     if (layout) reveal(aiming ? '[data-attack-target]' : '.field-actions')
-  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming, bankHelp, partnerAction])
+  }, [firstCampaign, battle.turn, isMainPhase, isBattlePhase, openingDraw, layout, aiming, onlyLeaderTarget, bankHelp, partnerAction])
 
   const releasePreview = t(canRepairBank || remoteEnemy ? 'battle.bankPreview' : 'battle.bankOncePreview', {
     from: battle.playerEnergy, to: battle.playerEnergy + stored,
@@ -1251,9 +1270,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
           const isAttacker = selectedAtkSlot === i
           const isTargeting = isBattlePhase && selectedAtkSlot !== null
           const isWaitingForAttacker = isBattlePhase && selectedAtkSlot === null
-          const canAtk = card && card.currentHp > 0 && battle.canAttack(i)
+          const canAtk = readySlots[i]
           const playerDimmed = isTargeting && !isAttacker && card && card.currentHp > 0
-          const hasSummonFatigue = card && card.currentHp > 0 && !battle.canAttack(i) && isBattlePhase
+          const hasSummonFatigue = card && card.currentHp > 0 && !canAtk && isBattlePhase
           return (
           <div
             key={i}
@@ -1287,11 +1306,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             }}
           >
             {((isBattlePhase && canAtk) || placingUnit) &&
-              <button type="button" className="absolute inset-0" data-face-action aria-label={`${card?.currentHp > 0 ? cardName(card) : t('battle.empty')} · ${i + 1}`}/>}
-            {/* ATK 标签（选中攻击者时） */}
-            {isAttacker && (
+              <button type="button" className="absolute inset-0" data-face-action aria-pressed={isBattlePhase ? isAttacker : undefined}
+                aria-label={`${card?.currentHp > 0 ? cardName(card) : t('battle.empty')} · ${i + 1}`}/>}
+            {(isAttacker || (isWaitingForAttacker && canAtk)) && (
               <span data-attack-marker className="absolute -top-2 -right-1 z-10 text-[9px] sm:text-[10px] font-bold bg-yellow-500 text-gray-900 px-1.5 py-0.5 rounded-full leading-none">
-                {lang === 'en' ? 'ATK' : '攻击者'}
+                {t(isAttacker ? 'battle.attackerSelected' : 'tutorial.attacker')}
               </span>
             )}
             {card && card.currentHp > 0 ? (
@@ -1359,7 +1378,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-battle-phase={battle.phase} data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
         {partner.controls}
         {partner.feedback}
-        {!layout && (partner.hint || restHint) && <p className="opening-help" role="status">{partner.hint || restHint}</p>}
+        {!layout && (attackHint || partner.hint || restHint) && <p className="opening-help" role="status">{attackHint || partner.hint || restHint}</p>}
         {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
         {bankHelp && <p className="opening-help" role="status" data-bank-help={battle.turn}>{bankHelp}</p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
@@ -1395,9 +1414,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               >
                 {t('battle.endTurn')}
               </motion.button>
-            )}
-            {isBattlePhase && selectedAtkSlot !== null && (
-              <span className="text-[10px] text-yellow-300">{t('battle.selectTarget')}</span>
             )}
           </div>}
         </div>
@@ -1481,12 +1497,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       </div>
 
       {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand} fullField={fullField}
-        restHint={restHint} skipAttack={skipAttack} partnerHint={partner.hint}
-        selectedAttacker={selectedAttacker}
-        guardTargeting={hasEnemyGuard && selectedAttacker && (enemyLeaderTargetable ? 'bypass' :
-          validEnemyTargets.some(i => !cardHasGuard(battle.enemyField[i])) ? 'marked' : 'forced')}
+        restHint={restHint} canEnterAttack={canEnterAttack} partnerHint={partner.hint} attackHint={attackHint}
         canPlay={playerHand.hand.some(c => c.cost <= battle.playerEnergy && (c.type === 'event' || canPlayWithMarkers(c, battle.playerDiscard)))}
-        canAttack={isBattlePhase && battle.playerField.some((c, i) => c && battle.canAttack(i))} onNext={advancePhase}/>}
+        canAttack={canAttack} onNext={advancePhase}/>}
       {/* 底部战斗日志 */}
       {/* 战斗日志（紧凑：只在桌面显示，最多2行） */}
       <div className="flex-none hidden sm:block py-0.5" data-control-bar="true">
@@ -1805,13 +1818,13 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             className="w-full max-w-sm rounded-2xl bg-gray-800 p-5 text-center text-white shadow-2xl">
             <h2 id="pending-card-title" className="text-lg font-bold">{t('battle.pendingTitle')}</h2>
             <p id="pending-card-hint" className="my-4">
-              {cardName(selectedHand)} · {t(selectedHand.type === 'event' ? (skipAttack ? 'battle.pendingEventEnd' : 'battle.pendingEvent') :
+              {cardName(selectedHand)} · {t(selectedHand.type === 'event' ? 'battle.pendingEvent' :
                 fullField ? 'battle.pendingFull' : 'battle.pendingUnit')}
             </p>
             <button type="button" className="w-full rounded-xl bg-green-700 p-3 font-bold"
               onClick={() => setPendingSkip(null)}>{t('battle.keepPlaying')}</button>
             <button type="button" className="mt-2 min-h-[44px] w-full rounded-xl border border-gray-400 p-2"
-              onClick={advancePhase}>{t(skipAttack ? 'battle.skipSelectedEnd' : 'battle.skipSelected')}</button>
+              onClick={advancePhase}>{t('battle.skipSelected', { action: endPlayLabel })}</button>
           </section>
         </div>, document.body
       )}

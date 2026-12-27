@@ -41,7 +41,8 @@ function LessonField({ side, units, placing, showPartners, prompt, actionAt, act
           <BattleCard card={card} hp={card.currentHp} maxHp={card.maxHp || card.hp} isPlayer={side === 'player'} battleFace="field" />
           <BattleCardInfo card={card} onInspect={onInspect} />
           {showAntBadge && <AntTurnBadge state={antState} reminded={reminded} onCheck={onCheckAnt}/>}
-          {!showAntBadge && statusAt?.(card) && <span className="lesson-card-state">{statusAt(card)}</span>}
+          {selected === i ? <span className="lesson-card-state">{t('battle.attackerSelected')}</span>
+            : !showAntBadge && statusAt?.(card) && <span className="lesson-card-state">{statusAt(card)}</span>}
           {actionable && <button type="button" data-face-action data-lesson-action={guided ? true : undefined}
             aria-label={guided ? actionLabel + ' · ' + cardName(card) : cardName(card)}
             aria-describedby="lesson-instruction" onClick={() => onField(side, i)}>
@@ -57,7 +58,7 @@ function LessonField({ side, units, placing, showPartners, prompt, actionAt, act
   </div>
 }
 
-export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, enemyField, playerField,
+export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, phaseLabel, enemyField, playerField,
   hand, energy, capacity, previewCost, energyFocus, enemyHp, playerHp, bank, exchange, spCount, discard, markers, floating, selected, placing, canStrike, summoned, attacked,
   antState, antSpot, endSpot, reminded, onCheckAnt,
   isClickable, leaderTargetable, reportButton, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
@@ -91,15 +92,13 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
     if (!visible) actions[0]?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [step?.id, selected, placing, hand.length, acknowledge, antSpot])
   let message = instruction
-  if (choosing && !['your_attack', 'direct_attack_3', 'direct_sp'].includes(step?.id)) message = en ? 'Tap one of your marked cards to attack.' : '先点我方标着「出击」的卡。'
+  if (choosing && step.id === 'must_attack_guard') message = en ? 'Tap a partner marked “Attack” to take on the guard.' : '先点我方标着「出击」的伙伴，让它去打守卫兵。'
   if (aiming) {
     if (leaderTargetable) message = en ? 'Now tap “Target captain” above the enemy field.' : '现在点对方队长旁的「攻击队长」。'
-    else if (guardSlot >= 0) message = en ? 'Now tap the enemy Guard. It protects the other cards.' : '现在点敌方的守护卡。它挡在其他敌人前面。'
-    else if (step?.id === 'your_attack' || (step?.id === 'attack_enemies' && playerField[selected]?.faction === 'body')) message = instruction
-    else message = en ? 'Now tap a marked enemy to hit it.' : '现在点敌方标着「攻击」的卡。'
+    else if (guardSlot >= 0) message = en ? 'Now tap “Guard” on the enemy guard.' : '再点对方守卫兵上的「打守护」。'
   }
   const guidanceTitle = attackStep
-    ? (choosing ? (en ? '1/2 · Choose attacker' : '第 1 步 · 选出击卡') : (en ? '2/2 · Choose target' : '第 2 步 · 选攻击目标'))
+    ? (choosing ? (en ? '1/2 · Choose attacker' : '第 1 步 · 选伙伴') : (en ? '2/2 · Choose target' : '第 2 步 · 选目标'))
     : (acknowledge ? (en ? 'Take a look' : '看一看') : (en ? 'Your move' : '动手试试'))
   return <div ref={boardRef} className="lesson-board mx-auto" data-battle-container data-board-layout={layout.id}
     data-tutorial-board={level.id} data-tutorial-step={step?.id} data-wait-for={placing ? 'place_card' : step?.waitFor}
@@ -144,7 +143,7 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
         {step.id === 'play_card_1' && !placing && <small>{t('tutorial.inspect')}</small>}
       </div>
       {acknowledge && <button onClick={onContinue} data-lesson-action aria-describedby="lesson-instruction">{t('tutorial.continue')}</button>}
-      {phaseButton && <button onClick={enteringAttack ? onContinue : onEndTurn} data-ant-spot={endSpot ? 'end' : undefined} data-lesson-action aria-describedby="lesson-instruction">{t(enteringAttack ? 'battle.enterAttack' : 'battle.endTurn')}</button>}
+      {phaseButton && <button onClick={enteringAttack ? onContinue : onEndTurn} aria-label={phaseLabel} data-ant-spot={endSpot ? 'end' : undefined} data-lesson-action aria-describedby="lesson-instruction">{phaseLabel}</button>}
     </aside>}
     <section className="lesson-hand" data-hand-area data-observe={observing === 'hand' || undefined}>
       <h3>{en ? 'Practice hand' : '练习手牌'} <span>{hand.length}</span></h3>

@@ -851,10 +851,16 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
   const endSpot = firstLesson && (enteringAttack || currentStep.waitFor === 'end_turn') && !landingSpot
   const showingPlayPhase = enteringAttack || (playerField.some(canStrike)
     && ['play_card', 'play_all', 'play_event', 'break_power_bank', 'summon_sp'].includes(currentStep.waitFor))
+  // 蓄能练习中有两次只收起手牌，下一步直接过回合，不会让玩家选伙伴。
+  const finishPlay = enteringAttack && level.steps[stepIdx + 1]?.waitFor === 'end_turn'
+  const phaseLabel = t(finishPlay ? 'battle.finishPlay' : showingPlayPhase ? 'battle.enterAttack' : 'tutorial.endTurn')
   const meetCaptains = currentStep.id === 'meet_captains'
   const energyFocus = ['play_card', 'play_all', 'play_event'].includes(currentStep.waitFor)
     || ['explain_turn', 'ant_ready', 'ant_finish', 'energy_to_attack', 'enemy_turn_2', 'pb_broken'].includes(currentStep.id)
   const previewCost = placing ? playerHand[selectedHandIdx].cost : undefined
+  const targetInstruction = currentStep.waitFor === 'direct_attack'
+    ? (lang === 'en' ? 'Now tap the opposing captain at the top.' : '再点上方的「对方队长」。')
+    : loc(currentStep, 'targetText')
   const instruction = placing ? t('tutorial.chooseSlot')
     : firstAttack && selectedAtkSlot !== null && ant ? t('tutorial.antPower', { n: ant.atk })
     : currentStep.id === 'rest_after_dummy' && ant ? t('tutorial.antHP', {
@@ -862,6 +868,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     })
     : currentStep.id === 'attack_enemies' && selectedAtkSlot !== null && playerField[selectedAtkSlot]?.faction === 'body'
       ? t('tutorial.crossfire', { percent: Math.round(FACTION_ADVANTAGE_BONUS * 100) })
+    : selectedAtkSlot !== null && targetInstruction ? targetInstruction
     : boosted ? t('tutorial.phagocytosis', { before: boosted.baseAtk, gain: boosted.atk - boosted.baseAtk, after: boosted.atk })
     : currentStep.optionalPlay && !playerHand.length ? t('tutorial.handPlayed')
     : currentStep.optionalPlay && playerEnergy < maxEnergy ? t('tutorial.playRemaining', { n: playerEnergy })
@@ -957,7 +964,7 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
 
   if (layout?.LessonBoard) {
     return <layout.LessonBoard layout={layout} level={level} title={loc(level, 'title')} turn={turn}
-      step={currentStep} stepIndex={stepIdx} instruction={instruction} antState={antState} antSpot={antSpot} endSpot={endSpot} reminded={reminded} onCheckAnt={checkAnt}
+      step={currentStep} stepIndex={stepIdx} instruction={instruction} phaseLabel={phaseLabel} antState={antState} antSpot={antSpot} endSpot={endSpot} reminded={reminded} onCheckAnt={checkAnt}
       enemyField={enemyField} playerField={playerField} hand={handState} energy={playerEnergy} capacity={maxEnergy} previewCost={previewCost} energyFocus={energyFocus}
       enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={showBank ? powerBank : null} exchange={exchange} spCount={playerSpDeck.length}
       discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
@@ -1162,8 +1169,10 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
                 aria-label={t('battle.empty') + ' · ' + (slot + 1)}
                 onClick={() => handleFieldCardClick('player', slot)}>＋</button>}
               {card?.id === 'ant_soldier' && <AntTurnBadge state={antState} reminded={reminded} onCheck={checkAnt}/>}
-              {isAttacker && (
-                <span className="absolute -top-2 -right-1 z-10 text-[8px] font-bold bg-yellow-500 text-gray-900 px-1 py-0.5 rounded-full leading-none">{t('tutorial.attacker')}</span>
+              {(isAttacker || (isWaitingForAttacker && canAct && !choosingAnt)) && (
+                <span className="absolute -top-2 -right-1 z-10 text-[8px] font-bold bg-yellow-500 text-gray-900 px-1 py-0.5 rounded-full leading-none">
+                  {t(isAttacker ? 'battle.attackerSelected' : 'tutorial.attacker')}
+                </span>
               )}
               {card && (
                 <div className="w-full h-full flex flex-col items-center justify-center p-0.5">
@@ -1330,11 +1339,11 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
           style={isHighlighted('end_turn_btn') ? { boxShadow: '0 0 20px rgba(250,204,21,0.6)' } : {}}
           {...litAttr('end_turn_btn')}
           data-focus-lesson={isClickable('end_turn_btn') || undefined}
-          data-ant-spot={endSpot ? 'end' : undefined}
+          aria-label={phaseLabel} data-ant-spot={endSpot ? 'end' : undefined}
           onClick={enteringAttack ? handleAcknowledge : handleEndTurn}
           disabled={!isClickable('end_turn_btn')}
         >
-          {t(showingPlayPhase ? 'battle.enterAttack' : 'tutorial.endTurn')}
+          {phaseLabel}
         </button>
       </div>
 

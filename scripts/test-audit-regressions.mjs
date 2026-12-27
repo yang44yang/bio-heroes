@@ -566,6 +566,8 @@ for (const { skill, status, fresh = true, empty, remoteEnemy = false, selected, 
   { status: 'swift_boost', end: false },
   { fresh: false, selected: true, end: false },
   { remoteEnemy: true, end: false },
+  { remoteEnemy: true, empty: true, end: false },
+  { remoteEnemy: true, fresh: false, end: false },
   { empty: true, lateSwift: true, end: false },
 ]) {
   const r = mount(Probe, { remoteEnemy })
@@ -583,7 +585,8 @@ for (const { skill, status, fresh = true, empty, remoteEnemy = false, selected, 
     turnApi.battle.hydrateEngine({ battleState: state })
     if (selected) turnApi.playerHand.hydrate({ hand: [gameEvent('event_immune_response')] })
   })
-  assert.equal(turnApi.endPlayLabel, end || lateSwift ? 'battle.endTurn' : 'battle.enterAttack')
+  const noRemoteAttacker = remoteEnemy && (empty || fresh)
+  assert.equal(turnApi.endPlayLabel, end || lateSwift ? 'battle.endTurn' : noRemoteAttacker ? 'battle.finishPlay' : 'battle.enterAttack')
   if (fresh && !empty && !selected && !status && end) assert.match(turnApi.restHint, /准备中.*下回合.*出击/)
   if (selected) {
     flushSync(() => turnApi.advancePhase())

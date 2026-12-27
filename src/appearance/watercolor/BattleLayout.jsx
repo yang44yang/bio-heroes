@@ -61,7 +61,7 @@ function Resources({ side, energy, capacity, cost, bank, bankGain, onRelease, re
   </div>
 }
 
-function Actions({ restHint, skipAttack, partnerHint, fullField, phase, endPlayLabel, selectedHand, selectedAttacker, guardTargeting, canPlay, canAttack, onNext }) {
+function Actions({ restHint, canEnterAttack, partnerHint, fullField, phase, endPlayLabel, selectedHand, attackHint, canPlay, canAttack, onNext }) {
   const { lang, t, cardName } = useLanguage()
   const en = lang === 'en'
   let hint
@@ -73,23 +73,15 @@ function Actions({ restHint, skipAttack, partnerHint, fullField, phase, endPlayL
       const name = cardName(selectedHand).split(/[·:]/)[0]
       hint = en ? `Tap a + space to place ${name}.` : `点「＋」空格，让${name}上场。`
     } else if (restHint) hint = restHint
-    else if (!canPlay && skipAttack) hint = en ? 'No plays or attacks available. End your turn.' : '没有能出的牌或能出击的伙伴，可以结束回合。'
-    else if (!canPlay) hint = en ? 'No playable cards. Move to attack.' : '暂无可出的手牌，可以进入攻击。'
+    else if (!canPlay && !canEnterAttack) hint = en ? 'No cards to play or partners ready to attack.' : '没有能出的牌，也没有伙伴能出击。'
+    else if (!canPlay) hint = en ? 'No cards to play. Your partners can attack.' : '手牌暂时不能出，场上的伙伴可以出击。'
+    else if (canEnterAttack) hint = en ? 'Play any cards you want before choosing an attacker.' : '还想出牌就先出，选伙伴出击后就不能再出牌了。'
     else hint = en ? 'Choose a card from your hand.' : '选一张手牌出场。'
   } else if (phase === 'battle') {
-    if (selectedAttacker && guardTargeting) {
-      const messages = {
-        forced: ['先攻击带盾标记的守护单位。', 'Target a guarding unit first.'],
-        marked: ['可攻击守护单位，也可绕过守护攻击已标记目标。', 'Target a guard or a marked unit.'],
-        bypass: ['精准切除可绕过守护，直接选择目标。', 'Precision Excision can bypass guards.'],
-      }
-      hint = messages[guardTargeting][en ? 1 : 0]
-    } else if (selectedAttacker) hint = en ? 'Choose an enemy target.' : '点选敌方攻击目标。'
-    else if (canAttack) hint = en ? 'Choose an ally to attack.' : '点一张己方卡发起攻击。'
-    else hint = en ? 'No attacks left this turn.' : '本回合没有可攻击的卡。'
+    hint = attackHint
   } else return null
   return <div className="field-actions"><span role="status">{hint}</span>
-    <button onClick={onNext}>{phase === 'main' ? endPlayLabel : t('battle.endTurn')}</button>
+    <button data-optional={canAttack || undefined} onClick={onNext}>{phase === 'main' ? endPlayLabel : t('battle.endTurn')}</button>
   </div>
 }
 

@@ -120,7 +120,7 @@ button[data-card-info] svg { display: block; pointer-events: none; }
 button[data-card-info]:focus-visible { outline: 2px solid #ffb847; outline-offset: 1px; }
 [data-battle-container] [data-card-id]:has(~ [data-card-info]) [data-cq=rarity] { display: none; }
 [data-battle-container]:not([data-board-layout]) [data-attack-marker] {
-  bottom: 100%; top: auto; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  bottom: calc(100% + 3px); top: auto; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; cursor: pointer;
 }
 
 /* === 攻击目标红色脉冲 === */

@@ -4,7 +4,7 @@ import { deepPressureLoss } from '../engine/stageRules'
 import { useLanguage } from '../i18n/LanguageContext'
 
 export default function ExpeditionBrief({ config, battle, hand, selected, endPlayLabel, aiming, hasGuard, attacker }) {
-  const { lang, cardName } = useLanguage()
+  const { lang, t, cardName } = useLanguage()
   if (battle.phase === 'init') return null
   const en = lang === 'en'
   const shortName = card => cardName(card).split(/[·:]/)[0]
@@ -31,7 +31,7 @@ export default function ExpeditionBrief({ config, battle, hand, selected, endPla
     if (aiming) note = en ? 'The anglerfish guards its team. Tap it.' : '安康鱼守护着队友，点它。'
     else if (battle.playerField.some((c, i) => c && battle.canAttack(i))) {
       note = en ? 'Choose an ally that can attack, then tap the guarding anglerfish.' : '选一张能攻击的我方卡，再点守护中的安康鱼。'
-    } else note = en ? 'Your attacks are finished. End the turn.' : '我方已经攻击完了，可以结束回合。'
+    } else note = t('battle.noAttacks')
   } else if (pressure && selected?.type === 'character' && battle.phase === 'main') {
     note = <span data-pressure-forecast>{shortName(selected)} · {en ? 'Attack after pressure' : '下回合水压后攻击'} {selected.atk} → {selected.atk - deepPressureLoss(selected)}</span>
   } else if (config.objective && selected?.type === 'event') {

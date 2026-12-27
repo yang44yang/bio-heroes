@@ -6,6 +6,7 @@ import { SAVE_KEYS } from '../src/utils/saveManager.js'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const portable = new URL('../outputs/ui-review/第五章·海洋深渊试玩.html', import.meta.url)
+const url = new URL(process.env.QA_URL || portable.href)
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
 const page = await browser.newPage({ viewport: { width: 820, height: 1040 }, reducedMotion: 'reduce', storageState: process.env.QA_STORAGE_STATE })
 page.setDefaultTimeout(6000)
@@ -29,9 +30,17 @@ const empty = () => face(row('player').locator(':scope > div:not(:has([data-card
 const action = selector => face(row('player').locator(selector).first())
 const enemyTargets = row('enemy').locator('[data-attack-target]')
 const result = page.locator('.battle-result')
-// 新版本空场直接结束。旧的离线试玩页仍有进入攻击这一步。
-const nextPhase = () => button(/进入攻击/).or(page.locator('[data-game-screen]:has([data-battle-phase=main])')
-  .getByRole('button', { name: /^结束回合$/ }))
+// 只有旧的离线试玩页沿用原按钮，且空场也要先经过攻击阶段。
+const offline = url.protocol === 'file:'
+const chooseAttacker = button(offline ? /^(选伙伴出击|进入攻击(?: →)?)$/ : /^选伙伴出击$/)
+const passTurnName = offline ? /^(让对方行动|结束回合)$/ : /^让对方行动$/
+const passTurn = button(passTurnName)
+const nextPhase = chooseAttacker.or(page.locator('[data-game-screen]:has([data-battle-phase=main])')
+  .getByRole('button', { name: passTurnName }))
+async function passWithoutAttacker() {
+  if (offline && await chooseAttacker.isVisible()) await chooseAttacker.click()
+  await passTurn.click()
+}
 const roundTwo = () => (classic ? page.locator('[data-top-bar]').getByText(/^(R2|第 2 回合)$/)
   : page.locator('.field-toolbar').getByText('第 2 回合')).waitFor({ timeout: 16000 })
 async function leaveBattle() {
@@ -76,7 +85,7 @@ async function fight(focusId, playMoreCards = true, acceptDefeat = false) {
         await button(/我看好了/).click({ timeout: 1500 })
       } else if (await page.locator('.sp-choice-panel [data-card-id]').first().isVisible()) {
         await page.locator('.sp-choice-panel [data-card-id]').last().click({ timeout: 1500 })
-      } else if (await nextPhase().isVisible()) {
+      } else if (await nextPhase.isVisible()) {
         const affordable = classic ? page.locator('[data-hand-card].opacity-100').first()
           : page.locator('[data-hand-card]:not(:has([data-shortfall],[data-faction-lock])) [data-face-action]').first()
         const freeSlots = row('player').locator(':scope > div:not(:has([data-card-id]))')
@@ -85,7 +94,7 @@ async function fight(focusId, playMoreCards = true, acceptDefeat = false) {
           if (await button(/使用事件/).isVisible()) { await button(/使用事件/).click({ timeout: 1500 }); continue }
           if (await empty().isVisible()) { await empty().click({ timeout: 1500 }); continue }
         }
-        await nextPhase().click({ timeout: 1500 })
+        await nextPhase.click({ timeout: 1500 })
       } else if (focusId && await enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) }).count()) {
         await face(enemyTargets.filter({ has: page.locator(`[data-card-id="${focusId}"]`) })).click({ timeout: 1500 })
       } else if (await page.locator('[data-leader-panel][data-attack-target]').isVisible()) {
@@ -96,8 +105,8 @@ async function fight(focusId, playMoreCards = true, acceptDefeat = false) {
         await face(enemyTargets.first()).click({ timeout: 1500 })
       } else if (await action('[data-ready]').isVisible()) {
         await action('[data-ready]').click({ timeout: 1500 })
-      } else if (await button(/^结束回合$/).isVisible()) {
-        await button(/^结束回合$/).click({ timeout: 1500 })
+      } else if (await passTurn.isVisible()) {
+        await passTurn.click({ timeout: 1500 })
       } else {
         await page.waitForTimeout(150)
       }
@@ -128,9 +137,8 @@ const save = () => page.evaluate(keys => {
 }, SAVE_KEYS)
 
 async function auditPractice() {
-  const url = new URL(process.env.QA_URL || portable.href)
   await page.goto(url.href)
-  if (url.protocol !== 'file:' && !url.searchParams.has('preview')) {
+  if (!offline && !url.searchParams.has('preview')) {
     await page.locator('.camp-page, .home-menu').first().waitFor()
     if (await page.locator('.camp-page').isVisible()) {
       if (await button('先逛逛营地').isVisible()) await button('先逛逛营地').click()
@@ -164,7 +172,7 @@ async function auditPractice() {
   await openStop(2)
   await play('hermit_crab')
   await play('electric_eel_battery')
-  await button(/进入攻击/).click()
+  await chooseAttacker.click()
   await action('[data-ready]').click()
   assert.equal(await row('enemy').locator('[data-card-id]').count(), 2)
   assert.equal(await enemyTargets.count(), 1)
@@ -183,8 +191,7 @@ async function auditPractice() {
     assert((await page.locator('[data-pressure-forecast]').innerText()).includes(forecast))
     await empty().click()
   }
-  if (await button(/进入攻击/).isVisible()) await button(/进入攻击/).click()
-  await button(/^结束回合$/).click()
+  await passWithoutAttacker()
   await roundTwo()
   await card('player', 'jellyfish_stealth').getByLabel('攻击 2000', { exact: true }).waitFor()
   await card('player', 'bee_worker').getByLabel('攻击 1500', { exact: true }).waitFor()
@@ -195,8 +202,8 @@ async function auditPractice() {
   await play('tube_worm_vent')
   await checkHp('player', 'octopus_genius', '2000/4000')
   await play('jellyfish_stealth')
-  await button(/进入攻击/).click()
-  await button(/^结束回合$/).click()
+  await chooseAttacker.click()
+  await passTurn.click()
   await roundTwo()
   await checkHp('player', 'octopus_genius', '3000/4000')
   await checkHp('player', 'tube_worm_vent', '8000/8000')
@@ -208,14 +215,14 @@ async function auditPractice() {
   await checkHp('enemy', 'giant_squid', '6500/9000')
   assert.match(await page.locator('.ocean-note').innerText(), /抹香鲸正在隐身/)
   await play('sea_turtle_navigator')
-  await button(/进入攻击/).click()
+  await chooseAttacker.click()
   await action('[data-ready]').click()
   await enemyTargets.filter({ has: page.locator('[data-card-id="giant_squid"]') }).locator('[data-face-action]').click()
   if (await button(/^A\. /).isVisible()) {
     await button(/^A\. /).click()
     await button(/^继续 ▶/).click()
   }
-  await button(/^结束回合$/).click()
+  await passTurn.click()
   await page.locator('.field-toolbar').getByText('敌方...', { exact: true }).waitFor()
   assert.match(await page.locator('.ocean-note').innerText(), /抹香鲸正在隐身/)
   await roundTwo()
@@ -231,13 +238,12 @@ async function auditPractice() {
   async function lateBee() {
     await openStop(3)
     await play('jellyfish_stealth')
-    if (await button(/进入攻击/).isVisible()) await button(/进入攻击/).click()
-    await button(/^结束回合$/).click()
+    await passWithoutAttacker()
     await roundTwo()
     await play('bee_worker')
     assert.match(await page.locator('.ocean-note').innerText(), /蜜蜂刚上场，下回合再看/)
-    await nextPhase().click()
-    await button(/^结束回合$/).click()
+    await chooseAttacker.click()
+    await passTurn.click()
     await page.locator('.ocean-note').filter({ hasText: /蜜蜂受压前后：2000 → 1500/ }).waitFor({ timeout: 16000 })
     if (await button(/^确认$/).isVisible()) await button(/^确认$/).click()
     await leaveBattle()
@@ -265,8 +271,8 @@ async function auditPractice() {
   await page.setViewportSize({ width: 390, height: 844 })
   await openStop(2)
   await page.locator('[data-top-bar]').getByText(/^(R1|第 1 回合)$/).waitFor()
-  assert.match(await page.locator('.ocean-note').innerText(), /进入攻击/)
-  await button(/进入攻击/).click()
+  assert((await page.locator('.ocean-note').innerText()).includes((await chooseAttacker.innerText()).trim()))
+  await chooseAttacker.click()
   await action('[data-ready]').click()
   assert.match(await page.locator('.ocean-note').innerText(), /安康鱼守护着队友，点它/)
   await leaveBattle()
@@ -279,9 +285,8 @@ async function auditPractice() {
 }
 
 async function auditCampaign() {
-  const url = process.env.QA_URL
-  assert(url && new URL(url).protocol.startsWith('http'), 'Use the official campaign homepage')
-  await page.goto(url)
+  assert(url.protocol.startsWith('http'), 'Use the official campaign homepage')
+  await page.goto(url.href)
   await page.locator('.camp-page').waitFor()
   if (await button('先逛逛营地').isVisible()) await button('先逛逛营地').click()
   await button('选择关卡').click()

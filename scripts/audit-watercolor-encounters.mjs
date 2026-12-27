@@ -9,6 +9,9 @@ import { THEMES } from '../src/data/dailyChallenges.js'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const url = process.argv[2] || 'http://127.0.0.1:4187/'
+const battleAction = new URL(url).protocol === 'file:'
+  ? /^(选伙伴出击|让对方行动|进入攻击(?: →)?|结束回合)$/
+  : /^(选伙伴出击|让对方行动)$/
 const output = process.env.QA_OUT
 if (output) await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
@@ -115,7 +118,7 @@ try {
         await opening.waitFor()
         assert(await opening.locator('[data-catalog-face=mini]').count() > 0)
         await click(/不换了/)
-        await page.locator('.field-actions').getByRole('button', { name: /进入攻击|结束回合/ }).waitFor()
+        await page.locator('.field-actions').getByRole('button', { name: battleAction }).waitFor()
         launches++
       }
     }
