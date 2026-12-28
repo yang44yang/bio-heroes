@@ -1,8 +1,8 @@
 # 生物英雄传 · 当前交接
 
-## 2026-12-28 · 新建卡组的两套推荐，尚未上线
+## 2026-12-28 · 新建卡组的两套推荐，双站已上线
 - [选牌引导](src/components/DeckRecommendations.jsx)放在筛选前。点推荐后原处打勾，营地保存，对战可保存并出战。第二章首关标明前三课已完成，每日挑战完成后可回营地继续玩。
-- 本地 101 套测试、lint、构建和隔离浏览器走查通过。两站仍为下方 `1937929`。待[微信真机复测](docs/PLAYTEST.md)能否独立选牌、接着玩。[复测命令](docs/VERIFY.md)
+- 上海时间 17:32:43，[正式站](https://bio.impermanence.cc/)和[原网址](https://bio.socialcontract.capital/)发布 [ad92e3c](https://github.com/yang44yang/bio-heroes/commit/ad92e3c9fc8c87ae689569a25e803c29bc1f0cca)，入口 `index-Ck3BRoSv.js`。两站各 230 项匹配，选牌、保存出战、接着玩和离线升级通过。后续提交只记发布。[备份与回退](CHANGELOG.md) · [待微信真机复测](docs/PLAYTEST.md)
 
 ## 2026-12-28 · 首战选牌与游戏内帮助，双站已上线
 
