@@ -32,6 +32,8 @@ App.jsx  (screen state + 全局经济/存档/成就编排)
  └─ 'daily'       DailyChallenge       每日挑战
 ```
 
+[帮助](src/components/HelpButton.jsx) 从 [gameHelp.js](src/data/gameHelp.js) 读取当前步骤的中英文提示和常见问题。营地和邀请函可重练第一课。其他页面由 ThemeBar 提供入口，打开时优先读取当前页面内的 `data-help-topic`，区分推荐、借队、编辑和各战斗阶段。关卡和开局换牌弹窗各有独立入口。帮助层保留原页面，关闭后回到触发按钮。首战的 [FirstBattleDeck](src/components/FirstBattleDeck.jsx) 只负责展示，组牌、编辑和保存仍在 DeckBuilder 内。
+
 战役结算共用 [oceanCampaignRewards.js](src/data/oceanCampaignRewards.js)。保留原第五章存档字段，先在钱包内写入奖励及待同步的星数、领取记录，然后同步战役进度。中断后按同一战果恢复。抽卡和领奖共用浏览器 Web Locks，在锁内重读钱包。无锁环境将读取与写入放在同一次同步调用内。
 
 跨屏的持久数据走 hooks：`useEconomy`（金币/钻石/碎片/收藏/进化）、`useDailyChallenge`。存档读写在 `utils/saveManager.js`（`SAVE_KEYS` 单一真相源）+ 各 `data/*` 的 load/save 函数（`loadCampaignProgress` 等），key 前缀 `bio-heroes-*`。

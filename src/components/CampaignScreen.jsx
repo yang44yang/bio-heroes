@@ -16,6 +16,7 @@ import { hasStarterTeam } from '../utils/starterDeck.js'
 import { loadDecks } from '../utils/decks'
 import { FACTIONS } from '../data/deckRules'
 import CampaignStars, { Star } from './CampaignStars'
+import HelpButton from './HelpButton'
 import DialogueBox from './DialogueBox'
 import { useLanguage } from '../i18n/LanguageContext'
 
@@ -303,13 +304,15 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
               {/* 标题 */}
               {panorama && <img className="stage-panorama" src={panorama} alt="" />}
               <div className="text-center mb-3">
-                <div className="text-xs text-gray-500 mb-1">
-                  {'⭐'.repeat(selectedStage.chapter.difficulty)} {lang === 'en' ? (selectedStage.chapter.nameEn || selectedStage.chapter.name) : selectedStage.chapter.name}
+                <div className="text-xs text-gray-500 mb-1 flex items-center justify-between gap-2">
+                  <span>{'⭐'.repeat(selectedStage.chapter.difficulty)} {lang === 'en' ? (selectedStage.chapter.nameEn || selectedStage.chapter.name) : selectedStage.chapter.name}</span>
+                  <HelpButton topic={selectedStage.type === 'tutorial' ? 'tutorial' : selectedStage.trial ? 'oceanLoadout' : 'encounter'} />
                 </div>
                 <h2 id="campaign-stage-name" className="text-xl font-black">
                   {selectedStage.type === 'boss' && <span className="text-red-400">💀 </span>}
                   {lang === 'en' ? (selectedStage.nameEn || selectedStage.name) : selectedStage.name}
                 </h2>
+                {hasStarterTeam(selectedStage.id) && <p className="text-sm mt-1">{t('campaign.starterTeam')}</p>}
               </div>
 
               {/* 关卡信息 */}
@@ -370,9 +373,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
 
               {/* 卡组状态提示 */}
               {selectedStage.trial && <p className="mb-3 text-sm">{lang === 'en' ? 'Choose your own deck or borrow the recommended deck. ' + selectedStage.clueEn : '可用自己的卡组，也可借本关推荐卡组。' + selectedStage.clue}</p>}
-              {hasStarterTeam(selectedStage.id)
-                ? <p className="text-sm mb-3">{t('campaign.starterTeam')}</p>
-                : selectedStage.type !== 'tutorial' && !selectedStage.trial && (() => {
+              {!hasStarterTeam(selectedStage.id) && selectedStage.type !== 'tutorial' && !selectedStage.trial && (() => {
                 try {
                   // 走 DeckBuilder.loadDecks 而不是裸读 key：全项目唯一一处跨模块硬编码 key，
                   // 绕过了 loadDecks 的 padding/容错，也是存档 key 清单漂移的另一个入口。
@@ -390,7 +391,7 @@ export default function CampaignScreen({ initialStageId, activeChapter, onChapte
               })()}
 
               {/* 按钮 */}
-              <div className="flex gap-2">
+              <div className="sticky -bottom-5 -mx-5 -mb-5 px-5 py-3 bg-inherit flex gap-2">
                 <button
                   className="flex-1 py-3 bg-gray-700 hover:bg-gray-600 rounded-xl text-sm font-bold text-gray-300"
                   onClick={() => setSelectedStage(null)}

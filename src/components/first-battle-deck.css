@@ -1,0 +1,56 @@
+.first-battle-deck {
+  --deck-line: #52647f;
+  --deck-wash: #1c2a40;
+  --deck-subtle: #c9d8e9;
+  --deck-accent: #f5ce84;
+  --deck-action: #16694d;
+  max-width: 520px; margin: 0 auto; padding: 18px 18px 26px; line-height: 1.5;
+}
+[data-ui-theme=watercolor] .first-battle-deck {
+  --deck-line: #c8d1c3;
+  --deck-wash: #ebefe5;
+  --deck-subtle: #405e50;
+  --deck-accent: #79531d;
+  --deck-action: #315e4d;
+  color: #28483b;
+}
+.first-battle-deck header, .first-battle-deck summary { display: flex; align-items: center; }
+.first-battle-deck header { justify-content: space-between; }
+.first-battle-deck header span { color: var(--deck-accent); font-size: 16px; font-weight: 600; }
+.first-battle-deck header button { min-height: 44px; padding: 0 12px; border: 1px solid var(--deck-line); border-radius: 10px; font-size: 16px; }
+.first-battle-deck h1 { margin-bottom: 10px; font-weight: 700; font-size: clamp(24px,6.6vw,30px); letter-spacing: .015em; }
+.first-deck-intro { font-size: 18px; }
+.first-deck-partners { display: flex; gap: 10px; justify-content: center; padding: 20px 3px 24px; }
+.first-deck-partners figure {
+  width: 31%; min-width: 0; border-radius: 10px; overflow: hidden; background: #fffdf4;
+  border: 1px solid #c7c9b4; color: #28483b; box-shadow: 0 3px 3px #3d553516;
+}
+.first-deck-partners figure:first-child { transform: rotate(-4deg) translateY(4px); }
+.first-deck-partners figure:last-child { transform: rotate(4deg) translateY(4px); }
+.first-deck-partners img { width: 100%; height: clamp(70px,21vw,100px); object-fit: cover; }
+.first-deck-partners figcaption { font-size: 16px; text-align: center; font-weight: 600; padding: 3px 0 6px; }
+.first-deck-start {
+  background: var(--deck-action); color: #fffef7; width: 100%; border-radius: 13px; min-height: 58px;
+  font-size: 21px; font-weight: 650; letter-spacing: .02em; display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.first-deck-note { color: var(--deck-subtle); font-size: 15px; margin: 9px 0 17px; text-align: center; }
+.first-battle-deck details { background: var(--deck-wash); border: 1px solid var(--deck-line); border-radius: 12px; }
+.first-battle-deck summary { min-height: 54px; padding: 8px 14px; font-size: 17px; font-weight: 600; list-style: none; cursor: pointer; }
+.first-battle-deck summary::-webkit-details-marker { display: none; }
+.first-battle-deck summary span {
+  display: grid; place-items: center; border: 1.6px solid currentColor; border-radius: 50%;
+  width: 22px; height: 22px; margin-right: 9px; font-size: 15px;
+}
+.first-battle-deck summary svg { width: 20px; height: 20px; margin-left: auto; }
+.first-battle-deck details[open] svg { transform: rotate(180deg); }
+.first-battle-deck details p { margin: 0 15px 7px; font-size: 17px; line-height: 1.65; }
+.first-battle-deck details p:last-child { margin-bottom: 14px; }
+.first-deck-edit {
+  margin: 10px auto 0; min-height: 48px; display: block;
+  font-size: 16px; color: var(--deck-subtle); text-decoration: underline; text-underline-offset: 5px;
+}
+@media (max-width: 355px) {
+  .first-battle-deck { padding: 10px 14px 16px; }
+  .first-deck-intro, .first-battle-deck details p { font-size: 16px; }
+  .first-deck-note { font-size: 14px; }
+}

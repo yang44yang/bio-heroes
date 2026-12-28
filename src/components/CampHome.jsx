@@ -10,6 +10,7 @@ import { useDialogFocus } from '../hooks/useDialogFocus'
 import MenuIcon from './MenuIcon'
 import fieldCompass from '../appearance/field-compass.svg'
 import CampInvitation from './CampInvitation'
+import HelpButton from './HelpButton'
 import MoreMenu from './MoreMenu'
 import './camp-home.css'
 
@@ -44,6 +45,7 @@ export default function CampHome({ economy, daily, showInvitation, onStartInvita
   }
 
   if (viewingInvitation) return <CampInvitation
+    onPractice={onStartInvitation}
     firstBattle={showInvitation || firstBattle} fromMenu={panel === 'invitation'} hasStage={Boolean(stage)}
     onGo={showInvitation ? onStartInvitation : () => onContinue(journey)}
     onBack={() => {
@@ -62,7 +64,10 @@ export default function CampHome({ economy, daily, showInvitation, onStartInvita
       <button className="camp-gear" aria-label={t('home.settings')} ref={gear} onClick={() => setPanel('settings')}><MenuIcon name="settings"/></button>
     </div></header>
     <main className="camp-width camp-body">
-      <h1>{t('home.camp')}</h1>
+      <div className="camp-help-row">
+        <h1>{t('home.camp')}</h1>
+        <HelpButton topic="title" onPractice={onStartInvitation} />
+      </div>
       <div className="camp-grid">
         <section className="camp-scene" style={{backgroundImage: `linear-gradient(90deg,#082e38ee,#0e3644a8 50%,#102d4314),url(${chapterArt[chapter.id]})`}}>
           <p>{t('home.chapter', { n: chapterIndex + 1, name: localName(chapter) })}</p>

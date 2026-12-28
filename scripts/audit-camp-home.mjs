@@ -31,6 +31,43 @@ async function open(width, height, records = [], keepInvitation = false) {
 }
 const stored = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem('bio-heroes-' + k)), key)
 
+async function checkHelp(page, topic, scope = page.locator('.game-topbar')) {
+  const trigger = scope.locator('.game-help-trigger')
+  if (['play', 'attack'].includes(topic)) {
+    assert(await trigger.evaluate(el => el.getBoundingClientRect().top >= 0), 'Help stays in the battle viewport')
+  }
+  await trigger.click()
+  const panel = page.locator('[data-guide="' + topic + '"]')
+  await panel.waitFor()
+  assert(await panel.evaluate(el => el.contains(document.activeElement) && el.scrollWidth <= el.clientWidth &&
+    el.getBoundingClientRect().bottom <= innerHeight && document.getElementById('root').inert))
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '帮助-' + topic + '.png') })
+  await panel.locator('summary').first().click()
+  assert(await panel.locator('details[open] p').isVisible())
+  await panel.locator('.game-help-more').click()
+  assert(await panel.locator('summary').count() >= 15)
+  if (topic === 'opening' || topic === 'attack') await page.keyboard.press('Escape')
+  else await panel.locator('header button').click()
+  await panel.waitFor({ state: 'detached' })
+  assert(await trigger.evaluate(el => el === document.activeElement && !document.getElementById('root').inert), topic + ' restores focus')
+}
+
+async function helpFlow() {
+  const page = await open(320, 568, [], true)
+  await checkHelp(page, 'title', page.locator('.camp-invitation'))
+  await button(page, '先逛逛营地').click()
+  await button(page, '怎么玩').click()
+  await button(page, '跟蚂蚁练第一课').click()
+  await walkFirstBattleGuide(page)
+  const board = page.locator('[data-tutorial-board="1"]')
+  await board.waitFor()
+  const step = await board.getAttribute('data-tutorial-step')
+  await checkHelp(page, 'tutorial')
+  assert.equal(await board.getAttribute('data-tutorial-step'), step)
+  await page.context().close()
+  console.log('PASS help at invitation, camp, lesson and return to the same step')
+}
+
 async function newPlayer() {
   const page = await open(390, 844, [], true)
   await page.locator('.camp-invitation').waitFor()
@@ -92,6 +129,9 @@ async function firstCampaign() {
   }
   await click(/去打蛀牙军团/)
   await page.getByRole('dialog', { name: '蛀牙军团' }).waitFor()
+  const encounter = page.getByRole('dialog', { name: '蛀牙军团' })
+  await checkHelp(page, 'encounter', encounter)
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '首关.png') })
   assert.deepEqual((await stored(page, 'tutorial')).completedLevels, [1, 2, 3])
   assert(!await stored(page, 'tutorial-reward-claimed'))
   const hand = page.locator('[data-hand-card]')
@@ -105,6 +145,22 @@ async function firstCampaign() {
     })
     await click(/开始战斗/)
     const decks = await stored(page, 'decks')
+    if (!decks) {
+      const starter = page.locator('[data-help-topic=starter]')
+      await starter.waitFor()
+      if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '首战选牌.png') })
+      const start = starter.getByRole('button', { name: /用推荐的牌开始/ })
+      assert(await start.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
+      await starter.locator('summary').click()
+      assert.match(await starter.locator('details').innerText(), /25 张牌.*5 张.*1 张/)
+      await checkHelp(page, 'starter')
+      assert(await starter.locator('details[open]').count())
+      await click('我想自己选牌')
+      await checkHelp(page, 'edit')
+      await click(/返回/)
+      await start.waitFor()
+      assert(!await stored(page, 'decks'))
+    } else await checkHelp(page, 'borrow')
     await page.locator('[data-starter-deck="stage_2_1"]').click()
     const saved = await stored(page, 'decks')
     if (decks) assert.deepEqual(saved, decks, 'The borrowed team must not overwrite a saved deck')
@@ -127,6 +183,8 @@ async function firstCampaign() {
     }
     for (const card of await affordable.all()) await card.click()
     await opening.locator('[data-warning]').waitFor()
+    await checkHelp(page, 'opening', opening)
+    assert.equal(await opening.locator('[aria-pressed=true]').count(), await affordable.count())
     await affordable.first().click()
     assert.equal(await opening.locator('[data-warning]').count(), 0)
     if (swap) {
@@ -148,6 +206,8 @@ async function firstCampaign() {
     if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '第一回合.png') })
     await unit.click()
     await page.locator('[data-resources=player] .energy-preview').waitFor()
+    await checkHelp(page, 'play')
+    assert.equal(await unit.getAttribute('aria-pressed'), 'true')
     return hand.count()
   }
   const count = await selectPartner()
@@ -201,6 +261,15 @@ async function firstCampaign() {
   const hint = page.locator('.field-actions [role=status]')
   assert.match(await hint.innerText(), /场上.*出击/)
   assert.equal(await slot('player', 'white_blood_cell').locator('[data-attack-marker]').count(), 0)
+  const tapCaptain = () => page.locator('[data-leader-panel]').first().getByText('对方队长', { exact: true }).click()
+  const tip = page.locator('[data-play-tip]')
+  await tapCaptain()
+  assert.match(await tip.innerText(), /先点场上.*出击/)
+  await hand.first().click()
+  assert.match(await tip.innerText(), /手牌.*出击/)
+  await slot('player', 'white_blood_cell').click()
+  assert.match(await tip.innerText(), /准备中/)
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '准备中.png') })
   await face(slot('player', 'ant_soldier'))
   await face(slot('enemy', 'cavity_scout'))
   await click(/^A\. /)
@@ -221,6 +290,10 @@ async function firstCampaign() {
   assert.match(await hint.innerText(), /先点.*守护/)
   assert.match(await preview.innerText(), /打掉\s*1500\s*自己剩\s*1040\s*可击倒/)
   assert.equal(await page.locator('[data-leader-panel][data-attack-target]').count(), 0)
+  await tapCaptain()
+  assert.match(await tip.innerText(), /守护/)
+  await checkHelp(page, 'attack')
+  assert.equal(await white.locator('[data-attack-marker]').innerText(), '已选')
   if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '守卫预估.png') })
   await face(guard)
   await row('enemy').locator('[data-slot-float]').filter({ hasText: /^-1500$/ }).first().waitFor()
@@ -240,6 +313,10 @@ async function firstCampaign() {
   const name = captain.getByText('对方队长', { exact: true })
   const box = await name.boundingBox()
   assert(box.y >= 0 && box.y + box.height <= height, 'Captain must be visible before the tap')
+  assert(await name.evaluate(el => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  }), 'The toolbar must not cover the captain')
   const hp = captain.locator('progress')
   const before = Number(await hp.getAttribute('value'))
   if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '已选蚂蚁.png') })
@@ -298,7 +375,15 @@ async function starterTeams() {
     await opening.waitFor()
     const has = async name => (await opening.getByRole('button', { name }).count()) > 0
     assert.equal(await has(/蚂蚁/), n !== 1, 'Personal decks must keep their own cards')
-    if (n === 2) assert(await has(/血小板/))
+    if (n === 1) assert.doesNotMatch(await opening.locator('.opening-tip').innerText(), /蚂蚁/)
+    if (n === 2) {
+      assert(await has(/血小板/))
+      assert.match(await opening.locator('.opening-tip').innerText(), /先放蚂蚁.*下回合再放血小板/)
+      const ant = opening.getByRole('button', { name: /蚂蚁/ }).first()
+      await ant.click()
+      assert.doesNotMatch(await opening.locator('.opening-tip').innerText(), /先放蚂蚁/)
+      await ant.click()
+    }
     if (n === 4) assert(await has(/显微镜/))
     await button(page, /不换了/).click()
     await button(page, /^让对方行动$/).waitFor()
@@ -350,6 +435,7 @@ async function invitation() {
   const profile = [{ name: 'bio-heroes-lang', value: 'en' }, { name: 'bio-heroes-settings', value: '{"appearance":"classic"}' }]
   const english = await open(320, 568, profile, true)
   await button(english, 'Set off with Ant').waitFor()
+  await checkHelp(english, 'title', english.locator('.camp-invitation'))
   assert.equal(await english.locator('html').getAttribute('data-ui-theme'), 'classic')
   assert(await english.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth))
   await button(english, 'Set off with Ant').click()
@@ -434,15 +520,19 @@ async function collectionAndDecks() {
   if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '横屏首页.png') })
   await page.locator('.camp-collection').click()
   await screen(page, 'collection').locator('[data-card-id]').first().waitFor()
+  await checkHelp(page, 'collection')
   await button(page, /返回/).click()
   await page.locator('.camp-decks').click()
+  await checkHelp(page, 'manage')
   await button(page, /新建/).click()
   await screen(page, 'deckBuilder').locator('[data-card-id]').first().waitFor()
   await page.reload()
   await button(page, /每日挑战/).click()
   await screen(page, 'daily').waitFor()
+  await checkHelp(page, 'daily')
   await page.reload()
   await button(page, /抽卡/).click()
+  await checkHelp(page, 'gacha')
   const index = ALL_DEX_CARDS.filter(c => c.type !== 'sp' && c.rarity === 'R')
   const id = 'norovirus_storm'
   await button(page, /单抽/).evaluate(async (btn, roll) => {
@@ -474,6 +564,44 @@ async function collectionAndDecks() {
   await button(page, /^让对方行动$/).waitFor()
   console.log('PASS tablet layout, collection, editor, daily, actual draw, recent card and solo battle')
   await page.context().close()
+}
+
+async function manualDeck() {
+  const page = await open(320, 568, Object.entries({
+    tutorial: { completedLevels: [1, 2, 3] },
+    campaign: { stageStars: {}, claimedRewards: {}, homeResume: { id: 'stage_2_1', finished: false } },
+    economy: { collection: Object.fromEntries([...STARTER_COLLECTION, ...STARTER_EVENT_CARDS].map(id => [id, 1])) },
+  }).map(([key, value]) => ({ name: 'bio-heroes-' + key, value: JSON.stringify(value) })))
+  const other = await page.context().newPage()
+  other.setDefaultTimeout(9000)
+  await other.goto(url.href)
+  for (const tab of [page, other]) {
+    await button(tab, '继续探险').click()
+    await button(tab, /开始战斗/).click()
+    await button(tab, '用推荐的牌开始').waitFor()
+  }
+  await button(page, '我想自己选牌').click()
+  await button(page, '用已有卡补齐主卡组').click()
+  await button(page, /保存$/).click()
+  await page.getByText(/已保存「卡组 1」/).waitFor()
+  const decks = await stored(page, 'decks')
+  assert.equal(decks[0].main.length, 25)
+  assert(!(await stored(page, 'deck-drafts'))?.[0])
+  const [prompt] = await Promise.all([
+    other.waitForEvent('dialog').then(async dialog => {
+      await dialog.dismiss()
+      return dialog.message()
+    }),
+    button(other, '用推荐的牌开始').click(),
+  ])
+  assert.match(prompt, /另一页/)
+  await button(other, /^(⚔️ )?出战$/).waitFor()
+  assert.deepEqual(await stored(other, 'decks'), decks, 'Starting from an older page must not replace the manual deck')
+  await button(page, /^(⚔️ )?出战$/).click()
+  await button(page, /跳过对话/).click()
+  await page.locator('.opening-modal').waitFor()
+  await page.context().close()
+  console.log('PASS manual deck, fill and save, preserve another tab’s changes, enter battle')
 }
 
 // Exercise the real 2-1 energy meter and release control, without editing battle state.
@@ -732,6 +860,7 @@ async function familyBattle() {
     await page.locator('.camp-battle').click()
     await button(page, /和家人玩/).click()
     await screen(page, 'pvp').waitFor()
+    await checkHelp(page, 'pvp')
   }
   if (process.env.QA_REPORT) {
     await button(guest, '反馈问题').click()
@@ -763,7 +892,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, returningInvitation, newPlayer, firstCampaign, starterTeams, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, helpFlow, returningInvitation, newPlayer, firstCampaign, starterTeams, manualDeck, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

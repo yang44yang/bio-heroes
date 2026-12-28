@@ -320,36 +320,37 @@ export default function App() {
   return (
     <LanguageProvider>
     <div className="min-h-screen-d bg-gray-900 text-white" data-game-screen={screen}>
-      {(screen !== 'title' || !campHome) && <ThemeBar />}
-      {/* 新手欢迎弹窗（首次进入游戏） */}
-      {!campHome && showIntro && screen === 'title' && (
-        <IntroModal
-          onStartTutorial={startInvitedTutorial}
-          onSkip={dismissIntro}
-        />
-      )}
-
-      {screen === 'title' && (
-        <Home
-          showInvitation={showIntro}
-          onStartInvitation={startInvitedTutorial}
-          onSkipInvitation={dismissIntro}
-          onSwitchHome={switchHome}
-          onContinue={enterJourney}
-          onManageDecks={() => openDecks(true)}
-          onStartBattle={() => openDecks()}
-          onOpenGacha={() => { previousPull.current = []; setScreen('gacha') }}
-          onOpenCollection={id => { setCollectionEntry(typeof id === 'string' ? id : null); setScreen('collection') }}
-          onOpenTutorial={() => openTutorial(null, 'title')}
-          onOpenCampaign={index => { setCampaignEntry(null); setActiveChapter(Number.isInteger(index) ? index : 0); setScreen('campaign') }}
-          onOpenDailyChallenge={() => setScreen('daily')}
-          onOpenTestArena={() => setScreen('testArena')}
-          onOpenPvp={() => setScreen('pvp')}
-          daily={daily}
-          economy={economy}
-        />
-      )}
       <Suspense fallback={<LoadingFallback />}>
+        {(screen !== 'title' || !campHome) && <ThemeBar screen={screen}
+          onPractice={screen === 'title' ? startInvitedTutorial : undefined} />}
+        {/* 新手欢迎弹窗（首次进入游戏） */}
+        {!campHome && showIntro && screen === 'title' && (
+          <IntroModal
+            onStartTutorial={startInvitedTutorial}
+            onSkip={dismissIntro}
+          />
+        )}
+
+        {screen === 'title' && (
+          <Home
+            showInvitation={showIntro}
+            onStartInvitation={startInvitedTutorial}
+            onSkipInvitation={dismissIntro}
+            onSwitchHome={switchHome}
+            onContinue={enterJourney}
+            onManageDecks={() => openDecks(true)}
+            onStartBattle={() => openDecks()}
+            onOpenGacha={() => { previousPull.current = []; setScreen('gacha') }}
+            onOpenCollection={id => { setCollectionEntry(typeof id === 'string' ? id : null); setScreen('collection') }}
+            onOpenTutorial={() => openTutorial(null, 'title')}
+            onOpenCampaign={index => { setCampaignEntry(null); setActiveChapter(Number.isInteger(index) ? index : 0); setScreen('campaign') }}
+            onOpenDailyChallenge={() => setScreen('daily')}
+            onOpenTestArena={() => setScreen('testArena')}
+            onOpenPvp={() => setScreen('pvp')}
+            daily={daily}
+            economy={economy}
+          />
+        )}
         {screen === 'oceanLoadout' && oceanStage && <OceanLoadout stage={oceanStage}
           lastDeck={lastOceanDeck.current} onStart={deck => startOceanStage(oceanStage, deck)}
           onChoose={() => { setManageDecks(false); deckOrigin.current = 'oceanLoadout'; setScreen('deckBuilder') }}

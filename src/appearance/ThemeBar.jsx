@@ -1,6 +1,7 @@
 import React from 'react'
 import { useAppearance } from './Appearance'
 import { useLanguage } from '../i18n/LanguageContext'
+import HelpButton from '../components/HelpButton'
 
 export function AppearanceOptions() {
   const { theme, themes, selectTheme } = useAppearance()
@@ -14,11 +15,12 @@ export function AppearanceOptions() {
       </div>
 }
 
-export default function ThemeBar() {
+export default function ThemeBar({ screen, onPractice }) {
   const { lang } = useLanguage()
   return <header className="game-topbar">
     <div className="game-topbar-inner">
       <span className="game-wordmark">{lang === 'en' ? 'Bio Heroes' : '生物英雄传'}</span>
+      <HelpButton key={screen} topic={screen} onPractice={onPractice} contextual />
       <AppearanceOptions />
     </div>
   </header>

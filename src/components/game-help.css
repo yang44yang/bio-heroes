@@ -1,0 +1,74 @@
+button.game-help-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  color: #285844; background: #e9efe3; border: 1px solid #a9bfad;
+  font: 600 14px/1.2 system-ui,sans-serif; border-radius: 22px; cursor: pointer;
+  min-height: 40px; padding: 5px 12px; white-space: nowrap; flex: none;
+}
+button.game-help-trigger > span {
+  display: grid; place-items: center; width: 18px; height: 18px; font-size: 13px;
+  border: 1.5px solid currentColor; border-radius: 50%; font-weight: bold;
+}
+[data-ui-theme=classic] button.game-help-trigger { color: #f8e9bb; background: #243448; border-color: #857655; }
+.game-topbar .game-topbar-inner { padding-block: 2px; }
+.game-topbar .game-help-trigger { margin-left: auto; }
+/* The watercolor board scrolls between the hand and the opponent. Keep both
+   help and the full target visible when the game brings a target into view. */
+[data-game-screen]:has([data-board-layout=field-guide]) > .game-topbar {
+  position: sticky; top: 0; z-index: 46;
+}
+html:has([data-board-layout=field-guide]) { scroll-padding-top: 48px; }
+.camp-help-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.camp-help-row h1 { margin: 0; }
+.invite-secondary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.invite-secondary button.game-help-trigger { background: none; border: 0; color: var(--invite-muted); min-height: 44px; }
+.invite-secondary button.invite-back { padding-inline: 8px; }
+@media(max-width:640px) {
+  .invite-secondary { justify-content: center; }
+  .camp-help-row { margin-bottom: 8px; }
+}
+@media(max-width:375px) {
+  .game-topbar .game-topbar-inner { gap: 6px; padding-inline: 7px; }
+  .game-topbar .appearance-options button { padding-inline: 8px; }
+  .game-topbar .game-help-trigger { padding-inline: 8px; }
+  html[lang=en] .game-topbar .game-wordmark { display: none; }
+  html[lang=en] .game-topbar .game-help-trigger { margin-left: 0; }
+  .invite-secondary button:is(.invite-back,.game-help-trigger) { font-size: 14px; padding-inline: 4px; }
+}
+html:has(.game-help-shade) { overflow: hidden; }
+.game-help-shade {
+  --help-ink: #213d32; --help-soft: #486053; --help-well: #e8efe2; --help-paper: #fffdf5;
+  --help-rule: #cbd7c8; --help-accent: #305f4b; --help-on: #fffef7;
+  position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center;
+  background: #101e29a8; padding: max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));
+}
+[data-ui-theme=classic] .game-help-shade {
+  --help-ink: #fff8df; --help-soft: #dae4ee; --help-well: #23364d; --help-paper: #13253a;
+  --help-rule: #415770; --help-accent: #ffdb8a; --help-on: #1a283e;
+}
+.game-help-sheet {
+  width: min(100%, 500px); min-width: 0; max-height: min(88dvh, 770px);
+  display: flex; flex-direction: column; overflow: hidden; outline: none;
+  border-radius: 18px; background: var(--help-paper); color: var(--help-ink);
+  box-shadow: 0 14px 65px #06151d36; font: 450 16px/1.6 system-ui,"PingFang SC",sans-serif;
+}
+.game-help-sheet header, .game-help-sheet header button, .game-help-lead, .game-help-content summary { display: flex; align-items: center; gap: 10px; }
+.game-help-sheet header { padding: 9px 16px; border-bottom: 1px solid var(--help-rule); justify-content: space-between; }
+.game-help-sheet h2 { color: var(--help-ink); font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.game-help-sheet button, .game-help-content summary { min-height: 44px; cursor: pointer; color: var(--help-accent); font-weight: 650; }
+.game-help-sheet header button { gap: 4px; font-size: 15px; flex: none; }
+.game-help-content { padding: 16px clamp(13px,4vw,22px); overflow-y: auto; overscroll-behavior: contain; }
+.game-help-lead { background: var(--help-well); padding: 11px; border-radius: 12px; font-weight: 600; }
+.game-help-lead img { flex: none; width: clamp(50px,15vw,68px); aspect-ratio: 1; height: auto; border-radius: 50%; object-fit: cover; }
+.game-help-content ol { list-style: none; counter-reset: help-step; margin-block: 16px; }
+.game-help-content li { counter-increment: help-step; display: grid; grid-template-columns: 25px 1fr; gap: 10px; margin-block: 12px; }
+.game-help-content li::before { content: counter(help-step); font-weight: 700; font-size: 14px; color: var(--help-accent); background: var(--help-well); border-radius: 50%; text-align: center; height: 25px; line-height: 25px; }
+.game-help-sheet button.game-help-practise { width: 100%; color: var(--help-on); background: var(--help-accent); padding: 10px; border-radius: 10px; font-size: 17px; }
+.game-help-content h3 { color: var(--help-soft); font-weight: 650; font-size: 15px; margin: 22px 0 7px; }
+.game-help-content details { border-top: 1px solid var(--help-rule); }
+.game-help-content summary { justify-content: space-between; list-style: none; padding: 11px 2px; }
+.game-help-content summary::-webkit-details-marker { display: none; }
+.game-help-content summary::after { content: ''; width: 9px; height: 9px; flex: none; margin: 0 5px 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.game-help-content details[open] summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+.game-help-content details p { margin-bottom: 14px; color: var(--help-soft); }
+.game-help-more { width: 100%; background: var(--help-well); border-radius: 9px; margin-top: 12px; }
+.game-help-sheet :focus-visible, button.game-help-trigger:focus-visible { outline: 3px solid #c7903a; outline-offset: 1px; }

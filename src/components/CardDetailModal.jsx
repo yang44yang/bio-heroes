@@ -153,13 +153,16 @@ export default function CardDetailModal({
             })() : card.hp != null && (
               <span className="text-green-400">❤️ {card.hp}</span>
             )}
-            {cost != null && <span className="text-blue-400">{t('collection.detail.cost', { n: cost })}</span>}
+            {cost != null && <span className="text-blue-400">
+              {card.type === 'sp' ? (lang === 'en' ? `SP cost ${cost}` : `觉醒费用 ${cost}`) : t('collection.detail.cost', { n: cost })}
+            </span>}
           </div>}
 
           {/* SP 召唤回合门槛（看费用；与 useBattle 门槛逻辑同一公式 spEarliestSummonTurn）*/}
           {card.type === 'sp' && card.spCost != null && (
             <div className="mb-3 bg-amber-900/20 border-l-4 border-amber-400 rounded p-2.5 text-xs text-amber-100 leading-relaxed">
               🕐 {t('card.spSummonTurnDetail', { n: spEarliestSummonTurn(card.spCost) })}
+              {lang === 'en' ? ' Summoning costs no energy.' : '召唤时不扣能量。'}
             </div>
           )}
 

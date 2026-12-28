@@ -35,7 +35,8 @@ const rarityBg = {
 }
 
 export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGotoDaily, initialResults = [] }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
+  const en = lang === 'en'
   const { pull, pullSp } = useGacha()
   const [pulling, setPulling] = useState(false)
   const [results, setResults] = useState(initialResults)
@@ -150,11 +151,25 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
   const handleAchievementClose = () => setActiveAchievement(null)
 
   const pityDisplay = Math.max(1, economy.SSR_PITY - economy.pityCounter)
+  const extras = results.filter(card => card.isDupe)
+  const fragmentsEarned = extras.reduce((sum, card) => sum + card.fragments, 0)
+  const backButton = (
+    <motion.button
+      type="button" className="min-h-11 px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm text-gray-300"
+      whileTap={{ scale: 0.95 }}
+      onClick={onBack}
+    >
+      {t('gacha.back')}
+    </motion.button>
+  )
 
   return (
-    <div className="min-h-screen flex flex-col items-center py-8 px-4">
-      <h1 className="text-3xl font-black text-yellow-400 mb-1">{t('gacha.title')}</h1>
-      <p className="text-gray-400 text-sm mb-4">{t('gacha.subtitle')}</p>
+    <div className="min-h-screen flex flex-col items-center py-6 px-4">
+      <div className="w-full max-w-md flex flex-wrap justify-between items-center gap-2 mb-2">
+        <h1 className="text-2xl font-black text-yellow-400">{t('gacha.title')}</h1>
+        {!showResults && backButton}
+      </div>
+      <p className="text-gray-300 text-sm text-center max-w-md mb-4">{t('gacha.subtitle')}</p>
 
       {/* 本期推荐 banner */}
       {banner.id !== 'default' && featuredCards.length > 0 && (
@@ -177,7 +192,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
       )}
 
       {/* Currency display */}
-      <div className="flex gap-4 mb-3 text-sm">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mb-3 text-sm">
         <span className="text-yellow-400 font-bold">🪙 {economy.coins}</span>
         <span className="text-cyan-400 font-bold">💎 {economy.diamonds}</span>
         <span className="text-gray-600">{t('gacha.pity', { n: pityDisplay })}</span>
@@ -225,9 +240,9 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
       </details>
 
       {/* Pull buttons */}
-      <div className="flex gap-4 mb-6">
+      <div className="flex gap-3 mb-4 w-full max-w-md">
         <motion.button
-          className={`px-5 py-3 rounded-xl font-bold flex flex-col items-center ${
+          className={`flex-1 px-2 py-3 rounded-xl font-bold flex flex-col items-center justify-center ${
             economy.canAfford(economy.SINGLE_COST)
               ? 'bg-blue-600 hover:bg-blue-500 text-white'
               : 'bg-gray-700 text-gray-500 cursor-not-allowed'
@@ -238,10 +253,10 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
           disabled={pulling || !economy.canAfford(economy.SINGLE_COST)}
         >
           <span className="text-lg">{t('gacha.single')}</span>
-          <span className="text-xs opacity-70">🪙 {economy.SINGLE_COST}</span>
+          <span className="text-sm">{economy.SINGLE_COST} {en ? 'coins' : '金币'}</span>
         </motion.button>
         <motion.button
-          className={`px-5 py-3 rounded-xl font-bold flex flex-col items-center ${
+          className={`flex-[1.3] px-2 py-3 rounded-xl font-bold flex flex-col items-center justify-center ${
             economy.canAfford(economy.MULTI_COST)
               ? 'bg-purple-600 hover:bg-purple-500 text-white'
               : 'bg-gray-700 text-gray-500 cursor-not-allowed'
@@ -252,7 +267,8 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
           disabled={pulling || !economy.canAfford(economy.MULTI_COST)}
         >
           <span className="text-lg">{t('gacha.multi')}</span>
-          <span className="text-xs opacity-70">🪙 {economy.MULTI_COST} {t('gacha.multiGuarantee')}</span>
+          <span className="text-sm">{economy.MULTI_COST} {en ? 'coins' : '金币'}</span>
+          <span className="text-xs">{t('gacha.multiGuarantee')}</span>
         </motion.button>
       </div>
 
@@ -278,7 +294,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
           disabled={pulling || !economy.canAffordDiamonds(economy.SP_PULL_COST)}
         >
           <span className="text-lg">{t('gacha.spPull')}</span>
-          <span className="text-xs opacity-80">💎 {economy.SP_PULL_COST} · {t('gacha.spPullHint')}</span>
+          <span className="text-sm">{economy.SP_PULL_COST} {en ? 'diamonds' : '钻石'} · {t('gacha.spPullHint')}</span>
         </motion.button>
         {!economy.canAffordDiamonds(economy.SP_PULL_COST) && (
           <div className="text-[11px] text-gray-500 text-center mt-1.5">
@@ -296,7 +312,16 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
               {t('gacha.goToDeck')}
             </button>}
           </header>
-          <p>{t('gacha.drawGuide')}</p>
+          <p>
+            <strong className="block">
+              {extras.length === 0
+                ? (en ? 'Saved to your collection.' : '已自动收进图鉴。')
+                : (en
+                  ? `You can keep ${economy.MAX_COPIES_PER_CARD} copies of each card. Extra copies earned you ${fragmentsEarned} fragments.`
+                  : `同一张卡最多收 ${economy.MAX_COPIES_PER_CARD} 张，多出的 ${extras.length} 张已换成 ${fragmentsEarned} 个碎片。`)}
+            </strong>
+            {t('gacha.drawGuide')}
+          </p>
           <div className="pull-grid flex gap-3 flex-wrap justify-center max-w-2xl"
             data-multi-draw={results.length > 1 || undefined}>
             {results.map((card, i) => (
@@ -329,14 +354,7 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
         </section>
       )}
 
-      {/* Back button */}
-      <motion.button
-        className="mt-8 px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm text-gray-300"
-        whileTap={{ scale: 0.95 }}
-        onClick={onBack}
-      >
-        {t('gacha.back')}
-      </motion.button>
+      {showResults && <div className="mt-4">{backButton}</div>}
 
       {animatingCards && (
         <GachaAnimation
@@ -372,8 +390,8 @@ export default function GachaScreen({ onBack, economy, onGotoDeckBuilder, onGoto
           context="gacha"
           isNew={!!detailCard.isNew}
           ownership={{
-            count: detailCard.count ?? 0,
-            fragments: detailCard.fragments ?? 0,
+            count: economy.collection[detailCard.id] ?? 0,
+            fragments: economy.fragments[detailCard.id] ?? 0,
           }}
           onClose={() => setDetailCard(null)}
           badge={

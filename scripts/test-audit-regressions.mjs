@@ -210,9 +210,13 @@ const ui = readFileSync('src/components/BattleScreen.jsx', 'utf8')
 const host = readFileSync('src/hooks/usePvpHost.js', 'utf8')
 const callbacks = ui.slice(ui.indexOf('const handlePlayCard ='), ui.indexOf('const toggleMulliganCard ='))
 const phaseControls = ui.slice(ui.indexOf('const confirmingSkip ='), ui.indexOf('const columns = layout?.fieldColumns()'))
+const guidance = ui.slice(ui.indexOf('const hasEnemyGuard ='), ui.indexOf('const boardRef ='))
 const battleCode = `
   import {useCallback, useState, useRef, useLayoutEffect} from 'react'
   import {canCardAttack} from './engine/combat.js'
+  import {previewAttack} from './engine/attack.js'
+  import {attackTargetBlocker, cardHasGuard, fieldHasGuard} from './utils/guardSkill.js'
+  import {canPlayWithMarkers} from './utils/factionMarkers.js'
   import {useHand} from './hooks/useHand.js'
   export {default as events} from './data/eventCards.js'
   import {useBattle} from './hooks/useBattle.js'
@@ -234,8 +238,13 @@ const battleCode = `
     const useDialogFocus = () => null, lang = 'zh', selectedHand = playerHand.hand[selectedHandIdx]
     const isMainPhase = battle.phase === 'main', isBattlePhase = battle.phase === 'battle'
     ${phaseControls}
+    ${ui.slice(ui.indexOf('const playable ='), ui.indexOf('const previewCost ='))}
+    ${ui.slice(ui.indexOf('const fullField ='), ui.indexOf('const partner = usePartnerGuide'))}
+    ${ui.slice(ui.indexOf('const placingUnit ='), ui.indexOf('const reportProps ='))}
+    const cardName = card => card.name
+    ${guidance}
     globalThis.turnApi = {battle, playerHand, enemyHand, handlePlayCard,
-      advancePhase, confirmingSkip, endPlayLabel, restHint,
+      advancePhase, confirmingSkip, endPlayLabel, restHint, explainTap,
       guestEvent:uid => replayIntent({kind:'playEvent',uid},{battle,enemyHand}),
       handleSelectAttacker, handleAttackLeader, handleQuizSelect,
       handleQuizAnswer, handleSelectTarget,
@@ -504,6 +513,13 @@ for (const [cardId, eventId] of [['ant_soldier', 'event_ecosystem_recovery'], ['
   assert.equal(previewAttack(turnApi.battle, 0, 0), null)
   const preview = previewAttack(turnApi.battle, 0, 1)
   assert.deepEqual([preview.lethal, preview.loss, preview.remaining], [true, 1500, taught.attacker.currentHp])
+  const before = structuredClone(turnApi.battle.battleState)
+  assert.equal(turnApi.explainTap('enemy', -1), 'battle.chooseAttacker')
+  assert.match(turnApi.explainTap('hand'), /^battle\.handCannotAttack.*battle\.chooseAttacker$/)
+  flushSync(() => turnApi.handleSelectAttacker(0))
+  assert.equal(turnApi.explainTap('enemy', -1), 'battle.targetGuard')
+  assert.equal(turnApi.explainTap('enemy', 0), 'battle.targetGuard')
+  assert.deepEqual(turnApi.battle.battleState, before)
   let hit
   await settle(() => { hit = turnApi.battle.attack(0, 1) })
   assert.equal(hit.defActualDmg, preview.loss)
@@ -511,6 +527,7 @@ for (const [cardId, eventId] of [['ant_soldier', 'event_ecosystem_recovery'], ['
   assert(!turnApi.battle.enemyField[1])
   assert.equal(turnApi.battle.playerField[0].currentHp, preview.remaining)
   assert.equal(turnApi.battle.playerField[0].atk, taught.attacker.atk)
+  assert.match(turnApi.explainTap('partner', 0), /^battle\.alreadyAttacked.*battle\.noAttacks$/)
   assert(previewAttack(turnApi.battle, 0, -1))
   root.unmount()
 }
@@ -587,6 +604,8 @@ for (const { skill, status, fresh = true, empty, remoteEnemy = false, selected, 
   })
   const noRemoteAttacker = remoteEnemy && (empty || fresh)
   assert.equal(turnApi.endPlayLabel, end || lateSwift ? 'battle.endTurn' : noRemoteAttacker ? 'battle.finishPlay' : 'battle.enterAttack')
+  assert.equal(turnApi.explainTap('enemy', -1), selected ? 'battle.useEvent'
+    : end || lateSwift || noRemoteAttacker ? 'battle.passFirst' : 'battle.enterFirst')
   if (fresh && !empty && !selected && !status && end) assert.match(turnApi.restHint, /准备中.*下回合.*出击/)
   if (selected) {
     flushSync(() => turnApi.advancePhase())
@@ -601,6 +620,7 @@ for (const { skill, status, fresh = true, empty, remoteEnemy = false, selected, 
     if (end) turnApi.advancePhase()
   })
   assert.equal(turnApi.battle.phase, end ? 'enemyTurn' : 'battle')
+  if (remoteEnemy && !empty && fresh) assert.match(turnApi.explainTap('partner', 2), /^battle\.preparing.*battle\.noAttacks$/)
   assert.equal(turnApi.battle.playerPowerBank.stored, end ? 2 : 0)
   assert.equal(turnApi.battle.battleLog.filter(line => line.includes('玩家回合结束')).length, end ? 1 : 0)
   if (selected) assert.equal(turnApi.playerHand.hand.length, 1)

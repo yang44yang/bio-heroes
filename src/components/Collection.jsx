@@ -10,7 +10,7 @@ import { getReviewStats } from '../data/quizzes'
 import AchievementModal from './AchievementModal'
 import CardDetailModal from './CardDetailModal'
 import { useLanguage } from '../i18n/LanguageContext'
-import { useAppearance } from '../appearance/Appearance'
+import './collection.css'
 
 const allCards = ALL_DEX_CARDS
 const TOTAL_CARDS = TOTAL_DEX_CARDS
@@ -21,8 +21,7 @@ const rarityLabel = { R: 'text-blue-400', SR: 'text-purple-400', SSR: 'text-yell
 
 export default function Collection({ onBack, economy, initialCardId }) {
   const { t, lang, cardName, skillName, localName, rankName } = useLanguage()
-  const { theme } = useAppearance()
-  const Archive = theme.collectionArchive ? 'details' : 'div'
+  const en = lang === 'en'
   const [showAll, setShowAll] = useState(false)
   const [filterFaction, setFilterFaction] = useState('all')
   const [filterType, setFilterType] = useState('all')
@@ -38,7 +37,11 @@ export default function Collection({ onBack, economy, initialCardId }) {
   const owned = economy.collection // { cardId: count } map
   const isOwn = (id) => !!owned[id]
   const ownedCount = ownedDexCount(owned)
-  const ownedOnly = theme.collectionArchive && !showAll && ownedCount > 0
+  const ownedOnly = !showAll && ownedCount > 0
+  const activePack = DEX_SETS.find(pack => pack.id === filterSet)
+  const hasFilters = activePack || filterType !== 'all' || filterFaction !== 'all'
+  const saleValue = Object.entries(economy.fragments).reduce((sum, [id, n]) =>
+    getEvolutionTarget(id) ? sum : sum + n * economy.FRAGMENT_TO_COIN_RATE, 0)
   const progress = Math.round((ownedCount / TOTAL_CARDS) * 100)
   // 🧠 知识复习进度（Leitner）—— 进屏时算一次（答题在战斗里发生，Collection 每次重进都新鲜）
   const reviewStats = useMemo(() => getReviewStats(), [])
@@ -137,44 +140,46 @@ export default function Collection({ onBack, economy, initialCardId }) {
   // 获取选中卡的进化信息
   const selectedEvoInfo = selectedCard ? economy.checkEvolution(selectedCard.id) : null
   const selectedChain = selectedCard ? getChainForCard(selectedCard.id) : null
+  const deckTab = t(selectedCard?.type === 'sp' ? 'deck.spCards' : 'deck.mainCards')
+
+  let guide
+  if (!filtered.length) {
+    guide = ownedOnly
+      ? (en ? 'No owned cards match.' : '已拥有的卡里没有符合条件的。')
+      : (en ? 'No cards match.' : '没有符合条件的卡。')
+  } else {
+    guide = ownedOnly
+      ? (en ? 'Tap a card to see what it can do.' : '点一张卡，看看它有什么本领。')
+      : (en ? 'Tap a card you own. Gray cards are still missing.' : '灰色的卡还没收集到。点已有的卡看详情。')
+  }
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h1 className="text-2xl font-black text-yellow-400">{t('collection.title')}</h1>
-        <div className="flex items-center gap-2">
-          <button
-            className="text-xs px-3 py-1.5 bg-yellow-600/80 hover:bg-yellow-500 text-white rounded-lg font-bold"
-            onClick={() => {
-              const fragMap = economy.fragments
-              let total = 0
-              for (const id of Object.keys(fragMap)) {
-                if (!getEvolutionTarget(id)) total += fragMap[id] * economy.FRAGMENT_TO_COIN_RATE
-              }
-              if (total === 0) {
-                alert(t('collection.noSellable'))
-                return
-              }
-              if (confirm(t('collection.sellAllConfirm', { total }))) {
-                economy.sellAllUnusedFragments()
-              }
-            }}
-            title={t('collection.sellAllTitle')}
-          >
-            {t('collection.sellButton')}
-          </button>
-          <button
-            className="text-sm px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg"
-            onClick={onBack}
-          >
-            {t('collection.back')}
-          </button>
-        </div>
+        <button
+          className="text-sm min-h-11 px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg"
+          onClick={onBack}
+        >
+          {t('collection.back')}
+        </button>
       </div>
 
-      <Archive className="dex-archive">
-      {theme.collectionArchive && <summary>{lang === 'en' ? 'Progress and achievements' : '收集进度与成就'} · {ownedCount}/{TOTAL_CARDS}</summary>}
+      {saleValue > 0 && (
+        <button
+          className="text-sm min-h-11 px-3 py-1.5 mb-2 bg-yellow-600/80 hover:bg-yellow-500 text-white rounded-lg font-bold"
+          onClick={() => {
+            if (confirm(t('collection.sellAllConfirm', { total: saleValue }))) economy.sellAllUnusedFragments()
+          }}
+          title={t('collection.sellAllTitle')}
+        >
+          {t('collection.sellButton')}
+        </button>
+      )}
+
+      <details className="dex-archive">
+      <summary>{en ? 'Progress and achievements' : '收集进度与成就'} · {ownedCount}/{TOTAL_CARDS}</summary>
       {/* Progress bar */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-sm mb-1">
@@ -227,6 +232,7 @@ export default function Collection({ onBack, economy, initialCardId }) {
             return (
               <button
                 key={s.id}
+                aria-pressed={active}
                 onClick={() => setFilterSet(active ? 'all' : s.id)}
                 className={`w-full text-left rounded-xl p-2.5 border transition ${active ? 'border-yellow-500/70 bg-gray-800/70' : 'border-gray-700 bg-gray-800/40 hover:border-gray-600'}`}
               >
@@ -444,15 +450,16 @@ export default function Collection({ onBack, economy, initialCardId }) {
         </div>
       </div>
 
-      </Archive>
-      {theme.collectionArchive && <div className="dex-ownership" role="group" aria-label={lang === 'en' ? 'Ownership' : '持有状态'}>
-        <button type="button" aria-pressed={!!ownedOnly} disabled={!ownedCount} onClick={() => setShowAll(false)}>{lang === 'en' ? 'Owned' : '已拥有'} · {ownedCount}</button>
-        <button type="button" aria-pressed={!ownedOnly} onClick={() => setShowAll(true)}>{lang === 'en' ? 'All cards' : '全部卡牌'}</button>
-      </div>}
+      </details>
+      <div className="dex-ownership" role="group" aria-label={en ? 'Ownership' : '持有状态'}>
+        <button type="button" aria-pressed={ownedOnly} disabled={!ownedCount} onClick={() => setShowAll(false)}>{en ? 'Owned' : '已拥有'} · {ownedCount}</button>
+        <button type="button" aria-pressed={!ownedOnly} onClick={() => setShowAll(true)}>{en ? 'All cards' : '全部卡牌'}</button>
+      </div>
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-2">
         <select
-          className="bg-gray-800 text-xs text-gray-300 rounded px-2 py-1 border border-gray-700"
+          aria-label={en ? 'Faction' : '按阵营筛选'}
+          className="bg-gray-800 text-sm text-gray-300 rounded px-2 py-1 min-h-11 border border-gray-700"
           value={filterFaction}
           onChange={e => setFilterFaction(e.target.value)}
         >
@@ -462,7 +469,8 @@ export default function Collection({ onBack, economy, initialCardId }) {
           ))}
         </select>
         <select
-          className="bg-gray-800 text-xs text-gray-300 rounded px-2 py-1 border border-gray-700"
+          aria-label={en ? 'Card type' : '按卡牌类型筛选'}
+          className="bg-gray-800 text-sm text-gray-300 rounded px-2 py-1 min-h-11 border border-gray-700"
           value={filterType}
           onChange={e => setFilterType(e.target.value)}
         >
@@ -471,13 +479,25 @@ export default function Collection({ onBack, economy, initialCardId }) {
           <option value="event">{t('collection.event')}</option>
           <option value="sp">{t('collection.sp')}</option>
         </select>
-        <span className="text-xs text-gray-500 self-center ml-auto">
+        <span className="text-sm text-gray-400 self-center ml-auto" role="status">
           {t('collection.showing', { n: filtered.length })}
         </span>
       </div>
 
+      <div className="flex items-center justify-between gap-2 text-sm text-gray-300 mb-3">
+        <p>
+          {activePack && <strong>{localName(activePack)} · </strong>}
+          {guide}
+        </p>
+        {hasFilters && <button
+          type="button" className="dex-clear shrink-0 px-2 min-h-11 underline underline-offset-4"
+          onClick={() => { setFilterFaction('all'); setFilterType('all'); setFilterSet('all') }}
+        >
+          {en ? 'Clear filters' : '清除筛选'}
+        </button>}
+      </div>
+
       {/* Card grid — grouped by subType when faction is selected */}
-      {ownedOnly && !filtered.length && <p className="text-sm mb-4">{lang === 'en' ? 'No owned cards match these filters.' : '已拥有的卡牌中没有符合筛选条件的卡。'}</p>}
       {filterFaction !== 'all' && SUBTYPES[filterFaction] ? (
         // Grouped by subType
         <div className="space-y-4">
@@ -724,6 +744,11 @@ export default function Collection({ onBack, economy, initialCardId }) {
                 )}
               </span>
             </div>
+            <p className="text-sm text-gray-300">
+              {en
+                ? `One copy is enough. Add it under “${deckTab}” in the deck editor, then save.`
+                : `有 1 张就能用。编辑卡组时，在「${deckTab}」里选它，再保存。`}
+            </p>
             {(economy.fragments[selectedCard.id] || 0) > 0 && (
               <div className="flex items-center gap-2 mt-2">
                 <span className="text-[10px] text-amber-400 shrink-0">{t('collection.fragLabel', { n: economy.fragments[selectedCard.id] })}</span>

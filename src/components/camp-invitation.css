@@ -75,6 +75,9 @@
   .invite-go { width: min(100%, 270px); }
   .invite-ant figcaption { text-align: start; }
 }
+@media (orientation: portrait) and (max-height: 620px) {
+  .invite-art { width: min(100%, 33svh); }
+}
 @media (orientation: landscape) and (max-height: 520px) {
   .invite-sheet { width: min(100%, 740px); padding: 16px 24px; gap: 24px; }
   .invite-art { max-width: min(100%, 75svh); }

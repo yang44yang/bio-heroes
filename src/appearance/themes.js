@@ -56,5 +56,5 @@ export const chapterArt = { ch1: trainingArt, ch2: campaignArt, ch3: ecologyArt,
 export const themes = [classic, {
   id: 'watercolor', label: '浅色水彩', labelEn: 'Watercolor', browserColor: '#f8f6ed', art,
   campaignArt, chapterArt,
-  CatalogCard: SpecimenCard, CardVitals, CardNotes, GraduationPage, collectionArchive: true, battleLayout: fieldGuideLayout,
+  CatalogCard: SpecimenCard, CardVitals, CardNotes, GraduationPage, battleLayout: fieldGuideLayout,
 }]

@@ -24,7 +24,7 @@ import { useAITurn } from '../hooks/useAITurn'
 import AttackPreview from './AttackPreview'
 import { previewAttack } from '../engine/attack'
 import { canCardAttack } from '../engine/combat'
-import { cardHasGuard, fieldHasGuard } from '../utils/guardSkill'
+import { attackTargetBlocker, cardHasGuard, fieldHasGuard } from '../utils/guardSkill'
 // MAX_FIELD_SLOTS 曾在此 import 但全文未使用（死 import）。删掉不是洁癖：
 // 它是**伪装色** —— 任何按「有没有 import 常量」判断安全的审计都会把本文件误判为已覆盖，
 // 而它恰恰是战场位写死值的重灾区（槽宽 calc + `|| 5` 兜底）。
@@ -129,7 +129,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // Conundrum：如果关卡有 conundrum 配置且尚未完成，先弹 modal 阻塞战斗初始化
   const [conundrumPending, setConundrumPending] = useState(campaignConfig?.conundrum || null)
   const [conundrumEffect, setConundrumEffect] = useState(null)
-  const [lockToast, setLockToast] = useState(null)
+  const [playTip, setPlayTip] = useState(null)
 
   // === 换卡（Mulligan）===
   const [mulliganSelected, setMulliganSelected] = useState(new Set()) // 选中要换的卡 uid
@@ -213,12 +213,15 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 觉醒演出
   const [awakenText, setAwakenText] = useState(null)
 
-  // 锁定卡牌提示自动消失
+  // 误点后就地说明，下一次操作时立即让开，不改变选牌或选靶。
+  function showPlayTip(text) {
+    setPlayTip({ text, phase: battle.phase })
+  }
   useEffect(() => {
-    if (!lockToast) return
-    const t = setTimeout(() => setLockToast(null), 2000)
-    return () => clearTimeout(t)
-  }, [lockToast])
+    if (!playTip) return
+    const timer = setTimeout(() => setPlayTip(null), 4500)
+    return () => clearTimeout(timer)
+  }, [playTip])
 
   // 日志自动滚动
   const logRef = useRef(null)
@@ -668,6 +671,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   }
 
   const selectedHand = playerHand.hand[selectedHandIdx]
+  const playable = card => card.cost <= battle.playerEnergy && (card.type === 'event' || canPlayWithMarkers(card, battle.playerDiscard))
+  const canPlay = isMainPhase && playerHand.hand.some(playable)
   const previewCost = isMainPhase ? selectedHand?.cost : undefined
   const firstCampaign = !remoteEnemy && campaignConfig?.stageId === 'stage_2_1'
   // 联机客人看不到完整觉醒区。单人只看本局还能上场的世界树。
@@ -688,7 +693,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   if (firstCampaign && isMainPhase && !selectedHand) {
     const whiteCell = battle.playerField.find(card => card?.id === 'white_blood_cell' && card.currentHp > 0)
     if (battle.turn === 1 && !battle.playerField.some(Boolean)) {
-      openingHelp = t('battle.firstDraw', { hand: STARTING_HAND, draw: DRAW_PER_TURN })
+      const hasAnt = playerHand.hand.some(c => c.id === 'ant_soldier' && playable(c))
+      openingHelp = t(hasAnt ? 'battle.firstAnt' : 'battle.firstDraw', { hand: STARTING_HAND, draw: DRAW_PER_TURN })
     } else if (openingDraw) {
       openingHelp = t('battle.nextDraw', { name: cardName(openingDraw), count: playerHand.hand.length, energy: battle.playerEnergy })
       if (!whiteCell && playerHand.hand.some(c => c.id === 'white_blood_cell' && c.cost <= battle.playerEnergy)) {
@@ -807,6 +813,29 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     } else attackHint = t(hasEnemyGuard ? 'battle.bypassGuard' : 'battle.targetEnemy')
   }
 
+  const placementHint = placingUnit && t(fullField ? 'battle.pendingFull' : 'battle.pendingUnit')
+  function explainTap(source, slot) {
+    if (isMainPhase) {
+      if (selectedHand) return placementHint || t('battle.useEvent')
+      if (canEnterAttack) return t('battle.enterFirst', { action: endPlayLabel })
+      if (canPlay) return restHint || t('battle.playFirst')
+      return t('battle.passFirst', { action: endPlayLabel })
+    }
+    if (!isBattlePhase) return t('battle.waitingOpponent')
+    if (source === 'enemy' && aiming && attackTargetBlocker(battle.enemyField, selectedAttacker, slot) === 'stealth') {
+      return t('battle.hiddenTarget')
+    }
+    const join = lang === 'en' ? ' ' : ''
+    if (source === 'hand') return t('battle.handCannotAttack') + join + attackHint
+    if (source === 'partner') {
+      const { summoned, attacked } = battle.battleState.player
+      const { reason } = canCardAttack(battle.playerField[slot], { summonedThisTurn: summoned, attackedThisTurn: attacked })
+      const message = { sleep: 'battle.sleeping', fatigue: 'battle.preparing', attacked: 'battle.alreadyAttacked' }[reason]
+      if (message) return t(message) + join + attackHint
+    }
+    return attackHint
+  }
+
   // 短屏要同时看得到出牌区和首战前三回合的提示。
   const boardRef = useRef(null)
   const partnerAction = partner.hint || !!partner.controls
@@ -917,7 +946,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         data-leader-panel="true"
         data-ai-role={!isEnemy ? enemyRole('player', -1) : undefined}
         {...(isAttackTarget ? { 'data-attack-target': 'true' } : {})}
-        onClick={() => isAttackTarget && onClick?.()}
+        onClick={() => {
+          if (isAttackTarget) onClick?.()
+          else if (isEnemy) showPlayTip(explainTap('enemy', -1))
+        }}
       >
         {layout ? <layout.Leader isEnemy={isEnemy} hp={currentHP} maxHp={maxHP} shieldLabel={shieldLabel}
           title={isEnemy && (lang === 'en' ? campaignConfig?.opponentNameEn : campaignConfig?.opponentName)}
@@ -996,7 +1028,11 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
   return (
     <div ref={boardRef} className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true" data-board-layout={layout?.id}
+      data-help-topic={isMainPhase ? 'play' : isBattlePhase ? 'attack' : isMulliganPhase ? 'opening' : 'battle'}
+      onClickCapture={playTip ? () => setPlayTip(null) : undefined}
       style={layout ? { '--field-columns': columns } : undefined}>
+
+      {playTip && playTip.phase === battle.phase && <div data-play-tip role="status">{gameText(playTip.text)}</div>}
 
       {/* Sprint 27 / 28: 揭示手牌浮窗 — 玩家触发需点击确认，AI 触发 3 秒自动消失 */}
       <AnimatePresence>
@@ -1221,6 +1257,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             onClick={() => {
               if (!card || card.currentHp <= 0) return
               if (isTargeting && isValid) handleSelectTarget(i)
+              else showPlayTip(explainTap('enemy', i))
             }}
           >
             {isTargeting && isValid && card?.currentHp > 0 &&
@@ -1300,8 +1337,10 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             onClick={() => {
               if (isMainPhase && selectedHandIdx !== null) {
                 partner.place(i)
-              } else if (isBattlePhase && (!layout || canAtk)) {
+              } else if (isBattlePhase && canAtk && !isAttacker) {
                 handleSelectAttacker(i)
+              } else if (card?.currentHp > 0) {
+                showPlayTip(explainTap('partner', i))
               }
             }}
           >
@@ -1378,7 +1417,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-battle-phase={battle.phase} data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
         {partner.controls}
         {partner.feedback}
-        {!layout && (attackHint || partner.hint || restHint) && <p className="opening-help" role="status">{attackHint || partner.hint || restHint}</p>}
+        {!layout && (attackHint || partner.hint || placementHint || restHint) &&
+          <p className="opening-help" role="status">{attackHint || partner.hint || placementHint || restHint}</p>}
         {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
         {bankHelp && <p className="opening-help" role="status" data-bank-help={battle.turn}>{bankHelp}</p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
@@ -1417,19 +1457,6 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             )}
           </div>}
         </div>
-        <AnimatePresence>
-          {lockToast && (
-            <motion.div
-              key={lockToast.key}
-              className="text-center text-[10px] sm:text-xs text-yellow-300 bg-gray-800/90 rounded-lg px-2 py-0.5"
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              {gameText(lockToast.text)}
-            </motion.div>
-          )}
-        </AnimatePresence>
         <div className="flex-1 flex gap-1 sm:gap-2 overflow-x-auto items-center px-1 snap-x">
           {playerHand.hand.map((card, i) => {
             const canAfford = card.cost <= battle.playerEnergy
@@ -1444,17 +1471,17 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   selectedHandIdx === i ? 'scale-105 ring-2 ring-green-400 rounded-lg sm:rounded-xl' : ''
                 } ${isMainPhase && canAfford && markerOk ? 'opacity-100' : 'opacity-50'}`}
                 onClick={() => {
-                  if (!isMainPhase) return
+                  if (!isMainPhase) return showPlayTip(explainTap('hand'))
                   // 提示不可出牌原因
                   if (!markerOk && card.factionRequirement) {
                     const f = FACTIONS[card.factionRequirement.faction]
                     const markers = getFactionMarkers(battle.playerDiscard)
                     const have = markers[card.factionRequirement.faction] || 0
-                    setLockToast({ text: t('battle.lockNeedFaction', { icon: f.icon, need: card.factionRequirement.count, name: localName(f), have }), key: Date.now() })
+                    showPlayTip(t('battle.lockNeedFaction', { icon: f.icon, need: card.factionRequirement.count, name: localName(f), have }))
                     return
                   }
                   if (!canAfford) {
-                    setLockToast({ text: t('battle.lockNeedEnergy', { cost: card.cost, current: battle.playerEnergy }), key: Date.now() })
+                    showPlayTip(t('battle.lockNeedEnergy', { cost: card.cost, current: battle.playerEnergy }))
                     return
                   }
                   if (selectedHandIdx === i && card.type === 'event') {
@@ -1498,7 +1525,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
 
       {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand} fullField={fullField}
         restHint={restHint} canEnterAttack={canEnterAttack} partnerHint={partner.hint} attackHint={attackHint}
-        canPlay={playerHand.hand.some(c => c.cost <= battle.playerEnergy && (c.type === 'event' || canPlayWithMarkers(c, battle.playerDiscard)))}
+        canPlay={canPlay}
         canAttack={canAttack} onNext={advancePhase}/>}
       {/* 底部战斗日志 */}
       {/* 战斗日志（紧凑：只在桌面显示，最多2行） */}
@@ -1650,6 +1677,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       {/* 换卡界面 */}
       {isMulliganPhase && !conundrumPending && !currentDialogues?.length && createPortal(
         <OpeningHand hand={playerHand.hand} deckCount={playerHand.drawPileCount + playerHand.hand.length}
+          stageId={!remoteEnemy ? campaignConfig?.stageId : undefined}
           energy={battle.playerEnergy} discard={battle.playerDiscard} selected={mulliganSelected}
           onToggle={toggleMulliganCard} onSkip={() => confirmMulligan(true)} onConfirm={() => confirmMulligan()}/>,
         document.body
@@ -1690,7 +1718,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                   <EnemyAttackText step={{ ...enemyStep, phase: 'result' }}/>
                 </div>}
                 {(won && campaignConfig?.opening && expeditionVictoryNote(campaignConfig, battle, lang))
-                  || t(won ? 'battle.victoryMsg' : 'battle.defeatMsg')}
+                  || t(won ? 'battle.victoryMsg' : firstCampaign ? 'battle.retryTip' : 'battle.defeatMsg')}
               </div>
 
               {campaignWin && receipt?.stars > 0 &&

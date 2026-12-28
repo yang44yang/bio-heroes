@@ -37,7 +37,8 @@ ok('① ★ CTA 用的是主按钮尺寸，不是小灰字（py-4 + text-lg + fo
 
 // ============ ② 这条路不许把人卡住，也不许是假的 ============
 const qsIdx = db.indexOf('const handleQuickStart')
-const qs = qsIdx >= 0 ? db.slice(qsIdx, qsIdx + 1400) : ''
+const qsEnd = db.indexOf('\n  }, [', qsIdx)
+const qs = qsIdx >= 0 && qsEnd > qsIdx ? db.slice(qsIdx, qsEnd) : ''
 ok('② ★ handleQuickStart 存在', qs.length > 100)
 ok('② ★ 用**玩家自己拥有的**卡组卡（不是全卡池 —— 否则会发出他没有的卡）',
   /generateRecommendedDeck\([^)]*ownedMainCards/.test(qs))

@@ -101,7 +101,7 @@ try {
         await page.locator('[data-stage-id="' + stage.id + '"]').click()
         await page.getByRole('dialog').getByRole('button').last().click()
         if (chapter.id === 'ch5') await click('用我的卡组')
-        await click(/一键组卡|出战/)
+        await click(/用推荐的牌开始|一键组卡|出战/)
         if (stage.conundrum) {
           const sheet = page.locator('.encounter-scrim [role=dialog]')
           await sheet.getByRole('button').nth(index).click()

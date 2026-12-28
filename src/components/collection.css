@@ -1,0 +1,12 @@
+.dex-ownership button, .dex-archive > summary { min-height: 44px; }
+[data-ui-theme=classic] .dex-archive {
+  margin-bottom: 14px;
+  border-block: 1px solid #43506a;
+}
+[data-ui-theme=classic] .dex-archive,
+[data-ui-theme=classic] .dex-ownership {
+  --line: #64748b;
+  --muted: #e2e8f0;
+  --action: #dce9ef;
+  --on-action: #182136;
+}

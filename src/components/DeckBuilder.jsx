@@ -12,6 +12,7 @@ import { loadDecks, saveDecks, DRAFTS_KEY, MAX_SLOTS } from '../utils/decks'
 // 一键推荐是**新玩家做的第一件事**，抽成纯核心才测得到（它曾产出同名 5 张的非法卡组）
 import { deckChange, drawChoices, editingSlot, fillMainDeck } from '../utils/deckDraw.js'
 import { DrawnCards, ReplaceCard } from './DrawnCards'
+import FirstBattleDeck from './FirstBattleDeck'
 import { starterDeck } from '../utils/starterDeck.js'
 import { generateRecommendedDeck } from '../utils/recommendDeck.js'
 // 体检 + 一键修正：生成器修好了，但**已经存下来的**卡组不会自己变好（齐齐存档里那副还违规着）
@@ -309,11 +310,20 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     if (!rec) { onSelectDeck(null); return }          // 兜底：用默认卡组，照样能玩
     const idx = deckSlots.findIndex((slot, i) => !slot && !drafts[i])
     if (!hasAnyDeck && !rec.borrowed && idx >= 0) {
-      const next = [...deckSlots]
-      next[idx] = { name: t('deck.quickName'), main: rec.main, sp: rec.sp }
-      setDeckSlots(next)
-      saveDecks(next)
-      onUseSlot?.(idx)
+      // 另一页可能在选牌预览打开后保存了玩家自己挑的牌。
+      const next = loadDecks()
+      const latestDrafts = loadDecks(DRAFTS_KEY)
+      if (next.some(Boolean) || latestDrafts[idx]) {
+        setDeckSlots(next)
+        setDrafts(latestDrafts)
+        if (!window.confirm(t('deck.quickChanged'))) return
+      } else {
+        next[idx] = { name: t('deck.quickName'), main: rec.main, sp: rec.sp }
+        if (saveDecks(next)) {
+          setDeckSlots(next)
+          onUseSlot?.(idx)
+        } else if (!window.confirm(t('deck.quickFailed'))) return
+      }
     }
     const mainCards = rec.main.map(id => allMainCards.find(c => c.id === id)).filter(Boolean)
     const spResolved = rec.sp.map(id => allSpCards.find(c => c.id === id)).filter(Boolean)
@@ -340,8 +350,14 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     const firstEmptyIdx = deckSlots.findIndex((slot, i) => !slot && !drafts[i])
     const visibleIdx = firstEmptyIdx >= 0 ? [...filledIdx, firstEmptyIdx] : filledIdx
     const temporary = hasAnyDeck || starter?.borrowed || firstEmptyIdx < 0
+    // 仅展示会自动保存的首战推荐队。借队、已有卡组和草稿都要保留原来的选择入口。
+    if (starterStage === 'stage_2_1' && starter && !temporary && !filledIdx.length) {
+      return <FirstBattleDeck team={starter} resolveCard={resolveCard} onBack={onBack}
+        onStart={handleQuickStart} onEdit={() => loadSlot(firstEmptyIdx)} />
+    }
     return (
-      <div className="w-full max-w-2xl mx-auto px-4 py-6 min-h-screen">
+      <div className="w-full max-w-2xl mx-auto px-4 py-6 min-h-screen"
+        data-help-topic={manageOnly ? 'manage' : starter && temporary ? 'borrow' : undefined}>
         <div className="flex items-center justify-between mb-6">
           {/* 副标题不是装饰：首页那个按钮写着「⚔️ 自由对战」，落地却是卡组界面 ——
               副标题把「选一套出战 / 也能编辑」说清，标签和落地才对得上。
@@ -358,6 +374,11 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           </button>
         </div>
         {savedName && <p className="draw-notice" role="status">{t('deck.saved', { name: savedName })}</p>}
+        {manageOnly && !fromDraw && !filledIdx.length && (
+          <p className="mb-4 text-base leading-relaxed">{lang === 'en'
+            ? 'Tap Create to choose cards yourself. To play first, tap Back, then Choose a stage. Your first battles have cards ready for you.'
+            : '想自己选牌，点「新建」。想先玩一局，点「返回」回到营地，再点「选择关卡」。前几关会帮你选好牌。'}</p>
+        )}
 
         {/* 前五关有存量卡组也可以借队，其余入口只在没有卡组时提供一键组卡。 */}
         {((!hasAnyDeck && !manageOnly) || starter) && (
@@ -504,7 +525,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
 
   // === Deck editor ===
   return (
-    <div className="deck-editor w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col">
+    <div className="deck-editor w-full max-w-4xl mx-auto px-4 py-4 min-h-screen flex flex-col" data-help-topic="edit">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="min-w-0 flex items-center gap-3">
@@ -542,6 +563,14 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
       {pendingSwap && <ReplaceCard {...pendingSwap} resolve={resolveCard}
         onPick={pickCard} onCancel={() => setPendingSwap(null)} />}
       {mainDeck.length < DECK_SIZE && <p className="mb-2 text-sm" role="status">{t('deck.draftHint', { n: DECK_SIZE - mainDeck.length })}</p>}
+      {!fromDraw && mainDeck.length < DECK_SIZE && (
+        <div className="draw-choices">
+          <p>{lang === 'en'
+            ? 'Tap cards below, or let the game fill the open slots. It keeps your picks. SP cards are optional.'
+            : '可以点下面的卡自己选，也可以让游戏补齐。选好的牌会保留，觉醒卡可以不选。'}</p>
+          <button type="button" className="draw-action" onClick={fillRemaining}>{t('deck.fillRemaining')}</button>
+        </div>
+      )}
       {!deckReady && mainDeck.length >= DECK_SIZE && <p role="status" className="mb-2 text-sm">{t('deck.checkCopies')}</p>}
       {drafts[activeSlot] && <button type="button" className="self-start text-sm underline mb-2" onClick={() => {
         if (window.confirm(t('deck.confirmDiscard'))) {
