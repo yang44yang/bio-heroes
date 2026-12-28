@@ -17,9 +17,9 @@
   [data-ant-spot=ready], [data-ant-spot]::before { animation: none; }
 }
 
-.lesson-slot { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px dashed currentColor; border-radius: 7px; font-size: 22px; font-weight: 600; }
-[data-classic-lesson] .lesson-slot { color: #fde68a; background: #25443b; }
-.lesson-board .lesson-slot { background: #f5faee; color: #27523d; }
+.lesson-slot { position: absolute; inset: 0; width: 100%; height: 100%; border: 2px dashed currentColor; border-radius: 7px; font-size: 28px; font-weight: 700; }
+[data-classic-lesson] .lesson-slot { color: #fde68a; background: #245348; }
+.lesson-board .lesson-slot { background: #e1f4cc; color: #25543b; }
 .lesson-board [data-hand-card]:has([aria-pressed=true]) { outline: 3px solid #326145; border-radius: 7px; }
 .lesson-bridge { display: grid; gap: 12px; margin-bottom: 12px; font-size: 15px; }
 .lesson-bridge button { border-radius: 12px; background: #216046; color: white; padding: 14px; font-weight: 700; font-size: 18px; }

@@ -853,7 +853,6 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     && ['play_card', 'play_all', 'play_event', 'break_power_bank', 'summon_sp'].includes(currentStep.waitFor))
   // 蓄能练习中有两次只收起手牌，下一步直接过回合，不会让玩家选伙伴。
   const finishPlay = enteringAttack && level.steps[stepIdx + 1]?.waitFor === 'end_turn'
-  const phaseLabel = t(finishPlay ? 'battle.finishPlay' : showingPlayPhase ? 'battle.enterAttack' : 'tutorial.endTurn')
   const meetCaptains = currentStep.id === 'meet_captains'
   const energyFocus = ['play_card', 'play_all', 'play_event'].includes(currentStep.waitFor)
     || ['explain_turn', 'ant_ready', 'ant_finish', 'energy_to_attack', 'enemy_turn_2', 'pb_broken'].includes(currentStep.id)
@@ -951,6 +950,11 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
     const dimmed = anyHandHighlighted && !highlighted && (!isClickable('hand') || targetPlayable)
     return { card, locked, highlighted, canClick, dimmed, chosen: selectedHandIdx === idx }
   })
+  // 第二课允许再放伙伴。沿用真实可点的手牌，选中后只引导点空格。
+  const optionalPlay = enteringAttack && !finishPlay && !placing && handState.some(item => item.canClick)
+  const action = t(finishPlay ? 'battle.finishPlay' : showingPlayPhase ? 'battle.enterAttack' : 'tutorial.endTurn')
+  const phaseLabel = optionalPlay ? t('battle.stopPlaying') + '\n' + action : action
+  const highlightPhase = !optionalPlay && isHighlighted('end_turn_btn')
 
   function classicAction(enabled, label) {
     if (!enabled) return {}
@@ -964,7 +968,8 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
 
   if (layout?.LessonBoard) {
     return <layout.LessonBoard layout={layout} level={level} title={loc(level, 'title')} turn={turn}
-      step={currentStep} stepIndex={stepIdx} instruction={instruction} phaseLabel={phaseLabel} antState={antState} antSpot={antSpot} endSpot={endSpot} reminded={reminded} onCheckAnt={checkAnt}
+      step={currentStep} stepIndex={stepIdx} instruction={instruction} phaseLabel={phaseLabel} optionalPlay={optionalPlay}
+      antState={antState} antSpot={antSpot} endSpot={endSpot} reminded={reminded} onCheckAnt={checkAnt}
       enemyField={enemyField} playerField={playerField} hand={handState} energy={playerEnergy} capacity={maxEnergy} previewCost={previewCost} energyFocus={energyFocus}
       enemyHp={enemyLeaderHp} playerHp={playerLeaderHp} bank={showBank ? powerBank : null} exchange={exchange} spCount={playerSpDeck.length}
       discard={playerDiscard.length} markers={factionMarkers} floating={floatingDmgs}
@@ -1329,15 +1334,15 @@ export default function TutorialScreen({ onExit, onExitToCampaign, onGraduate, o
       </div>
 
       {/* === 操作按钮 === */}
-      <div className={`px-4 py-2 flex justify-center gap-3 ${isHighlighted('end_turn_btn') ? 'relative z-30' : ''}`}>
+      <div className={`px-4 py-2 flex justify-center gap-3 ${highlightPhase ? 'relative z-30' : ''}`}>
         <button
-          className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            isClickable('end_turn_btn')
+          className={`px-5 py-2.5 rounded-lg text-sm font-bold whitespace-pre-line transition-all ${
+            optionalPlay ? 'border border-green-300 text-green-100' : isClickable('end_turn_btn')
               ? 'bg-green-600 hover:bg-green-500 text-white'
               : 'bg-gray-800 text-gray-600 cursor-not-allowed'
-          } ${isHighlighted('end_turn_btn') ? 'ring-2 ring-yellow-400' : ''}`}
-          style={isHighlighted('end_turn_btn') ? { boxShadow: '0 0 20px rgba(250,204,21,0.6)' } : {}}
-          {...litAttr('end_turn_btn')}
+          } ${highlightPhase ? 'ring-2 ring-yellow-400' : ''}`}
+          style={highlightPhase ? { boxShadow: '0 0 20px rgba(250,204,21,0.6)' } : {}}
+          {...(!optionalPlay && litAttr('end_turn_btn'))}
           data-focus-lesson={isClickable('end_turn_btn') || undefined}
           aria-label={phaseLabel} data-ant-spot={endSpot ? 'end' : undefined}
           onClick={enteringAttack ? handleAcknowledge : handleEndTurn}

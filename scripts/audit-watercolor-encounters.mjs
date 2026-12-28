@@ -10,8 +10,8 @@ const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const url = process.argv[2] || 'http://127.0.0.1:4187/'
 const battleAction = new URL(url).protocol === 'file:'
-  ? /^(选伙伴出击|让对方行动|进入攻击(?: →)?|结束回合)$/
-  : /^(选伙伴出击|让对方行动)$/
+  ? /^((?:不再出牌\s*)?准备攻击|选伙伴出击|让对方行动|进入攻击(?: →)?|结束回合)$/
+  : /^((?:不再出牌\s*)?准备攻击|让对方行动)$/
 const output = process.env.QA_OUT
 if (output) await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })

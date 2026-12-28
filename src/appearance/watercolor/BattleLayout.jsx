@@ -61,27 +61,10 @@ function Resources({ side, energy, capacity, cost, bank, bankGain, onRelease, re
   </div>
 }
 
-function Actions({ restHint, canEnterAttack, partnerHint, fullField, phase, endPlayLabel, selectedHand, attackHint, canPlay, canAttack, onNext }) {
-  const { lang, t, cardName } = useLanguage()
-  const en = lang === 'en'
-  let hint
-  if (phase === 'main') {
-    if (selectedHand?.type === 'event') hint = t('battle.useEvent')
-    else if (selectedHand && fullField) hint = t('battle.pendingFull')
-    else if (partnerHint) hint = partnerHint
-    else if (selectedHand) {
-      const name = cardName(selectedHand).split(/[·:]/)[0]
-      hint = en ? `Tap a + space to place ${name}.` : `点「＋」空格，让${name}上场。`
-    } else if (restHint) hint = restHint
-    else if (!canPlay && !canEnterAttack) hint = en ? 'No cards to play or partners ready to attack.' : '没有能出的牌，也没有伙伴能出击。'
-    else if (!canPlay) hint = en ? 'No cards to play. Your partners can attack.' : '手牌暂时不能出，场上的伙伴可以出击。'
-    else if (canEnterAttack) hint = en ? 'Play any cards you want before choosing an attacker.' : '还想出牌就先出，选伙伴出击后就不能再出牌了。'
-    else hint = en ? 'Choose a card from your hand.' : '选一张手牌出场。'
-  } else if (phase === 'battle') {
-    hint = attackHint
-  } else return null
-  return <div className="field-actions"><span role="status">{hint}</span>
-    <button data-optional={canAttack || undefined} onClick={onNext}>{phase === 'main' ? endPlayLabel : t('battle.endTurn')}</button>
+function Actions({ hint, children }) {
+  return <div className="field-actions">
+    <span role="status">{hint}</span>
+    {children}
   </div>
 }
 

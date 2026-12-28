@@ -85,8 +85,8 @@ export const LEVEL_1 = {
     'Welcome to Bio Heroes!',
     'Lead your partner Ant. Defeat the opposing captain to win!',
   ],
-  summary: '点手牌，再点空格让伙伴上场。下回合点「选伙伴出击」，先点伙伴，再点对手。',
-  summaryEn: 'Tap a card, then an empty space. Next turn, tap “Choose attacker”, then your partner, then a target.',
+  summary: '点手牌，再点空格让伙伴上场。下回合点「准备攻击」，先点伙伴，再点对手。',
+  summaryEn: 'Tap a card, then an empty space. Next turn, tap “Prepare to attack”, then your partner, then a target.',
   playerEnergy: 1,
   playerLeaderHp: 30000,
   enemyLeaderHp: cards.find(card => card.id === 'ant_soldier').atk,
@@ -126,8 +126,8 @@ export const LEVEL_1 = {
     {
       id: 'ant_ready',
       highlight: 'end_turn_btn',
-      text: `每回合开始多 1 点能量，最多 ${ENERGY_CAP} 点。这次从 1 变成 2。点「选伙伴出击」。`,
-      textEn: `Each turn starts with 1 more energy, up to ${ENERGY_CAP}. You went from 1 to 2. Tap “Choose attacker”.`,
+      text: `每回合开始多 1 点能量，最多 ${ENERGY_CAP} 点。这次从 1 变成 2。点「准备攻击」。`,
+      textEn: `Each turn starts with 1 more energy, up to ${ENERGY_CAP}. You went from 1 to 2. Tap “Prepare to attack”.`,
       waitFor: 'enter_attack',
     },
     {
@@ -147,8 +147,8 @@ export const LEVEL_1 = {
     {
       id: 'ant_finish',
       highlight: 'end_turn_btn',
-      text: '现在有 3 点能量了。蚂蚁又能出击了！点「选伙伴出击」。',
-      textEn: 'You now have 3 energy. Ant can attack again! Tap “Choose attacker”.',
+      text: '现在有 3 点能量了。蚂蚁又能出击了！点「准备攻击」。',
+      textEn: 'You now have 3 energy. Ant can attack again! Tap “Prepare to attack”.',
       waitFor: 'enter_attack',
     },
     {
@@ -224,8 +224,8 @@ export const LEVEL_2 = {
       id: 'enemy_turn_2',
       highlight: 'end_turn_btn',
       optionalPlay: true,
-      text: '能量从 2 点变成了 3 点。还想出牌就先出。点「选伙伴出击」后，这回合就不能再出牌了。',
-      textEn: 'You went from 2 to 3 energy. Play more cards if you like. Once you tap “Choose attacker”, you can’t play more cards this turn.',
+      text: '能量从 2 点变成了 3 点。还想放伙伴，先点手牌。点「准备攻击」后，这回合不能再出牌。',
+      textEn: 'Energy went from 2 to 3. Want another partner? Tap a card in your hand first. “Prepare to attack” ends card play for this turn.',
       waitFor: 'enter_attack',
     },
     {
@@ -315,8 +315,8 @@ export const LEVEL_3 = {
     {
       id: 'enemy_turn_3',
       highlight: 'end_turn_btn',
-      text: '两位伙伴都准备好了。这次不用再出牌，点「选伙伴出击」。',
-      textEn: 'Both partners are ready. No more cards needed. Tap “Choose attacker”.',
+      text: '两位伙伴都准备好了。这次不用再出牌，点「准备攻击」。',
+      textEn: 'Both partners are ready. No more cards needed. Tap “Prepare to attack”.',
       waitFor: 'enter_attack',
     },
     {
@@ -491,8 +491,8 @@ export const LEVEL_4 = {
     {
       id: 'enemy_turn_3c',
       highlight: 'end_turn_btn',
-      text: '伙伴们都准备好了！点「选伙伴出击」，试试打倒所有沙袋。',
-      textEn: 'Everyone is ready! Tap “Choose attacker” and try to knock down all the sandbags.',
+      text: '伙伴们都准备好了！点「准备攻击」，试试打倒所有沙袋。',
+      textEn: 'Everyone is ready! Tap “Prepare to attack” and try to knock down all the sandbags.',
       waitFor: 'enter_attack',
     },
     {
@@ -627,8 +627,8 @@ export const LEVEL_5 = {
     {
       id: 'end_turn_sp_enter',
       highlight: 'end_turn_btn',
-      text: '霸王龙有「迅击」，刚上场就能出击！点「选伙伴出击」。',
-      textEn: 'T-Rex has Swift Attack, so it can attack right away! Tap “Choose attacker”.',
+      text: '霸王龙有「迅击」，刚上场就能出击！点「准备攻击」。',
+      textEn: 'T-Rex has Swift Attack, so it can attack right away! Tap “Prepare to attack”.',
       waitFor: 'enter_attack',
     },
     {

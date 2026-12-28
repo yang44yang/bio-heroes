@@ -38,6 +38,12 @@
 .lesson-board :is(.lesson-resources,.lesson-leader,.lesson-coach) button[data-lesson-action] {
   min-height: 44px; padding-inline: 12px; background: #365e4e; color: #fffef4; border: 1px solid #365e4e; border-radius: 7px;
 }
+.lesson-board .lesson-coach button[data-optional] {
+  white-space: pre-line; padding: 5px 8px; line-height: 1.3;
+  color: #335541; background: transparent; border-color: #809c89;
+  animation: none; outline: none; box-shadow: none;
+}
+.lesson-board .lesson-coach button[data-optional]:focus-visible { outline: 3px solid #775422; outline-offset: 2px; }
 .lesson-board button:focus-visible { outline: 3px solid #775422; outline-offset: 2px; }
 .lesson-board .lesson-cards:has([data-lesson-action]) { padding-top: 26px; }
 [data-battle-container][data-board-layout].lesson-board .lesson-row:has(.lesson-action-tab, .lesson-card-state) { padding-top: 29px !important; }

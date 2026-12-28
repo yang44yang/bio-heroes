@@ -377,6 +377,19 @@ for (const level of TUTORIAL_LEVELS) {
 
 // ============ ② 单点结构断言（可解性之外，容易被数值改动悄悄破掉的不变量） ============
 
+// 蓄能课的两步只结束出牌，其余攻击引导必须点名当前界面真实显示的操作。
+for (const lang of ['zh', 'en']) {
+  const labels = JSON.parse(readFileSync(join(ROOT, 'src/i18n/' + lang + '.json'), 'utf8'))
+  for (const { steps } of TUTORIAL_LEVELS) {
+    steps.forEach((step, index) => {
+      if (step.waitFor !== 'enter_attack') return
+      const key = steps[index + 1]?.waitFor === 'end_turn' ? 'battle.finishPlay' : 'battle.enterAttack'
+      const hint = lang === 'zh' ? step.text : step.textEn
+      ok(`${lang} ${step.id} 提示应包含实际按钮名 ${labels[key]}`, !!labels[key] && hint.includes(labels[key]))
+    })
+  }
+}
+
 for (const level of TUTORIAL_LEVELS) {
   const steps = level.steps
   const hand = level.getPlayerHand()

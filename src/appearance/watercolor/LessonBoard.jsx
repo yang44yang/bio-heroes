@@ -58,7 +58,7 @@ function LessonField({ side, units, placing, showPartners, prompt, actionAt, act
   </div>
 }
 
-export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, phaseLabel, enemyField, playerField,
+export default function LessonBoard({ layout, level, title, turn, step, stepIndex, instruction, phaseLabel, optionalPlay, enemyField, playerField,
   hand, energy, capacity, previewCost, energyFocus, enemyHp, playerHp, bank, exchange, spCount, discard, markers, floating, selected, placing, canStrike, summoned, attacked,
   antState, antSpot, endSpot, reminded, onCheckAnt,
   isClickable, leaderTargetable, reportButton, onSkip, onPlay, onField, onLeader, onEndTurn, onContinue, onBreak, onSummon }) {
@@ -143,7 +143,9 @@ export default function LessonBoard({ layout, level, title, turn, step, stepInde
         {step.id === 'play_card_1' && !placing && <small>{t('tutorial.inspect')}</small>}
       </div>
       {acknowledge && <button onClick={onContinue} data-lesson-action aria-describedby="lesson-instruction">{t('tutorial.continue')}</button>}
-      {phaseButton && <button onClick={enteringAttack ? onContinue : onEndTurn} aria-label={phaseLabel} data-ant-spot={endSpot ? 'end' : undefined} data-lesson-action aria-describedby="lesson-instruction">{phaseLabel}</button>}
+      {phaseButton && <button onClick={enteringAttack ? onContinue : onEndTurn} aria-label={phaseLabel}
+        data-ant-spot={endSpot ? 'end' : undefined} data-lesson-action data-optional={optionalPlay || undefined}
+        aria-describedby="lesson-instruction">{phaseLabel}</button>}
     </aside>}
     <section className="lesson-hand" data-hand-area data-observe={observing === 'hand' || undefined}>
       <h3>{en ? 'Practice hand' : '练习手牌'} <span>{hand.length}</span></h3>

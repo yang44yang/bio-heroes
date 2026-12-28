@@ -32,7 +32,9 @@ const enemyTargets = row('enemy').locator('[data-attack-target]')
 const result = page.locator('.battle-result')
 // 只有旧的离线试玩页沿用原按钮，且空场也要先经过攻击阶段。
 const offline = url.protocol === 'file:'
-const chooseAttacker = button(offline ? /^(选伙伴出击|进入攻击(?: →)?)$/ : /^选伙伴出击$/)
+const chooseAttacker = button(offline
+  ? /^((?:不再出牌\s*)?准备攻击|选伙伴出击|进入攻击(?: →)?)$/
+  : /^(?:不再出牌\s*)?准备攻击$/)
 const passTurnName = offline ? /^(让对方行动|结束回合)$/ : /^让对方行动$/
 const passTurn = button(passTurnName)
 const nextPhase = chooseAttacker.or(page.locator('[data-game-screen]:has([data-battle-phase=main])')
@@ -271,7 +273,8 @@ async function auditPractice() {
   await page.setViewportSize({ width: 390, height: 844 })
   await openStop(2)
   await page.locator('[data-top-bar]').getByText(/^(R1|第 1 回合)$/).waitFor()
-  assert((await page.locator('.ocean-note').innerText()).includes((await chooseAttacker.innerText()).trim()))
+  const attackLabel = (await chooseAttacker.innerText()).trim().replace(/^不再出牌\s*/, '').replace(/\s*→$/, '')
+  assert((await page.locator('.ocean-note').innerText()).includes(attackLabel))
   await chooseAttacker.click()
   await action('[data-ready]').click()
   assert.match(await page.locator('.ocean-note').innerText(), /安康鱼守护着队友，点它/)

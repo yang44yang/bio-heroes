@@ -98,17 +98,27 @@ try {
       }
       if (wait === 'enter_attack' || wait === 'end_turn') {
         const finish = ['end_turn_3b_enter', 'end_and_attack_enter'].includes(step)
-        const label = wait === 'end_turn' ? '到下一回合' : finish ? '结束出牌' : '选伙伴出击'
-        assert.equal(await board.locator('.lesson-coach [data-lesson-action]').innerText(), label, step)
+        const label = wait === 'end_turn' ? '到下一回合' : finish ? '结束出牌' : '准备攻击'
+        const phase = board.locator('.lesson-coach [data-lesson-action]')
+        const more = step === 'enemy_turn_2' && await board.locator('[data-hand-card]').count() > 0
+        assert.equal(await phase.innerText(), more ? '不再出牌\n准备攻击' : label, step)
+        assert.equal(await phase.evaluate(el => el.hasAttribute('data-optional')), more, step)
         const hint = await board.locator('#lesson-instruction').innerText()
         if (step !== 'rest_after_dummy') assert(hint.includes(label), step + ' should name its action')
         if (step === 'enemy_turn_2' && await board.locator('.turn-energy b').innerText() === '3') {
-          assert.match(hint, /先出.*选伙伴出击.*不能再出牌/)
+          assert.match(hint, /先点手牌.*准备攻击.*不能再出牌/)
+          assert.equal(await phase.evaluate(el => getComputedStyle(el).animationName), 'none')
+          await button('经典').click()
+          const classicPhase = page.getByRole('button', { name: /^不再出牌\s+准备攻击$/ })
+          await classicPhase.waitFor()
+          assert.equal(await classicPhase.getAttribute('data-tut-lit'), null)
+          await button('浅色水彩').click()
+          await phase.waitFor()
         }
       }
       if (['explain_turn', 'energy_to_attack', 'guard_to_attack', 'end_turn_3a'].includes(step)) {
         assert.equal(wait, 'end_turn')
-        assert.equal(await board.getByRole('button', { name: /选伙伴出击/ }).count(), 0)
+        assert.equal(await board.getByRole('button', { name: /准备攻击/ }).count(), 0)
         if (level.id <= 3) assert.match(await board.locator('#lesson-instruction').innerText(), /准备中.*下回合.*出击/)
       }
       if (step === 'attack_enemies' && !selected) assert.match(await board.locator('#lesson-instruction').innerText(), /上回合.*出击/)
@@ -193,7 +203,9 @@ try {
       if (wait === 'place_card') {
         const slots = board.locator('[data-side=player] button.lesson-slot')
         assert.equal(await slots.count(), await guided.count())
+        assert.equal(await board.locator('.lesson-coach button').count(), 0)
         assert.equal(await slots.first().innerText(), '＋')
+        assert(await slots.first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 26))
         assert.match(await board.locator('.energy-preview').innerText(), /花.*剩/)
         assert.equal(await board.locator('[data-hand-card] [aria-pressed=true]').count(), 1)
         assert.match(await board.locator('#lesson-instruction').innerText(), /「＋」/)

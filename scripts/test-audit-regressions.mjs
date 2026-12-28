@@ -217,6 +217,7 @@ const battleCode = `
   import {previewAttack} from './engine/attack.js'
   import {attackTargetBlocker, cardHasGuard, fieldHasGuard} from './utils/guardSkill.js'
   import {canPlayWithMarkers} from './utils/factionMarkers.js'
+  import {loadCampaignProgress} from './data/campaignData.js'
   import {useHand} from './hooks/useHand.js'
   export {default as events} from './data/eventCards.js'
   import {useBattle} from './hooks/useBattle.js'
@@ -226,7 +227,7 @@ const battleCode = `
   export {default as cards} from './data/cards.js'
   const playSound = () => {}, showDamageFloat = playSound, showSkillFloats = playSound, showFloat = playSound, t = x => x
   ${host.slice(host.indexOf('function replayIntent('))}
-  export function Probe({remoteEnemy = true}) {
+  export function Probe({remoteEnemy = true, campaignConfig}) {
     const battle = useBattle({remoteEnemy})
     const playerHand = useHand([], 'player'), enemyHand = useHand([], 'enemy')
     const [selectedHandIdx, setSelectedHandIdx] = useState(0), rallyChoice = null
@@ -234,17 +235,18 @@ const battleCode = `
     const [, setAwakenText] = useState(null)
     const pendingAttackRef = useRef(null)
     ${callbacks}
-    const [pendingSkip, setPendingSkip] = useState(null)
+    ${ui.slice(ui.indexOf('const [pendingSkip,'), ui.indexOf('const [selectedHandIdx,'))}
     const useDialogFocus = () => null, lang = 'zh', selectedHand = playerHand.hand[selectedHandIdx]
     const isMainPhase = battle.phase === 'main', isBattlePhase = battle.phase === 'battle'
-    ${phaseControls}
     ${ui.slice(ui.indexOf('const playable ='), ui.indexOf('const previewCost ='))}
+    ${ui.slice(ui.indexOf('const firstCampaign ='), ui.indexOf('const canRepairBank ='))}
     ${ui.slice(ui.indexOf('const fullField ='), ui.indexOf('const partner = usePartnerGuide'))}
+    ${phaseControls}
     ${ui.slice(ui.indexOf('const placingUnit ='), ui.indexOf('const reportProps ='))}
     const cardName = card => card.name
     ${guidance}
     globalThis.turnApi = {battle, playerHand, enemyHand, handlePlayCard,
-      advancePhase, confirmingSkip, endPlayLabel, restHint, explainTap,
+      advancePhase, confirmingSkip, endPlayLabel, restHint, explainTap, setSelectedHandIdx, setPendingSkip,
       guestEvent:uid => replayIntent({kind:'playEvent',uid},{battle,enemyHand}),
       handleSelectAttacker, handleAttackLeader, handleQuizSelect,
       handleQuizAnswer, handleSelectTarget,
@@ -626,6 +628,50 @@ for (const { skill, status, fresh = true, empty, remoteEnemy = false, selected, 
   if (selected) assert.equal(turnApi.playerHand.hand.length, 1)
   r.unmount()
 }
+
+// 漏放伙伴只提醒未通关 2-1 的玩家。点过手牌后取消、打开确认都不算出牌。
+for (const { stageId = 'stage_2_1', cleared, remoteEnemy = false, full, spent, locks, eventOnly, empty, warn = false } of [
+  { warn: true }, { warn: true, empty: true }, { stageId: 'stage_2_2' }, { cleared: true },
+  { remoteEnemy: true }, { full: true }, { locks: 'energy' }, { locks: 'markers' }, { eventOnly: true },
+  { spent: 'event' }, { spent: 'replace' }, { spent: 'place' },
+]) {
+  const r = mount(Probe, { remoteEnemy, campaignConfig: { stageId } })
+  storage.setItem('bio-heroes-campaign', JSON.stringify({ stageStars: cleared ? { stage_2_1: 1 } : {}, _idMigrationVersion: 2 }))
+  const state = structuredClone(initialBattleState)
+  state.turn = 5
+  state.player.phase = 'main'
+  state.enemy.phase = 'ended'
+  state.player.energy = locks === 'energy' ? 0 : 8
+  const ant = cards.find(c => c.id === 'ant_soldier')
+  const partner = locks === 'markers' ? cards.find(c => c.type === 'character' && c.factionRequirement && c.cost <= 8) : ant
+  assert(partner)
+  if (!empty) state.player.field = state.player.field.map((_, i) => full || i === 0
+    ? { ...ant, uid: 'field' + i, currentHp: ant.hp, maxHp: ant.hp, statuses: [] } : null)
+  const hand = eventOnly ? [gameEvent('event_immune_response')] : [{ ...partner, uid: 'remaining' }]
+  if (spent) hand.unshift(spent === 'event' ? gameEvent('event_immune_response') : { ...ant, uid: 'first' })
+  flushSync(() => {
+    turnApi.battle.hydrateEngine({ battleState: state })
+    turnApi.playerHand.hydrate({ hand })
+    turnApi.setSelectedHandIdx(spent ? 0 : null)
+  })
+  if (spent) {
+    flushSync(() => turnApi.handlePlayCard(spent === 'replace' ? 0 : 1))
+    assert.deepEqual(turnApi.playerHand.hand.map(c => c.uid), ['remaining'])
+  }
+  flushSync(() => turnApi.advancePhase())
+  assert.equal(turnApi.confirmingSkip, warn, JSON.stringify({ stageId, cleared, full, spent, locks, remoteEnemy }))
+  if (warn) {
+    assert.equal(turnApi.battle.phase, 'main')
+    assert.equal(turnApi.battle.playerEnergy, 8)
+    assert.equal(turnApi.playerHand.hand.length, 1)
+    if (!empty) flushSync(() => turnApi.setPendingSkip(null))
+    flushSync(() => turnApi.advancePhase())
+  }
+  // 换掉唯一的老伙伴后，新上场的蚂蚁这回合不能攻击。
+  assert.equal(turnApi.battle.phase, empty || spent === 'replace' ? 'enemyTurn' : 'battle', spent || stageId)
+  r.unmount()
+}
+storage.removeItem('bio-heroes-campaign')
 
 // 续局时先预览，确认才扣攻击。整轮包括敌方行动，双方的临时减值同时到期。
 for (const [id, cardId, duration, after] of [

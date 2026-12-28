@@ -64,7 +64,9 @@
   border: 1px solid #87988455; border-radius: 7px; transition: none;
 }
 [data-battle-container][data-board-layout=field-guide] [data-field-area] > div:has([data-card-id]) { border-color: transparent; }
-[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-placeable=true] { border: 1px dashed #5b8266; background: #f7faed; }
+[data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-placement-ready] {
+  background: #e2f3df; border: 2px solid #397253; color: #fff;
+}
 [data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-attacker=true],
 [data-battle-container][data-board-layout=field-guide] [data-hand-card].ring-green-400 { outline: 2px solid #36694e; outline-offset: -1px; }
 [data-battle-container][data-board-layout=field-guide] [data-field-area] > [data-ready=true] { outline: 1px solid #8d6f33; }
@@ -121,8 +123,9 @@
   position: static; translate: none; width: 100%; max-width: none; margin-top: 8px; z-index: auto;
 }
 [data-board-layout=field-guide] [data-battle-hint] button { width: 100%; text-align: start; }
-.field-actions button { flex-shrink: 0; min-height: 44px; border-radius: 9px; padding-inline: 15px; color: #fffdf5; background: var(--green); }
-.field-actions button[data-optional] { border: 1px solid #809c89; color: var(--green); background: transparent; }
+.field-actions button { flex-shrink: 0; min-height: 44px; border-radius: 9px; padding: 4px 11px; color: #fffdf5; background: var(--green); font-size: 15px; font-weight: 650; line-height: 1.25; }
+.field-actions button[data-optional] { border: 1px solid #809c89; color: var(--green); background: #f8faf4; }
+.field-actions:has(button[data-optional]) [role=status] { color: #284e39; font-size: 14px; text-wrap: balance; }
 [data-battle-container][data-board-layout=field-guide] [data-control-bar] { display: none; }
 [data-battle-container][data-board-layout=field-guide] [data-info-row] { color: var(--muted-ink); }
 @media (max-width: 480px) {

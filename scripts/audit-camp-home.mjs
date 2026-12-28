@@ -18,6 +18,8 @@ const archiveProfile = process.env.QA_STORAGE_STATE
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
 const errors = []
 const button = (page, name) => page.getByRole('button', { name }).first()
+const finishPlaying = /^不再出牌\s*准备攻击$/
+const unplayedReminder = page => page.getByRole('dialog', { name: '还有伙伴可以上场', exact: true })
 const screen = (page, name) => page.locator('[data-game-screen="' + name + '"]')
 async function open(width, height, records = [], keepInvitation = false) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce',
@@ -116,7 +118,7 @@ async function firstCampaign() {
     for (let i = 0; i < 32 && await board.count(); i++) {
       const step = await board.getAttribute('data-wait-for')
       if (step === 'end_turn') await board.getByRole('button', { name: /^到下一回合$/ }).waitFor()
-      if (step === 'enter_attack') await board.getByRole('button', { name: /^选伙伴出击$/ }).waitFor()
+      if (step === 'enter_attack') await board.getByRole('button', { name: /准备攻击$/ }).waitFor()
       const action = board.locator('button[data-lesson-action]').last()
       await action.click()
     }
@@ -236,7 +238,7 @@ async function firstCampaign() {
   await second.waitFor({ timeout: 16000 })
   assert.equal(await page.locator('[data-resources=player] [data-bank-state=empty] b').innerText(), '0')
   await page.locator('[data-side=enemy] [data-card-id="cavity_scout"]').first().waitFor()
-  await button(page, /^选伙伴出击$/).waitFor()
+  await button(page, finishPlaying).waitFor()
   const drawn = hand.and(page.locator('[data-opening-draw]'))
   assert.equal(await drawn.count(), 1)
   const drawBox = await drawn.boundingBox()
@@ -253,12 +255,12 @@ async function firstCampaign() {
   const slot = (side, id) => row(side).locator(':scope > div').filter(withId(id)).first()
   const face = part => part.locator('[data-face-action]').first().click()
   await face(hand.filter(withId('white_blood_cell')))
-  await click(/^选伙伴出击$/)
-  await confirm.getByRole('button', { name: '先不出这张，选伙伴出击', exact: true }).waitFor()
+  await click(finishPlaying)
+  await confirm.getByRole('button', { name: '先不出这张，准备攻击', exact: true }).waitFor()
   await confirm.getByRole('button', { name: '继续出牌' }).click()
   await confirm.waitFor({ state: 'detached' })
   await face(row('player').locator(':scope > div:not(:has([data-card-id]))'))
-  await click(/^选伙伴出击$/)
+  await click(/^准备攻击$/)
   const hint = page.locator('.field-actions [role=status]')
   assert.match(await hint.innerText(), /场上.*出击/)
   assert.equal(await slot('player', 'white_blood_cell').locator('[data-attack-marker]').count(), 0)
@@ -282,7 +284,8 @@ async function firstCampaign() {
   assert.match(await third.innerText(), /蛀牙守卫.*白细胞/)
   const thirdBox = await third.boundingBox()
   assert(thirdBox.y >= 0 && thirdBox.y + thirdBox.height <= height + 1, 'Guard tip visible before entering attack')
-  await click(/^选伙伴出击$/)
+  await click(finishPlaying)
+  await unplayedReminder(page).getByRole('button', { name: '这回合不出牌，去攻击', exact: true }).click()
   const white = slot('player', 'white_blood_cell')
   await face(white)
   const guard = slot('enemy', 'cavity_guard')
@@ -443,9 +446,9 @@ async function invitation() {
   await walkFirstBattleGuide(english)
   await english.locator('[data-ant-hand][role=button]').click()
   await button(english, 'Empty · 5').click()
-  assert.equal(await button(english, /^Choose attacker$/).count(), 0)
+  assert.equal(await button(english, /^Prepare to attack$/).count(), 0)
   await button(english, /^Next turn$/).click()
-  await button(english, /^Choose attacker$/).waitFor()
+  await button(english, /^Prepare to attack$/).waitFor()
   await english.context().close()
   const veteran = await open(390, 844, [{ name: 'bio-heroes-campaign', value: '{"stageStars":{"stage_4_8":1},"claimedRewards":{}}' }], true)
   await button(veteran, '和蚂蚁一起出发').waitFor()
@@ -705,8 +708,7 @@ async function manualDeck() {
   console.log('PASS manual deck, fill and save, preserve another tab’s changes, enter battle')
 }
 
-// Exercise the real 2-1 energy meter and release control, without editing battle state.
-async function bankBurst() {
+async function openFirstStage() {
   const [width, height] = (process.env.QA_SIZE || '390x844').split('x').map(Number)
   const page = await open(width, height, Object.entries({
     tutorial: { completedLevels: [1, 2, 3] },
@@ -719,12 +721,87 @@ async function bankBurst() {
   await page.locator('[data-starter-deck="stage_2_1"]').click()
   await click(/跳过对话/)
   await click(/不换了/)
+  return page
+}
+
+// Follow both choices on turn two, with a ready Ant and a playable White Blood Cell.
+async function playBeforeAttack() {
+  for (const goBack of [true, false]) {
+    const page = await openFirstStage()
+    const click = name => button(page, name).click()
+    const hand = page.locator('[data-hand-card]')
+    const field = page.locator('[data-field-area][data-side=player]')
+    const action = page.locator('.field-actions button')
+    const energy = page.locator('[data-resources=player] .turn-energy b')
+    const spaces = field.locator('[data-placement-ready=true]')
+    const pick = id => hand.filter({ has: page.locator('[data-card-id="' + id + '"]') }).locator('[data-face-action]').first()
+    await pick('ant_soldier').click()
+    await click('空 · 4')
+    await field.locator('[data-card-id=ant_soldier]').first().waitFor()
+    await click(/^让对方行动$/)
+    await page.locator('[data-opening-help="2"]').waitFor({ timeout: 16000 })
+    const count = await hand.count()
+    const playThenAttack = page.locator('.field-actions').getByRole('button', { name: finishPlaying })
+    assert(await playThenAttack.evaluate(el => el.hasAttribute('data-optional') && el.getBoundingClientRect().bottom <= innerHeight + 1))
+    assert.equal(await spaces.count(), 0)
+    await playThenAttack.click()
+    const reminder = unplayedReminder(page)
+    await reminder.waitFor()
+    assert.equal(await page.locator('[data-hand-area]').getAttribute('data-battle-phase'), 'main')
+    assert.equal(await energy.innerText(), '2')
+    assert.equal(await hand.count(), count)
+    if (goBack) {
+      if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '还有伙伴可以上场.png') })
+      await reminder.getByRole('button', { name: '回去选牌' }).click()
+      await reminder.waitFor({ state: 'detached' })
+      const white = pick('white_blood_cell')
+      await white.click()
+      assert.equal(await energy.innerText(), '2')
+      assert.equal(await field.locator('[data-card-id=white_blood_cell]').count(), 0)
+      assert.equal(await spaces.count(), await field.getByRole('button', { name: /^空 · / }).count())
+      assert(await spaces.count() > 0)
+      assert.equal(await spaces.locator('[data-card-id]').count(), 0)
+      if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '白细胞等待上场.png') })
+      await playThenAttack.click()
+      const selected = page.getByRole('dialog', { name: '还没打出这张牌' })
+      await selected.getByRole('button', { name: '继续出牌' }).click()
+      await selected.waitFor({ state: 'detached' })
+      assert.equal(await white.getAttribute('aria-pressed'), 'true')
+      await spaces.first().locator('[data-face-action]').click()
+      await field.locator('[data-card-id=white_blood_cell]').waitFor()
+      assert.equal(await spaces.count(), 0)
+      assert.equal(await energy.innerText(), '0')
+      assert.equal(await hand.count(), count - 1)
+      assert.equal(await action.getAttribute('data-optional'), null)
+      await click(/^准备攻击$/)
+    } else {
+      await reminder.getByRole('button', { name: '这回合不出牌，去攻击', exact: true }).click()
+      assert.equal(await energy.innerText(), '2')
+      assert.equal(await hand.count(), count)
+      assert.equal(await field.locator('[data-card-id=white_blood_cell]').count(), 0)
+    }
+    await page.locator('[data-hand-area][data-battle-phase=battle]').waitFor()
+    await field.locator('[data-attack-marker]').first().waitFor()
+    assert.equal(await reminder.count(), 0)
+    assert.equal(await page.locator('.field-toolbar strong').innerText(), '第 2 回合')
+    await page.context().close()
+  }
+  console.log('PASS 2-1 play reminder, return to hand, select, place, attack or intentionally skip')
+}
+
+// Exercise the real 2-1 energy meter and release control, without editing battle state.
+async function bankBurst() {
+  const page = await openFirstStage()
+  const click = name => button(page, name).click()
   const meter = page.locator('[data-resources=player]')
   const energy = meter.locator('.turn-energy b')
   const bank = meter.locator('[data-bank-state] b')
   assert.equal(await bank.innerText(), '0')
   for (const [turn, saved] of [[2, 1], [3, 3], [4, 6], [5, 10]]) {
     await click(/^让对方行动$/)
+    if (turn === 2) {
+      await unplayedReminder(page).getByRole('button', { name: '这回合不出牌，让对方行动', exact: true }).click()
+    }
     await meter.getByRole('button', { name: new RegExp('用掉存的能量.*仅一次.*' + turn + ' → ' + (turn + saved)) })
       .waitFor({ timeout: 30000 })
     assert.equal(await bank.innerText(), String(saved))
@@ -993,7 +1070,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, helpFlow, returningInvitation, newPlayer, firstCampaign, starterTeams, recommendedDecks, manualDeck, resumeAfterDaily, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, helpFlow, returningInvitation, newPlayer, firstCampaign, starterTeams, recommendedDecks, manualDeck, resumeAfterDaily, playBeforeAttack, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

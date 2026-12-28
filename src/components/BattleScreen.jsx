@@ -3,6 +3,8 @@ import EnemyAttackCue, { EnemyAttackText } from './EnemyAttackCue'
 import TurnEnergy from './TurnEnergy'
 import FeedbackButton from './FeedbackButton'
 import { usePartnerGuide } from './PartnerGuide'
+import './battle-steps.css'
+import { loadCampaignProgress } from '../data/campaignData.js'
 import { campaignIntro } from '../engine/campaignIntro.js'
 import ExpeditionBrief from './ExpeditionBrief'
 import { expeditionVictoryNote } from '../data/oceanObservations'
@@ -120,6 +122,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // 选中状态
   const [rallyChoice, setRallyChoice] = useState(null)
   const [pendingSkip, setPendingSkip] = useState(null)
+  const lastPlayedTurn = useRef(null)
+  const remindedToPlay = useRef(false)
   const [selectedHandIdx, setSelectedHandIdx] = useState(null)  // 手牌中选中的卡
   const [selectedAtkSlot, setSelectedAtkSlot] = useState(null)  // 战场中选中的攻击者
   const [showExitConfirm, setShowExitConfirm] = useState(false)
@@ -393,6 +397,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     setReceipt(null)
     setSettlementError(false)
     setPendingSkip(null)
+    lastPlayedTurn.current = null
+    remindedToPlay.current = false
     setSelectedHandIdx(null)
     setSelectedAtkSlot(null)
     setMulliganSelected(new Set())
@@ -540,6 +546,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         addToHand: card => playerHand.addToHand([card]),
       })
       if (result.ok) {
+        lastPlayedTurn.current = battle.turn
         playSound('cardPlay')
         playerHand.playCard(card.uid)
         setSelectedHandIdx(null)
@@ -551,6 +558,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     const rallyUid = rallyChoice?.cardUid === card.uid ? rallyChoice.targetUid : undefined
     const result = battle.playToField(card, slotIdx, 'player', rallyUid)
     if (result.ok) {
+      lastPlayedTurn.current = battle.turn
       playSound('cardPlay')
       playerHand.playCard(card.uid)
       if (result.replaced) playerHand.discardCard(result.replaced)
@@ -706,8 +714,9 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       openingHelp = t('battle.faceCavityGuard')
     }
   }
-  const confirmingSkip = Boolean(isMainPhase && selectedHand && pendingSkip
-    && pendingSkip.uid === selectedHand.uid && pendingSkip.turn === battle.turn)
+  // uid 为空时提醒整回合还没出牌。已选中的手牌始终单独确认。
+  const confirmingSkip = Boolean(isMainPhase && pendingSkip && pendingSkip.turn === battle.turn
+    && pendingSkip.uid === (selectedHand?.uid ?? null))
   const skipDialog = useDialogFocus(confirmingSkip, () => setPendingSkip(null))
 
   // endMainPhase clears attacked, but keeps the summon marks. Use that same
@@ -743,6 +752,12 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         setPendingSkip({ uid: selectedHand.uid, turn: battle.turn })
         return
       }
+      if (!selectedHand && firstCampaign && canPlacePartner && !remindedToPlay.current
+        && lastPlayedTurn.current !== battle.turn && !loadCampaignProgress().stageStars.stage_2_1) {
+        remindedToPlay.current = true
+        setPendingSkip({ uid: null, turn: battle.turn })
+        return
+      }
       setPendingSkip(null)
       setSelectedHandIdx(null)
       if (skipAttack) finishAfterPlay.current = battle.turn
@@ -757,6 +772,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
   // A column has one width for both sides. Selection never changes its width.
   const columns = layout?.fieldColumns()
   const fullField = battle.playerField.every(c => c?.currentHp > 0)
+  const canPlayPartner = isMainPhase && playerHand.hand.some(card => card.type !== 'event' && playable(card))
+  const canPlacePartner = canPlayPartner && !fullField
   const partner = usePartnerGuide({
     battle, hand: playerHand.hand, selected: selectedHand, choice: rallyChoice,
     shieldLesson: !remoteEnemy && campaignConfig?.stageId === 'stage_2_2',
@@ -813,7 +830,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
     } else attackHint = t(hasEnemyGuard ? 'battle.bypassGuard' : 'battle.targetEnemy')
   }
 
-  const placementHint = placingUnit && t(fullField ? 'battle.pendingFull' : 'battle.pendingUnit')
+  const placementHint = placingUnit && (fullField ? t('battle.pendingFull')
+    : t('battle.placeSelected', { name: cardName(selectedHand).split(/[·:]/)[0] }))
   function explainTap(source, slot) {
     if (isMainPhase) {
       if (selectedHand) return placementHint || t('battle.useEvent')
@@ -1025,6 +1043,25 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       style={!layout && isBattlePhase && selectedAtkSlot !== null ? { opacity: 0.8 } : {}}
     />
   )
+
+  // 同一按钮在两种主题下都显示即将结束的操作和下一步。
+  const stepLabel = isMainPhase ? endPlayLabel : t('battle.endTurn')
+  const phaseButton = (isMainPhase || isBattlePhase) && (
+    <button type="button" data-turn-action data-optional={canPlay || canAttack || undefined}
+      onClick={advancePhase}>
+      {canPlay && canEnterAttack && <span>{t('battle.stopPlaying')}</span>}
+      <span>{stepLabel}{isMainPhase && canEnterAttack && !canPlay && <span aria-hidden="true"> →</span>}</span>
+    </button>
+  )
+  function playInstruction() {
+    if (selectedHand?.type === 'event') return t('battle.useEvent')
+    if (placementHint && fullField) return placementHint
+    if (partner.hint || placementHint) return partner.hint || placementHint
+    if (canPlacePartner) return t('battle.canPlace')
+    if (canPlay) return t(canPlayPartner ? 'battle.canReplace' : 'battle.canUseEvent')
+    return restHint || t(canEnterAttack ? 'battle.readyForAttack' : 'battle.noMoves')
+  }
+  const stepHint = isMainPhase ? playInstruction() : attackHint
 
   return (
     <div ref={boardRef} className="h-screen-d max-w-3xl mx-auto px-2 sm:px-4 flex flex-col overflow-hidden" data-battle-container="true" data-board-layout={layout?.id}
@@ -1315,14 +1352,14 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
             key={i}
             data-ai-role={enemyRole('player', i)}
             className={`relative flex-1 min-w-0 h-full rounded-lg sm:rounded-xl border-2 border-dashed flex items-center justify-center transition-all
-              ${isMainPhase && selectedHandIdx !== null
-                ? 'border-green-400 cursor-pointer hover:border-green-300'
+              ${placingUnit
+                ? 'cursor-pointer hover:border-green-300'
                 : isAttacker ? 'border-yellow-400'
                 : isWaitingForAttacker && canAtk ? 'border-yellow-500/70 cursor-pointer'
                 : isBattlePhase && canAtk ? 'border-blue-400 cursor-pointer hover:border-blue-300'
                 : 'border-gray-600'
               } ${playerDimmed ? 'opacity-60' : ''} ${hasSummonFatigue ? 'opacity-50' : ''}`}
-            data-placeable={layout && placingUnit ? true : undefined}
+            data-placement-ready={placingUnit && !(card?.currentHp > 0) || undefined}
             data-partner-target={partner.target && card?.uid === partner.target || undefined}
             data-attacker={isAttacker || undefined}
             data-ready={isWaitingForAttacker && canAtk || undefined}
@@ -1358,7 +1395,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
                 <BattleCardInfo card={card} onInspect={setDetailCard} />
               </>
             ) : (
-              placingUnit && <span aria-hidden="true" className="text-xl font-bold">＋</span>
+              placingUnit && <span aria-hidden="true" className="place-plus">＋</span>
             )}
             {layout && <SlotFeedback cues={feedback.visible} side="player" slot={i} lang={lang}/>}
             <AnimatePresence>
@@ -1417,8 +1454,8 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
       <div className={`shrink-0 flex flex-col ${isBattlePhase && selectedAtkSlot !== null ? 'opacity-60' : ''}`} data-hand-area="true" data-battle-phase={battle.phase} data-first-hand={firstCampaign && battle.turn <= 2 || undefined}>
         {partner.controls}
         {partner.feedback}
-        {!layout && (attackHint || partner.hint || placementHint || restHint) &&
-          <p className="opening-help" role="status">{attackHint || partner.hint || placementHint || restHint}</p>}
+        {!layout && stepHint && (!openingHelp || selectedHand) &&
+          <p className="opening-help" role="status">{stepHint}</p>}
         {openingHelp && <p className="opening-help" role="status" data-opening-help={battle.turn}>{openingHelp}</p>}
         {bankHelp && <p className="opening-help" role="status" data-bank-help={battle.turn}>{bankHelp}</p>}
         {campaignConfig?.opening && <ExpeditionBrief config={campaignConfig} battle={battle} hand={playerHand.hand} selected={selectedHand}
@@ -1436,26 +1473,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
               {t('battle.useEvent')}
             </motion.button>
           )}
-          {!layout && <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            {isMainPhase && (
-              <motion.button
-                className="px-2 sm:px-4 py-0.5 sm:py-1 bg-orange-600 hover:bg-orange-500 text-white rounded-lg font-bold text-[10px] sm:text-xs min-h-[28px] [@media(min-height:600px)]:min-h-[44px]"
-                whileTap={{ scale: 0.95 }}
-                onClick={advancePhase}
-              >
-                {endPlayLabel}
-              </motion.button>
-            )}
-            {isBattlePhase && (
-              <motion.button
-                className="px-2 sm:px-4 py-0.5 sm:py-1 bg-gray-600 hover:bg-gray-500 text-white rounded-lg font-bold text-[10px] sm:text-xs min-h-[28px] [@media(min-height:600px)]:min-h-[44px]"
-                whileTap={{ scale: 0.95 }}
-                onClick={advancePhase}
-              >
-                {t('battle.endTurn')}
-              </motion.button>
-            )}
-          </div>}
+          {!layout && phaseButton}
         </div>
         <div className="flex-1 flex gap-1 sm:gap-2 overflow-x-auto items-center px-1 snap-x">
           {playerHand.hand.map((card, i) => {
@@ -1523,10 +1541,7 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         </div>
       </div>
 
-      {layout && <layout.Actions phase={battle.phase} endPlayLabel={endPlayLabel} selectedHand={selectedHand} fullField={fullField}
-        restHint={restHint} canEnterAttack={canEnterAttack} partnerHint={partner.hint} attackHint={attackHint}
-        canPlay={canPlay}
-        canAttack={canAttack} onNext={advancePhase}/>}
+      {layout && phaseButton && <layout.Actions hint={stepHint}>{phaseButton}</layout.Actions>}
       {/* 底部战斗日志 */}
       {/* 战斗日志（紧凑：只在桌面显示，最多2行） */}
       <div className="flex-none hidden sm:block py-0.5" data-control-bar="true">
@@ -1844,15 +1859,16 @@ export default function BattleScreen({ battle, playerHand, enemyHand, playerDeck
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4">
           <section {...skipDialog} aria-labelledby="pending-card-title" aria-describedby="pending-card-hint"
             className="w-full max-w-sm rounded-2xl bg-gray-800 p-5 text-center text-white shadow-2xl">
-            <h2 id="pending-card-title" className="text-lg font-bold">{t('battle.pendingTitle')}</h2>
+            <h2 id="pending-card-title" className="text-lg font-bold">{t(selectedHand ? 'battle.pendingTitle' : 'battle.unplayedTitle')}</h2>
             <p id="pending-card-hint" className="my-4">
-              {cardName(selectedHand)} · {t(selectedHand.type === 'event' ? 'battle.pendingEvent' :
-                fullField ? 'battle.pendingFull' : 'battle.pendingUnit')}
+              {selectedHand ? <>{cardName(selectedHand)} · {t(selectedHand.type === 'event' ? 'battle.pendingEvent' :
+                fullField ? 'battle.pendingFull' : 'battle.pendingUnit')}</> : t('battle.unplayedHint', { energy: battle.playerEnergy })}
             </p>
             <button type="button" className="w-full rounded-xl bg-green-700 p-3 font-bold"
-              onClick={() => setPendingSkip(null)}>{t('battle.keepPlaying')}</button>
+              onClick={() => setPendingSkip(null)}>{t(selectedHand ? 'battle.keepPlaying' : 'battle.pickFromHand')}</button>
             <button type="button" className="mt-2 min-h-[44px] w-full rounded-xl border border-gray-400 p-2"
-              onClick={advancePhase}>{t('battle.skipSelected', { action: endPlayLabel })}</button>
+              onClick={advancePhase}>{selectedHand ? t('battle.skipSelected', { action: endPlayLabel })
+                : t(canEnterAttack ? 'battle.skipToAttack' : 'battle.skipToPass')}</button>
           </section>
         </div>, document.body
       )}

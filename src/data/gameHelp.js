@@ -10,8 +10,8 @@ export function gameHelp(topic, lang) {
   const place = say('点手里一张能出的伙伴牌，再点自己场上的「＋」空格。', 'Tap a partner you can afford in your hand, then a + space on your side.')
   const rest = say('刚上场的伙伴通常要等到下回合才能出击。有「迅击」的可以马上行动。',
     'Most partners need to wait until your next turn to attack. Partners with Swift Attack can attack right away.')
-  const attack = say('点「选伙伴出击」，点场上标着「出击」的伙伴，再点上方的「对方队长」。',
-    'Tap “Choose attacker”, then a partner marked ATK on your field, then the opposing captain at the top.')
+  const attack = say('出完牌，点「准备攻击」。点场上标着「出击」的伙伴，再点上方的「对方队长」。',
+    'Tap “Prepare to attack”, then a partner marked ATK on your field, then the opposing captain at the top.')
   const guard = say('有「守护」挡着时，先打带盾牌的守护卡。最后一位守护倒下后，就能直接打队长。',
     'If a guard blocks you, attack a card marked Guard. Once the last guard falls you can hit the captain.')
   const pass = say('点「让对方行动」就轮到对方了。还有伙伴想出击，先让它们打完。', '“Pass turn” lets the other side play. Finish any attacks you want to make first.')
@@ -79,7 +79,7 @@ export function gameHelp(topic, lang) {
     ], ['win', 'replay', 'cards', 'save']],
     tutorial: [say('跟着亮起来的地方练习', 'Follow the highlights'), lesson, [
       say('一次只做提示里的那一步。点卡片中间可以选它，点 ⓘ 看完资料再关闭，就能接着练。', 'Follow one step at a time. Tap the middle of a card to choose it. Close the ⓘ details to keep practising.'),
-      say('伙伴上场后还在准备？按提示点「到下一回合」，再选伙伴出击。', 'If a partner is resting, tap Next turn when prompted, then choose your attacker.'),
+      say('伙伴上场后还在准备？按提示点「到下一回合」，下回合点「准备攻击」。', 'If a partner is resting, tap Next turn when prompted, then “Prepare to attack” next turn.'),
     ], ['symbols', 'tired', 'target', 'defence', 'replay']],
     starter: [say('第一次选牌', 'Your first team'), start, [
       say('点「用推荐的牌开始」。游戏会替你保存这套牌，不用先新建，也不花金币。', 'Start with the suggested team. The game saves it for you for free.'),
@@ -104,7 +104,7 @@ export function gameHelp(topic, lang) {
     ], ['cards', 'symbols', 'cost']],
     play: [say('现在怎么出牌？', 'Playing a card'), place, [
       say('点错了就再点一次取消。点已有伙伴的位置会换掉它。选到事件卡时，点「使用事件」。', 'Tap again to cancel. Choosing an occupied space replaces that partner. For an event card, tap Use event.'),
-      say('先把想出的牌出完，再选伙伴出击。刚上场的伙伴通常要等下回合。', 'Play any cards you want before choosing an attacker. New partners usually need a turn to get ready.'),
+      say('点「准备攻击」后，这回合就不能再出牌了。刚上场的伙伴通常要等下回合才能出击。', 'Tapping “Prepare to attack” ends card play for this turn. New partners usually need a turn to get ready.'),
     ], ['cost', 'next', 'target', 'tired', 'symbols', 'bank']],
     attack: [say('现在怎么攻击？', 'Choosing a target'),
       say('先点场上标着「出击」的伙伴，再点对方的卡或上方的「对方队长」。', 'Tap a partner marked ATK on your field, then an enemy card or the opposing captain above.'),
