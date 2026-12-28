@@ -21,6 +21,10 @@ export default function CampHome({ economy, daily, showInvitation, onStartInvita
   const [tutorial] = useState(loadTutorialProgress)
   const [journey] = useState(() => getHomeJourney(loadCampaignProgress(), tutorial))
   const { chapter, chapterIndex, stage, cleared, firstVisit } = journey
+  // 第二章从零计数。第一次来这里，先让玩家知道前三课已经过了。
+  const progressLabel = firstVisit ? t('home.intro')
+    : stage?.id === 'stage_2_1' && !cleared ? t('home.lessonsDone')
+      : t('home.cleared', { n: cleared, total: chapter.stages.length })
   const [panel, setPanel] = useState(null)
   const gear = useRef(null)
   const journeyButton = useRef(null)
@@ -71,7 +75,7 @@ export default function CampHome({ economy, daily, showInvitation, onStartInvita
       <div className="camp-grid">
         <section className="camp-scene" style={{backgroundImage: `linear-gradient(90deg,#082e38ee,#0e3644a8 50%,#102d4314),url(${chapterArt[chapter.id]})`}}>
           <p>{t('home.chapter', { n: chapterIndex + 1, name: localName(chapter) })}</p>
-          <div><h2>{stage ? localName(stage) : t('home.all')}</h2><p>{firstVisit ? t('home.intro') : t('home.cleared', { n: cleared, total: chapter.stages.length })}</p></div>
+          <div><h2>{stage ? localName(stage) : t('home.all')}</h2><p>{progressLabel}</p></div>
           <div className="camp-actions">
             <button className="camp-primary" ref={journeyButton} onClick={() => onContinue(journey)}><MenuIcon name="play"/>{t(firstVisit ? 'home.first' : stage ? 'home.continue' : 'home.map')}</button>
             {stage && <button onClick={() => onOpenCampaign(chapterIndex)}>{t('home.map')}</button>}

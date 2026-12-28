@@ -26,8 +26,8 @@ export function gameHelp(topic, lang) {
     'Drawn cards go to your collection. To play one, tap “Go build your deck” and pick it. If the deck is full, replace a card, then tap Save.')
   const fill = say(`主牌要选满 ${DECK_SIZE} 张，同名最多 ${MAX_SAME_CARD} 张。觉醒卡最多 ${SP_DECK_SIZE} 张，可以先不选。`,
     `Choose ${DECK_SIZE} main cards, up to ${MAX_SAME_CARD} copies of each. You can also take up to ${SP_DECK_SIZE} optional SP cards.`)
-  const select = say('已经有一套牌，点它旁边的「出战」。看到「一键组卡」也可以直接用它，游戏会替你选牌。',
-    'Tap Battle next to a saved deck. If you see Auto-build, you can let the game choose for you.')
+  const select = say('还没存过牌？点「用推荐的牌开始」就能玩。已经存过牌，点那套牌旁边的「出战」。',
+    'No saved deck yet? Tap “Use these cards” to play. To use a saved deck, tap Battle next to it.')
   const room = say('一人点「创建房间」，把四位房间码告诉家人。另一人输入房间码，点「加入」。',
     'One player creates a room and shares the four-character code. The other enters it and taps Join.')
   const questions = {
@@ -88,15 +88,16 @@ export function gameHelp(topic, lang) {
     deckBuilder: [say('怎么选牌出战？', 'Choosing a deck'), select, [deck, keep], ['deck', 'symbols', 'draw']],
     borrow: [say('想先试一局？', 'Want to try a team?'),
       say('点「用本关推荐队出战」。这套牌只借给你这一场，你原来的牌和草稿都不会变。', 'Use the suggested team for this battle only. Your decks and drafts will stay as they are.'),
-      [select, keep], ['cards', 'deck', 'win']],
+      [say('想用自己的牌，点那套牌旁边的「出战」。', 'To use a saved deck, tap Battle next to it.'), keep], ['cards', 'deck', 'win']],
     manage: [say('我的卡组', 'My decks'), deck, [
-      say('想自己选牌，点「新建」或「编辑」，选好后点「保存」。', 'Tap Create or Edit to choose your cards, then Save.'),
+      say('第一次组牌，点「新建」，按提示选一套推荐，再点「保存这套牌」。', 'Tap Create, choose the suggested team, then tap Save this deck.'),
       say('想直接玩，回到营地点「继续探险」或「去对战」。第一次玩可以先跟蚂蚁练习。', 'To play, return to camp and continue your adventure or choose a battle. You can start with Ant’s lesson.'),
     ], ['deck', 'draw', 'replay']],
-    edit: [say('怎么把牌放进去？', 'Building your deck'), fill, [
+    edit: [say('不知道怎么选牌？', 'Not sure what to pick?'),
+      say('点「推荐一」选进攻队，或点「推荐二」选守护队。选好后，点「保存这套牌」或「保存并出战」。', 'Choose Team 1 for attack or Team 2 for guard. Then tap Save this deck or Save and battle.'), [
       say('点下面的卡加入，点上面已选的卡可以取下。取下的卡还在收藏里。', 'Tap a card below to add it. Tap a card in your deck to remove it. It stays in your collection.'),
-      say('不知道选谁，可以试试「用已有卡补齐主卡组」。点「保存」后，这套牌才能用来出战。', 'Try filling open slots from your collection. Tap Save to make your changes available in battle.'),
-    ], ['cards', 'symbols', 'draw']],
+      say('已经挑了几张？点「用已有卡补齐主卡组」会保留你选的牌。选整套推荐则会换掉草稿里的牌。', 'Filling open slots keeps the cards you picked. Choosing a whole team replaces the cards in your draft.'),
+    ], ['deck', 'cards', 'symbols', 'draw']],
     opening: [say('开局要换牌吗？', 'Should I swap cards?'), keep, [
       say('有一位「首回合能出」的伙伴就可以先试试。把想换掉的牌点一下，再点一次能取消。', 'Try keeping at least one partner you can play now. Tap a card to swap it, or tap again to undo.'),
       say('换掉的牌会回到牌堆里，以后还有机会抽到。', 'Swapped cards go back into the deck. You may draw them again.'),
@@ -122,7 +123,7 @@ export function gameHelp(topic, lang) {
     ], ['cards', 'deck', 'symbols', 'save']],
     daily: [say('每日挑战', 'Daily challenge'),
       say('每天有一个新主题。先看今天的特殊规则，再点「开始挑战」。', 'Read today’s special rule, then tap Start Challenge.'),
-      [select, goal], ['next', 'target', 'quiz']],
+      [select, say('完成后点「回营地继续玩」，还可以闯关或和电脑对战。', 'After the challenge, go back to camp to play a stage or battle the computer.')], ['next', 'win', 'target', 'quiz']],
     pvp: [say('和家人玩一局', 'Play with family'), room, [
       say('两人各选一套牌，第一次可以直接选一支现成的队。都选好后，房主点「开始对战」。', 'Each player picks a team. Choose a preset to get started. When both are ready the host starts the battle.'),
       say('对战时轮流行动。打开帮助不会暂停另一位玩家的操作。', 'Take turns. Opening help does not pause the other player.'),

@@ -126,8 +126,12 @@ export default function DailyChallenge({ daily, economy, justWon, onClearResult,
           {dual('开始挑战 →', 'Start Challenge →')}
         </motion.button>
       ) : (
-        <div className="w-full py-4 bg-gray-800 rounded-2xl text-gray-400 text-lg font-bold text-center">
-          {dual('✅ 今天完成啦，明天再来 ⏰', '✅ Done today — come back tomorrow ⏰')}
+        <div className="text-center">
+          <p className="mb-3 text-base font-bold">{dual('今天的挑战完成啦！明天有新挑战。', 'Daily challenge complete! A new one arrives tomorrow.')}</p>
+          <button type="button" onClick={onBack}
+            className="w-full py-4 bg-green-600 hover:bg-green-500 rounded-2xl text-white text-lg font-bold">
+            {dual('回营地继续玩', 'Back to camp to keep playing')} <span aria-hidden="true">→</span>
+          </button>
         </div>
       )}
 

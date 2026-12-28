@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { STARTER_COLLECTION, STARTER_EVENT_CARDS } from '../src/data/starterPack.js'
+import { computeStreakUpdate, localDateStr } from '../src/data/dailyChallenges.js'
 import { starterDeck } from '../src/utils/starterDeck.js'
 import { SAVE_KEYS } from '../src/utils/saveManager.js'
 import { ALL_DEX_CARDS } from '../src/data/dexSets.js'
@@ -566,6 +567,99 @@ async function collectionAndDecks() {
   await page.context().close()
 }
 
+async function recommendedDecks() {
+  for (const [width, height, appearance] of [[320, 568, 'watercolor'], [390, 844, 'classic']]) {
+    const page = await open(width, height, [{ name: 'bio-heroes-settings', value: JSON.stringify({ appearance }) }])
+    const click = name => button(page, name).click()
+    await page.locator('.camp-decks').click()
+    await click(/新建/)
+    const editor = page.locator('.deck-editor')
+    await editor.waitFor()
+    const options = editor.locator('[data-recommend]')
+    assert.equal(await options.count(), 2, 'New deck offers both recommendations before the filters')
+    assert.match(await editor.innerText(), /不知道怎么选牌？\s*直接点「推荐一」/)
+    assert(await options.evaluateAll(buttons => buttons.every(el => {
+      const box = el.getBoundingClientRect()
+      return box.top >= 0 && box.bottom <= innerHeight && box.height >= 56 && parseFloat(getComputedStyle(el).fontSize) >= 16
+    })))
+    if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '选牌-' + appearance + '.png') })
+    const suggested = options.first()
+    const initialY = (await suggested.boundingBox()).y
+    await suggested.click()
+    assert.equal(await suggested.getAttribute('aria-pressed'), 'true')
+    await editor.getByRole('status').filter({ hasText: /已选好 25 张/ }).waitFor()
+    assert(Math.abs((await suggested.boundingBox()).y - initialY) < 2, 'Another tap in the same place must not change teams')
+    const save = button(page, /保存这套牌/)
+    assert(await save.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
+    assert(!await stored(page, 'decks'))
+    assert((await stored(page, 'deck-drafts'))[0].main.includes('ant_soldier'))
+    await options.last().click()
+    assert.equal(await options.last().getAttribute('aria-pressed'), 'true')
+    await save.click()
+    await page.getByText(/已保存「卡组 1」/).waitFor()
+    const saved = await stored(page, 'decks')
+    assert(saved[0].main.includes('skin_barrier') && saved[0].main.length === 25)
+    assert.equal(await screen(page, 'battle').count(), 0, 'Saving at camp must stay at camp')
+    await click(/编辑/)
+    page.once('dialog', dialog => dialog.dismiss())
+    await suggested.click()
+    assert.deepEqual(await stored(page, 'decks'), saved)
+    assert(!(await stored(page, 'deck-drafts'))?.[0])
+    await page.context().close()
+  }
+  // In a battle, choosing a team is a preview until the player confirms.
+  const page = await open(320, 568)
+  await page.locator('.camp-battle').click()
+  await button(page, /和电脑玩/).click()
+  const quick = button(page, /一键组卡/)
+  assert.match(await quick.innerText(), /用推荐的牌开始/)
+  await button(page, /新建/).click()
+  await button(page, /推荐一/).click()
+  await button(page, /保存并出战/).click()
+  await page.locator('.opening-modal').waitFor()
+  assert((await stored(page, 'decks'))[0].main.includes('ant_soldier'))
+  assert(!(await stored(page, 'deck-drafts'))?.[0])
+  await page.context().close()
+
+  const daily = await open(320, 568)
+  await daily.locator('.camp-daily').click()
+  await button(daily, /开始挑战/).click()
+  await button(daily, /用推荐的牌开始/).click()
+  await button(daily, /接受挑战/).click()
+  await button(daily, /开始战斗/).click()
+  await daily.locator('.opening-modal').waitFor()
+  await daily.context().close()
+  console.log('PASS recommended decks, confirmation, camp save, battle start and daily shortcut')
+}
+
+async function resumeAfterDaily() {
+  const today = localDateStr(new Date())
+  const daily = computeStreakUpdate({}, today).next
+  daily.history = [{ date: today, streak: daily.currentStreak }]
+  const page = await open(320, 568, [
+    { name: 'bio-heroes-daily', value: JSON.stringify(daily) },
+    { name: 'bio-heroes-tutorial', value: JSON.stringify({ completedLevels: [1, 2, 3] }) },
+    { name: 'bio-heroes-campaign', value: JSON.stringify({ stageStars: {}, claimedRewards: {},
+      homeResume: { id: 'stage_1_3', finished: true } }) },
+  ])
+  await page.reload()
+  const scene = page.locator('.camp-scene')
+  assert.match(await scene.innerText(), /蛀牙军团[\s\S]*前三课已完成/)
+  await page.locator('.camp-daily').click()
+  const goBack = button(page, '回营地继续玩')
+  await goBack.waitFor()
+  assert.match(await screen(page, 'daily').innerText(), /今天\s*已完成/)
+  assert.equal(await button(page, /开始挑战/).count(), 0)
+  await goBack.scrollIntoViewIfNeeded()
+  if (process.env.QA_OUT) await page.screenshot({ path: join(process.env.QA_OUT, '每日挑战已完成.png') })
+  await goBack.click()
+  assert.deepEqual(await stored(page, 'daily'), daily)
+  await button(page, '继续探险').click()
+  await page.getByRole('dialog', { name: '蛀牙军团' }).waitFor()
+  await page.context().close()
+  console.log('PASS return after three lessons and after daily completion, keep rewards and resume 2-1')
+}
+
 async function manualDeck() {
   const page = await open(320, 568, Object.entries({
     tutorial: { completedLevels: [1, 2, 3] },
@@ -581,11 +675,18 @@ async function manualDeck() {
     await button(tab, '用推荐的牌开始').waitFor()
   }
   await button(page, '我想自己选牌').click()
+  await button(page, /加入卡组：蜜蜂/).click()
+  const draft = (await stored(page, 'deck-drafts'))[0]
+  assert.deepEqual(draft.main, ['bee_worker'])
+  page.once('dialog', dialog => dialog.dismiss())
+  await button(page, /推荐二/).click()
+  assert.deepEqual((await stored(page, 'deck-drafts'))[0], draft)
   await button(page, '用已有卡补齐主卡组').click()
   await button(page, /保存$/).click()
   await page.getByText(/已保存「卡组 1」/).waitFor()
   const decks = await stored(page, 'decks')
   assert.equal(decks[0].main.length, 25)
+  assert.equal(decks[0].main[0], 'bee_worker')
   assert(!(await stored(page, 'deck-drafts'))?.[0])
   const [prompt] = await Promise.all([
     other.waitForEvent('dialog').then(async dialog => {
@@ -892,7 +993,7 @@ async function familyBattle() {
 }
 
 try {
-  for (const run of [invitation, helpFlow, returningInvitation, newPlayer, firstCampaign, starterTeams, manualDeck, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
+  for (const run of [invitation, helpFlow, returningInvitation, newPlayer, firstCampaign, starterTeams, recommendedDecks, manualDeck, resumeAfterDaily, bankBurst, starsAndBank, collectionAndDecks, drawToDeck, deckRarityTabs, returningPlayer, familyBattle]) {
     if (!process.env.QA_CASE || run.name === process.env.QA_CASE) await run()
   }
   assert.deepEqual(errors, [])

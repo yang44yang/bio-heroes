@@ -15,8 +15,16 @@ const bundle = buildSync({
       import {renderToStaticMarkup} from 'react-dom/server'
       import {LanguageProvider} from './i18n/LanguageContext'
       import DeckBuilder from './components/DeckBuilder'
+      import DeckRecommendations, { deckOptions } from './components/DeckRecommendations'
+      import cards from './data/cards'
+      import eventCards from './data/eventCards'
       export function render(props) {
         return renderToStaticMarkup(<LanguageProvider><DeckBuilder {...props}/></LanguageProvider>)
+      }
+      export function options(owned, props = {}) {
+        const pool = [...cards, ...eventCards].filter(c => owned[c.id])
+        return renderToStaticMarkup(<LanguageProvider><DeckRecommendations options={deckOptions(pool, [])}
+          mainCount={0} spCount={0} {...props}/></LanguageProvider>)
       }
     `,
     resolveDir: resolve('src'), loader: 'jsx',
@@ -44,8 +52,27 @@ assert.match(view({ ...first, collection: { bee_worker: 1 } }), /只用这一场
 assert.match(view(first, { decks: [{ ...starterDeck('free', collection), name: '个人队伍' }] }), /只用这一场[\s\S]*个人队伍/)
 assert.match(view(first, { drafts: [{ main: ['bee_worker'], sp: [] }] }), /继续编辑草稿/)
 assert.match(view({ ...first, starterStage: 'stage_2_2' }), /血小板/)
-assert.match(view({ ...first, starterStage: 'free' }), /一键组卡/)
+assert.match(view({ ...first, starterStage: 'free' }), /不知道怎么选牌[\s\S]*用推荐的牌开始[\s\S]*一键组卡[\s\S]*新建/)
 const manage = view({ ...first, manageOnly: true, starterStage: 'free' })
-assert.match(manage, /回到营地[\s\S]*新建/)
+assert.match(manage, /点「新建」[\s\S]*点「推荐一」[\s\S]*回到营地/)
 assert.doesNotMatch(manage, /用推荐的牌开始|一键组卡/)
-console.log('PASS first deck, saved team, draft, borrowed cards, stage, free battle and management')
+assert.match(view({ manageOnly: true, collection: { ...collection, flu_virus: 0 } }), /再点「推荐二」/)
+assert.doesNotMatch(view({ manageOnly: true, collection: {} }), /再点「推荐/)
+const { options } = mod.exports
+const full = options(collection)
+assert.match(full, /直接点「推荐一」[\s\S]*推荐一 · 进攻队[\s\S]*推荐二 · 守护队/)
+assert.equal((full.match(/data-recommend=/g) || []).length, 2)
+assert.doesNotMatch(full, /disabled|用已有卡补齐主卡组/)
+const partial = options({ ...collection, flu_virus: 0 })
+assert.match(partial, /直接点「推荐二」[\s\S]*data-recommend="attack"[^>]*disabled[\s\S]*还差 1 张/)
+assert.match(partial, /data-recommend="guard"[^>]*data-primary="true"/)
+const sparse = options({ bee_worker: 1 })
+assert.equal((sparse.match(/disabled=/g) || []).length, 2)
+assert.doesNotMatch(sparse, /直接点|保存并出战/)
+assert.match(sparse, /用已有卡补齐主卡组/)
+assert.match(options(collection, { mainCount: 1 }), /还差 24 张[\s\S]*用已有卡补齐主卡组/)
+assert.match(options(collection, { mainCount: 25, selected: 'attack' }), /已选好 25 张主卡[\s\S]*保存这套牌/)
+assert.match(options(collection, { mainCount: 25, selected: 'guard', canBattle: true }), /保存并出战/)
+view(first, { lang: 'en' })
+assert.match(options(collection), /Tap Team 1[\s\S]*Team 1 · Attack[\s\S]*Team 2 · Guard/)
+console.log('PASS first deck, saved team, draft, borrowed cards, stage, free battle, management and recommendations')

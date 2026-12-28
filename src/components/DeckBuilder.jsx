@@ -13,6 +13,7 @@ import { loadDecks, saveDecks, DRAFTS_KEY, MAX_SLOTS } from '../utils/decks'
 import { deckChange, drawChoices, editingSlot, fillMainDeck } from '../utils/deckDraw.js'
 import { DrawnCards, ReplaceCard } from './DrawnCards'
 import FirstBattleDeck from './FirstBattleDeck'
+import DeckRecommendations, { deckOptions } from './DeckRecommendations'
 import { starterDeck } from '../utils/starterDeck.js'
 import { generateRecommendedDeck } from '../utils/recommendDeck.js'
 // 体检 + 一键修正：生成器修好了，但**已经存下来的**卡组不会自己变好（齐齐存档里那副还违规着）
@@ -54,13 +55,14 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   const { t, cardName, lang, localName, rankName } = useLanguage()
   // 如果传入collection，只显示玩家拥有的卡牌；否则显示全部（向后兼容）
   const ownedMainCards = useMemo(() => {
-    if (!collection || Object.keys(collection).length === 0) return selectableMainPool
+    if (!collection) return selectableMainPool
     return selectableMainPool.filter(c => collection[c.id])
   }, [collection])
   const ownedSpCards = useMemo(() => {
     if (!collection) return allSpCards
     return allSpCards.filter(c => collection[c.id])
   }, [collection])
+  const options = useMemo(() => deckOptions(ownedMainCards, ownedSpCards), [ownedMainCards, ownedSpCards])
   const [deckSlots, setDeckSlots] = useState(() => loadDecks())
   const [repairedSlot, setRepairedSlot] = useState(null)   // 刚修好的槽位，给一句反馈
   const [drafts, setDrafts] = useState(() => loadDecks(DRAFTS_KEY))
@@ -71,6 +73,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   const [edited, setEdited] = useState(false)
   const [pendingSwap, setPendingSwap] = useState(null)
   const [notice, setNotice] = useState('')
+  const [recommended, setRecommended] = useState(null)
   const [savedName, setSavedName] = useState('')
   const [detailCard, setDetailCard] = useState(null) // 卡牌详情弹窗
   const [editingNameIdx, setEditingNameIdx] = useState(null)
@@ -115,6 +118,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     setEdited(false)
     setSavedName('')
     setNotice('')
+    setRecommended(null)
     if (fromDraw) setShowSp(recent[0].type === 'sp')
     const slot = drafts[slotIdx] || deckSlots[slotIdx]
     if (slot) {
@@ -131,7 +135,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   const deckReady = mainDeck.length === DECK_SIZE && spDeck.length <= SP_DECK_SIZE
     && !findDeckIssues({ main: mainDeck, sp: spDeck })
 
-  function saveToSlot() {
+  function saveToSlot(startBattle = false) {
     if (!deckReady) return
     const slots = loadDecks()
     const existing = slots[activeSlot]
@@ -150,6 +154,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     setSavedName(activeName)
     setEditing(false)
     setEdited(false)
+    if (startBattle && !manageOnly) startWithDeck(slots[activeSlot])
   }
 
   const renameSlot = useCallback((i, newName) => {
@@ -171,6 +176,8 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     }
     setPendingSwap(null)
     setEdited(true)
+    setRecommended(null)
+    setNotice('')
     setShowSp(isSp)
     if (isSp) setSpDeck(change.ids)
     else setMainDeck(change.ids)
@@ -188,6 +195,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   function fillRemaining() {
     const next = fillMainDeck(mainDeck, ownedMainCards, collection)
     setEdited(true)
+    setRecommended(null)
     setMainDeck(next)
     setNotice(next.length === DECK_SIZE ? t('deck.filled') + ' ' + t('deck.saveGuide') : t('deck.needCards'))
   }
@@ -195,6 +203,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   // Remove card from deck (by index)
   const removeCard = useCallback((idx, isSp = false) => {
     setEdited(true)
+    setRecommended(null)
     setNotice('')
     if (isSp) {
       setSpDeck(prev => [...prev.slice(0, idx), ...prev.slice(idx + 1)])
@@ -203,14 +212,17 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
     }
   }, [])
 
-  // Apply recommended deck
-  const applyRecommended = useCallback((primary, secondary) => {
-    const rec = generateRecommendedDeck(primary, secondary, ownedMainCards, ownedSpCards)
+  function applyRecommended(rec) {
+    if (rec.main.length !== DECK_SIZE || rec.id === recommended) return
+    if (!recommended && (mainDeck.length || spDeck.length) && !window.confirm(t('deck.replacePicks'))) return
     setEdited(true)
+    setRecommended(rec.id)
     setNotice('')
+    setShowSp(false)
     setMainDeck(rec.main)
     setSpDeck(rec.sp)
-  }, [ownedMainCards, ownedSpCards])
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
 
   // Filtered + sorted card pool
   const filteredCards = useMemo(() => {
@@ -274,14 +286,12 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
   }, [])
 
   // Select this deck for battle
-  const handleSelectForBattle = useCallback((slotIdx) => {
-    const slot = deckSlots[slotIdx]
+  function startWithDeck(slot) {
     if (!slot) return
     const mainCards = slot.main.map(id => allMainCards.find(c => c.id === id)).filter(Boolean)
     const spCardsResolved = slot.sp.map(id => allSpCards.find(c => c.id === id)).filter(Boolean)
-    onUseSlot?.(slotIdx)
     onSelectDeck({ mainCards, spCards: spCardsResolved })
-  }, [deckSlots, onSelectDeck, onUseSlot])
+  }
 
   const hasAnyDeck = deckSlots.some(Boolean)
   const starter = useMemo(() => {
@@ -373,15 +383,18 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
             {t(fromDraw ? 'deck.backToDraw' : 'deck.back')}
           </button>
         </div>
-        {savedName && <p className="draw-notice" role="status">{t('deck.saved', { name: savedName })}</p>}
+        {savedName && <p className="draw-notice" role="status">{t('deck.saved', { name: savedName })}
+          {!fromDraw && <span className="block mt-1">{t(manageOnly ? 'deck.playFromCamp' : 'deck.playSaved')}</span>}
+        </p>}
         {manageOnly && !fromDraw && !filledIdx.length && (
-          <p className="mb-4 text-base leading-relaxed">{lang === 'en'
-            ? 'Tap Create to choose cards yourself. To play first, tap Back, then Choose a stage. Your first battles have cards ready for you.'
-            : '想自己选牌，点「新建」。想先玩一局，点「返回」回到营地，再点「选择关卡」。前几关会帮你选好牌。'}</p>
+          <p className="mb-4 text-base leading-relaxed">{options.first
+            ? t('deck.createGuide', { option: t('deck.' + options.first.id + 'Option') })
+            : t('deck.createManual')}</p>
         )}
 
         {/* 前五关有存量卡组也可以借队，其余入口只在没有卡组时提供一键组卡。 */}
-        {((!hasAnyDeck && !manageOnly) || starter) && (
+        {((!hasAnyDeck && !manageOnly) || starter) && <>
+          {!temporary && <p className="mb-2 text-base font-semibold">{t('deck.quickGuide')}</p>}
           <motion.button
             className="w-full mb-5 py-4 bg-green-600 hover:bg-green-500 rounded-2xl text-white text-lg font-black shadow-lg"
             whileHover={{ scale: 1.02 }}
@@ -391,11 +404,11 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           >
             {t(temporary ? 'deck.temporary' : 'deck.quickStart')}
             {starter?.openingIds && <span className="block text-sm font-semibold mt-1">{t('deck.' + starterStage)}</span>}
-            <span className="block text-xs font-normal text-green-100/90 mt-0.5">
+            <span className="block text-sm font-normal text-green-100/90 mt-1">
               {t(temporary ? 'deck.temporaryHint' : 'deck.quickStartHint')}
             </span>
           </motion.button>
-        )}
+        </>}
 
         <div className="space-y-4">
           {visibleIdx.map((i) => deckSlots[i]).map((slot, vi) => {
@@ -444,9 +457,10 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
                     <span className="text-xs text-gray-500 ml-3">{drafts[i] ? t('deck.draftCount', { n: drafts[i].main.length }) : t('deck.emptySlot')}</span>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2 whitespace-nowrap ml-auto [&>button]:min-h-10">
+                <div className="flex flex-wrap gap-2 whitespace-nowrap ml-auto [&>button]:min-h-11">
                   <button
-                    className="text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold"
+                    className={`px-3 py-1.5 text-white rounded-lg font-bold ${!filledIdx.length && manageOnly
+                      ? 'text-base bg-green-600 hover:bg-green-500' : 'text-sm bg-blue-600 hover:bg-blue-500'}`}
                     onClick={() => loadSlot(i)}
                   >
                     {drafts[i] ? t('deck.resumeDraft') : slot ? t('deck.edit') : t('deck.create')}
@@ -464,7 +478,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
                   {!manageOnly && slot && !issues && slot.main.length === DECK_SIZE && (
                     <button
                       className="text-xs px-3 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg font-bold"
-                      onClick={() => handleSelectForBattle(i)}
+                      onClick={() => { onUseSlot?.(i); startWithDeck(slot) }}
                     >
                       {t('deck.battle')}
                     </button>
@@ -537,7 +551,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           </button>
           <h2 className="min-w-0 text-lg font-bold text-white [overflow-wrap:anywhere]">{fromDraw ? activeName : t('deck.editing', { n: activeSlot + 1 })}</h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
+        {!recommended && (fromDraw || mainDeck.length + spDeck.length > 0) && <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
           <span className={`text-sm font-bold ${mainDeck.length === DECK_SIZE ? 'text-green-400' : 'text-yellow-400'}`}>
             {t('deck.mainCards')} {mainDeck.length}/{DECK_SIZE}
           </span>
@@ -549,11 +563,11 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
               deckReady ? 'bg-green-600 hover:bg-green-500 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
             disabled={!deckReady}
-            onClick={saveToSlot}
+            onClick={() => saveToSlot()}
           >
             {t('deck.save')}
           </button>
-        </div>
+        </div>}
       </div>
 
       {fromDraw && <DrawnCards cards={recent} deck={{ main: mainDeck, sp: spDeck }}
@@ -562,17 +576,12 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
       {!fromDraw && notice && <p className="draw-notice" role="status">{notice}</p>}
       {pendingSwap && <ReplaceCard {...pendingSwap} resolve={resolveCard}
         onPick={pickCard} onCancel={() => setPendingSwap(null)} />}
-      {mainDeck.length < DECK_SIZE && <p className="mb-2 text-sm" role="status">{t('deck.draftHint', { n: DECK_SIZE - mainDeck.length })}</p>}
-      {!fromDraw && mainDeck.length < DECK_SIZE && (
-        <div className="draw-choices">
-          <p>{lang === 'en'
-            ? 'Tap cards below, or let the game fill the open slots. It keeps your picks. SP cards are optional.'
-            : '可以点下面的卡自己选，也可以让游戏补齐。选好的牌会保留，觉醒卡可以不选。'}</p>
-          <button type="button" className="draw-action" onClick={fillRemaining}>{t('deck.fillRemaining')}</button>
-        </div>
-      )}
+      <DeckRecommendations options={options}
+        mainCount={mainDeck.length} spCount={spDeck.length} fromDraw={fromDraw}
+        selected={recommended} onSelect={applyRecommended} onFill={fillRemaining}
+        canBattle={!manageOnly} onSave={() => saveToSlot(!manageOnly)} />
       {!deckReady && mainDeck.length >= DECK_SIZE && <p role="status" className="mb-2 text-sm">{t('deck.checkCopies')}</p>}
-      {drafts[activeSlot] && <button type="button" className="self-start text-sm underline mb-2" onClick={() => {
+      {drafts[activeSlot] && !recommended && <button type="button" className="self-start text-sm underline mb-2" onClick={() => {
         if (window.confirm(t('deck.confirmDiscard'))) {
           updateDraft(activeSlot, null)
           setEditing(false)
@@ -580,7 +589,7 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
       }}>{t('deck.discardDraft')}</button>}
 
       {/* Current deck display */}
-      <div className="bg-gray-800/60 rounded-xl p-3 mb-3">
+      {(mainDeck.length + spDeck.length > 0 || fromDraw) && <div className="bg-gray-800/60 rounded-xl p-3 mb-3">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-gray-400">{t('deck.currentDeck')}</span>
           <div className="flex gap-2">
@@ -665,9 +674,9 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
             })}
           </div>
         )}
-      </div>
+      </div>}
 
-      {/* Filters + recommended */}
+      {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
         {/* Main / SP toggle */}
         <div className="flex bg-gray-800 rounded-lg overflow-hidden">
@@ -748,23 +757,6 @@ export default function DeckBuilder({ manageOnly = false, onBack, onSelectDeck, 
           <option value="rarity">{t('deck.sortRarity')}</option>
         </select>
 
-        {/* Recommended decks */}
-        <div className="flex gap-1 ml-auto">
-          <button
-            className="text-xs px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded-lg font-bold"
-            onClick={() => applyRecommended('body', 'tech')}
-            title={t('deck.comboBodyTech')}
-          >
-            {t('deck.recommend')} · {t('deck.comboBodyTech')}
-          </button>
-          <button
-            className="text-xs px-3 py-1.5 bg-green-700 hover:bg-green-600 text-white rounded-lg font-bold"
-            onClick={() => applyRecommended('nature', 'pathogen')}
-            title={t('deck.comboNaturePathogen')}
-          >
-            {t('deck.recommend')} · {t('deck.comboNaturePathogen')}
-          </button>
-        </div>
       </div>
 
       {/* Card pool */}

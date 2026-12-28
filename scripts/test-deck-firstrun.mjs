@@ -56,10 +56,12 @@ ok('③ ★ 只渲染「已有卡组 + 一个新建位」（visibleIdx），不�
 ok('③ ★ visibleIdx = 已填的 + 第一个空位', /firstEmptyIdx/.test(db) && /filledIdx/.test(db))
 ok('③ 槽位满了也不崩（没有空位时只渲染已填的）', /firstEmptyIdx >= 0 \?/.test(db))
 
-// ============ ④ 一键组卡的「推荐」不许再是 10px ============
-const recBtns = [...db.matchAll(/className="([^"]*)"[\s\S]{0,80}?applyRecommended\(/g)].map(m => m[1])
-ok(`④ ★ 编辑器里的「推荐」按钮不得是 text-[10px]（10px 对 7 岁等于不存在）—— 实有 ${recBtns.length} 个`,
-  recBtns.length >= 2 && recBtns.every(c => !/text-\[10px\]/.test(c)))
+// ④ 实际按钮数由 test-deck-onboarding 渲染检查，窄屏位置由 audit-camp-home 验证。
+const style = code(read('src/components/deck-recommendations.css')).match(/\.deck-team-options button\s*\{([^}]+)\}/)?.[1] || ''
+ok('④ ★ 组牌页在筛选栏之前显示推荐队', db.indexOf('<DeckRecommendations') >= 0
+  && db.indexOf('<DeckRecommendations') < db.indexOf('value={filterFaction}'))
+ok('④ ★ 推荐按钮字号至少 16px，高度至少 56px',
+  Number(style.match(/font-size:\s*(\d+)px/)?.[1]) >= 16 && Number(style.match(/min-height:\s*(\d+)px/)?.[1]) >= 56)
 
 // ============ ⑤ 底部那条老快捷方式仍在（老玩家习惯，不许顺手删掉） ============
 ok('⑤ 「使用默认测试卡组」入口仍在（它不再是唯一的路，但不该消失）',
